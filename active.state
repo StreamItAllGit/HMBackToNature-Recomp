@@ -8,23 +8,23 @@
   "ecosystemTier": "Tier3_Standalone",
   "appArchetype": "RECOMP",
   "version": "0.1.1",
-  "activeMilestone": "0.1.1",
+  "activeMilestone": "0.1.2",
   "goalMajorVersion": "1.0.0",
   "stateChangedDate": "2026-11-14",
   "lastVersionDate": "2026-11-14",
   "productionSubpath": null,
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 8,
-  "completedTaskCount": 0,
+  "openTaskCount": 1,
+  "completedTaskCount": 8,
   "openReportCount": 0,
   "gates": {
     "isGate0ScopePassed": true,
     "isGate1PlanPassed": true,
-    "isGate2BuildPassed": false,
-    "isInspecterVerified": false,
-    "isTessaSynced": false
+    "isGate2BuildPassed": true,
+    "isInspecterVerified": true,
+    "isTessaSynced": true
   },
-  "notes": "Gate 1 PASS (@dean) on Dev\\docs\\plans\\0.1.1.2026-11-14.md (Execution Topology: Phase 2 Swarm, T1-T8); targeting reStation v0.1.5, reEngine v0.1.3, Foundation v0.3.1, clean-room SLUS-01115 lift + DualSlotOverlayTracker + 3-tier Harvest Moon Modern PC controls.",
-  "updatedAtUtc": "2026-11-14T19:51:00.000Z"
+  "notes": "Released v0.1.1 (R2 Title Screen boot & 3-tier Harvest Moon Modern PC controls verified in Sandbox with RETAIL_LEAK_COUNT=0; 67/67 unit tests pass with 0 warnings; @dean Gate 2 PASS; @inspecter T8 PASS; @tessa Quartet/Manual Shelf/Notion synced). Next active milestone: v0.1.2 (P2-4 interpreter boot pacing & 0x8005E874 post-title input assertion + P3-1 Keybinds subtitle polish).",
+  "updatedAtUtc": "2026-11-14T22:11:00.000Z"
 }

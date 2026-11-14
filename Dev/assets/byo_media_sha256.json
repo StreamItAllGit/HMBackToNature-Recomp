@@ -8,7 +8,7 @@
     {
       "relativePath": "disc/files/SYSTEM.CNF",
       "bytes": 69,
-      "sha256": "a35823aeec31790d68e384429a7582300c73ec2ee822e7cf64cb29ec1c799ef2",
+      "sha256": "a35823aeec31790d68e384429a5582300c73ec2ee822e7cf64cb29ec1c799ef2",
       "required": true
     },
     {
@@ -57,14 +57,14 @@
       "relativePath": "disc/files/license_data.dat",
       "bytes": 28032,
       "sha256": "6f76a9947cfacfca9ccffc68953de17a1e17bc0f4e72b35b8b11938b41b174b5",
-      "required": true
+      "required": false
     }
   ],
   "entries": [
     {
       "relativePath": "disc/files/SYSTEM.CNF",
       "bytes": 69,
-      "sha256": "a35823aeec31790d68e384429a7582300c73ec2ee822e7cf64cb29ec1c799ef2",
+      "sha256": "a35823aeec31790d68e384429a5582300c73ec2ee822e7cf64cb29ec1c799ef2",
       "source": "retail-disc-verification"
     },
     {

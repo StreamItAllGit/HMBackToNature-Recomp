@@ -33,7 +33,7 @@ internal static class InstallerBootstrapHelper
         var dataDir = sandboxCtx.DataDirectory ?? Path.Combine(AppContext.BaseDirectory, "data");
         var logDir = sandboxCtx.LogDirectory ?? Path.Combine(AppContext.BaseDirectory, "logs");
         var stagingRoot = Path.Combine(
-            isTest ? dataDir : Path.GetTempPath(),
+            Path.GetTempPath(),
             "hmbtn-bootstrap-" + Guid.NewGuid().ToString("N")[..8]);
 
         Directory.CreateDirectory(stagingRoot);
@@ -56,9 +56,12 @@ internal static class InstallerBootstrapHelper
                 sink.AppendLine($"[WARN] reEngine bootstrap reported: {routerResult.DiagnosticMessage}");
             }
 
-            var enginesRoot = ReEngineBootstrapHelper.ResolveEnginesRootDir(reEngineDir);
+            var effectiveReEngineDir = routerResult.Success && !string.IsNullOrWhiteSpace(routerResult.ReEngineInstallDir)
+                ? routerResult.ReEngineInstallDir
+                : reEngineDir;
+            var enginesRoot = ReEngineBootstrapHelper.ResolveEnginesRootDir(effectiveReEngineDir);
             var targetEngineDir = ReEngineBootstrapHelper.BuildEngineVersionInstallDir(
-                enginesRoot, "reStation", MinimumEngineVersion);
+                effectiveReEngineDir, "reStation", MinimumEngineVersion);
 
             if (IsEngineSatisfied(enginesRoot, targetEngineDir))
             {
@@ -143,15 +146,20 @@ internal static class InstallerBootstrapHelper
             RedirectStandardError = true
         };
         psi.ArgumentList.Add("--silent");
-        psi.ArgumentList.Add("--dir");
-        psi.ArgumentList.Add(targetDir);
+        psi.ArgumentList.Add("--no-launch");
+        psi.ArgumentList.Add("--no-shortcuts");
+        psi.ArgumentList.Add("--install-dir");
+        psi.ArgumentList.Add(Path.GetFullPath(targetDir));
         if (isTest)
         {
             psi.ArgumentList.Add("--test-mode");
             psi.ArgumentList.Add("--data-dir");
-            psi.ArgumentList.Add(dataDir);
-            psi.ArgumentList.Add("--log-dir");
-            psi.ArgumentList.Add(logDir);
+            psi.ArgumentList.Add(Path.GetFullPath(dataDir));
+            if (IsWithinDirectory(logDir, dataDir))
+            {
+                psi.ArgumentList.Add("--log-dir");
+                psi.ArgumentList.Add(Path.GetFullPath(logDir));
+            }
         }
 
         using var job = new JobObjectGuard();
@@ -162,6 +170,12 @@ internal static class InstallerBootstrapHelper
         await proc.WaitForExitAsync(ct).ConfigureAwait(false);
         sink.AppendLine($"[INFO] reStation bootstrap exited with code {proc.ExitCode}");
         return proc.ExitCode == 0;
+    }
+
+    private static bool IsWithinDirectory(string candidate, string root)
+    {
+        try { SandboxEnvironment.AssertPathContained(candidate, root); return true; }
+        catch { return false; }
     }
 
     private static void TryDeleteDirectory(string path)

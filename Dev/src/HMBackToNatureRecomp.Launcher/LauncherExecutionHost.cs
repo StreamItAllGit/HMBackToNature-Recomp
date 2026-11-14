@@ -26,7 +26,7 @@ internal static class LauncherExecutionHost
         }
 
         var playerExe = ResolvePlayerExecutable(options, sandbox, media.Manifest, baseDir);
-        var playerArgs = BuildPlayerArguments(options, sandbox, media);
+        var playerArgs = LauncherPlayerArgsBuilder.BuildPlayerArguments(options, sandbox, media);
         sink.AppendLine($"[INFO] Module={media.Manifest.ModuleId} Engine={LauncherHelpText.ExpectedEngineId} Target={playerExe ?? "<missing>"}");
 
         if (LaunchSeamForTests is not null)
@@ -90,6 +90,15 @@ internal static class LauncherExecutionHost
 
         var sandboxRouter = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(options.ReEngineDir, sandbox.DataDirectory, isContained);
         enginesRoots.Add(ReEngineBootstrapHelper.ResolveEnginesRootDir(sandboxRouter));
+        if (isContained)
+        {
+            var trimmed = Path.GetFullPath(sandbox.DataDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (Path.GetFileName(trimmed).Equals("data", StringComparison.OrdinalIgnoreCase) && Path.GetDirectoryName(trimmed) is { } parent)
+            {
+                var parentRouter = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(options.ReEngineDir, parent, true);
+                enginesRoots.Add(ReEngineBootstrapHelper.ResolveEnginesRootDir(parentRouter));
+            }
+        }
         if (!isContained)
         {
             var prodRouter = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(options.ReEngineDir, null, false);
@@ -109,26 +118,11 @@ internal static class LauncherExecutionHost
     }
 
     private static string? ProbeEngineDir(string dir) =>
-        new[] { Path.Combine(dir, "reStation.Player.exe"), Path.Combine(dir, "app", "reStation.Player.exe") }
-            .FirstOrDefault(File.Exists);
-
-    private static List<string> BuildPlayerArguments(LauncherCliOptions options, SandboxEnvironment sandbox, MediaResolutionResult media)
-    {
-        var args = new List<string>
+        new[]
         {
-            "--module", media.ModulePath, "--data-dir", sandbox.DataDirectory,
-            "--config", sandbox.ConfigFilePath, "--log-dir", sandbox.LogDirectory
-        };
-        if (!string.IsNullOrWhiteSpace(media.DiscPath)) { args.Add("--disc"); args.Add(media.DiscPath); }
-        if (!string.IsNullOrWhiteSpace(media.PreloadDir)) { args.Add("--preload-media"); args.Add(media.PreloadDir); }
-        if (!string.IsNullOrWhiteSpace(options.InputScriptPath)) { args.Add("--input-script"); args.Add(Path.GetFullPath(options.InputScriptPath)); }
-        if (options.VisibleTest || sandbox.VisibleTest) args.Add("--visible-test");
-        if (options.TestMode || sandbox.TestMode) args.Add("--test-mode");
-        if (options.Headless || sandbox.Headless) args.Add("--headless");
-        if (options.Verify) args.Add("--verify");
-        if (options.DumpUiPreview) args.Add("--dump-ui-preview");
-        return args;
-    }
+            Path.Combine(dir, "reStation.Player.exe"), Path.Combine(dir, "app", "reStation.Player.exe"),
+            Path.Combine(dir, "reStation.exe"), Path.Combine(dir, "app", "reStation.exe")
+        }.FirstOrDefault(File.Exists);
 
     private static async Task<int> SpawnAndMonitorPlayerAsync(
         string playerExe, IReadOnlyList<string> playerArgs, CappedSharedLogSink sink, CancellationToken ct)

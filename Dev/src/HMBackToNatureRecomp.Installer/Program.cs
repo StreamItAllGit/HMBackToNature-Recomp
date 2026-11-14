@@ -18,7 +18,7 @@ internal static class Program
 
     internal static InstallerAppDescriptor CreateDescriptor() => new(
         ProductName: "HMBackToNatureRecomp",
-        DisplayName: "Harvest Moon: Back to Nature",
+        DisplayName: "Harvest Moon - Back to Nature",
         Publisher: "Stream",
         Version: GetProductVersion(),
         MainExecutableRelativePath: "HMBackToNatureRecomp.exe",
@@ -67,9 +67,10 @@ internal static class Program
             return InstallerTrampolineHelper.RunVisiblePreview(previewEngine, sandboxCtx, cli, baseDir);
         }
 
+        var hostArgs = BuildContainmentAlignedHostArgs(cli, sandboxCtx);
         if (cli.ShowHelp || cli.ShowVersion || cli.Verify || cli.DryRun || cli.Uninstall)
         {
-            return StandardInstallerHost.Run(descriptor, cli.NormalizedArgs, typeof(Program).Assembly);
+            return StandardInstallerHost.Run(descriptor, hostArgs, typeof(Program).Assembly);
         }
 
         var dataDir = sandboxCtx.DataDirectory ?? Path.Combine(baseDir, "data");
@@ -92,7 +93,7 @@ internal static class Program
                 }
             }
 
-            var exitCode = StandardInstallerHost.Run(descriptor, cli.NormalizedArgs, typeof(Program).Assembly);
+            var exitCode = StandardInstallerHost.Run(descriptor, hostArgs, typeof(Program).Assembly);
             if (exitCode == 0)
             {
                 var installTarget = ResolvePostInstallDirectory(descriptor, sandboxCtx, cli, fallbackInstall);
@@ -111,6 +112,66 @@ internal static class Program
             Console.Error.WriteLine($"Installer failure: {ex.Message}");
             return 1;
         }
+    }
+
+    private static string[] BuildContainmentAlignedHostArgs(ParsedInstallerCli cli, InstallerSandboxContext ctx)
+    {
+        if (!(cli.TestMode || cli.VisibleTest || ctx.IsContainedMode) ||
+            string.IsNullOrWhiteSpace(cli.InstallDir) ||
+            string.IsNullOrWhiteSpace(cli.DataDir))
+        {
+            return cli.NormalizedArgs;
+        }
+
+        var fullInstall = Path.GetFullPath(cli.InstallDir);
+        var fullData = Path.GetFullPath(cli.DataDir);
+        if (IsPathWithin(fullInstall, fullData))
+        {
+            return cli.NormalizedArgs;
+        }
+
+        var installSandbox = InstallerArgsAndContainment.FindAncestorNamed(fullInstall, "Sandbox");
+        var dataSandbox = InstallerArgsAndContainment.FindAncestorNamed(fullData, "Sandbox");
+        if (installSandbox is null ||
+            !string.Equals(installSandbox, dataSandbox, StringComparison.OrdinalIgnoreCase))
+        {
+            return cli.NormalizedArgs;
+        }
+
+        var adjusted = new List<string>(cli.NormalizedArgs.Length + 2);
+        bool hasLogDir = false;
+        for (int i = 0; i < cli.NormalizedArgs.Length; i++)
+        {
+            var token = cli.NormalizedArgs[i];
+            if (token.Equals("--data-dir", StringComparison.OrdinalIgnoreCase) && i + 1 < cli.NormalizedArgs.Length)
+            {
+                adjusted.Add(token);
+                adjusted.Add(installSandbox);
+                i++;
+                continue;
+            }
+
+            if (token.Equals("--log-dir", StringComparison.OrdinalIgnoreCase))
+            {
+                hasLogDir = true;
+            }
+
+            adjusted.Add(token);
+        }
+
+        if (!hasLogDir && !string.IsNullOrWhiteSpace(ctx.LogDirectory))
+        {
+            adjusted.Add("--log-dir");
+            adjusted.Add(ctx.LogDirectory);
+        }
+
+        return adjusted.ToArray();
+    }
+
+    private static bool IsPathWithin(string candidate, string root)
+    {
+        try { SandboxEnvironment.AssertPathContained(candidate, root); return true; }
+        catch { return false; }
     }
 
     private static string ResolvePostInstallDirectory(

@@ -130,7 +130,26 @@ public sealed class ArchitectureAndHygieneTests
             Assert.Equal("0.1.5", root.GetProperty("engineVersion").GetString());
             Assert.Equal("0.1.x", root.GetProperty("compatibleEngineTrack").GetString());
             Assert.Equal("data/rom", root.GetProperty("preloadRomDir").GetString());
+
+            var checksums = root.GetProperty("requiredDiscChecksums").EnumerateArray().ToList();
+            var sysCnf = checksums.Single(x => x.GetProperty("relativePath").GetString() == "SYSTEM.CNF");
+            Assert.Equal("a35823aeec31790d68e384429a5582300c73ec2ee822e7cf64cb29ec1c799ef2", sysCnf.GetProperty("expectedSha256").GetString());
+            Assert.True(sysCnf.GetProperty("isRequired").GetBoolean());
+
+            var licenseDat = checksums.Single(x => x.GetProperty("relativePath").GetString() == "license_data.dat");
+            Assert.False(licenseDat.GetProperty("isRequired").GetBoolean());
         }
+
+        string byoPath = Path.Combine(RepoRoot, "Dev", "assets", "byo_media_sha256.json");
+        Assert.True(File.Exists(byoPath), $"Missing manifest: {byoPath}");
+        using JsonDocument byoDoc = JsonDocument.Parse(File.ReadAllText(byoPath));
+        JsonElement byoRoot = byoDoc.RootElement;
+        var byoRetail = byoRoot.GetProperty("retailDiscFiles").EnumerateArray().ToList();
+        var byoSysCnf = byoRetail.Single(x => x.GetProperty("relativePath").GetString() == "disc/files/SYSTEM.CNF");
+        Assert.Equal("a35823aeec31790d68e384429a5582300c73ec2ee822e7cf64cb29ec1c799ef2", byoSysCnf.GetProperty("sha256").GetString());
+        Assert.False(byoRetail.Single(x => x.GetProperty("relativePath").GetString() == "disc/files/license_data.dat").GetProperty("required").GetBoolean());
+        var byoEntrySysCnf = byoRoot.GetProperty("entries").EnumerateArray().Single(x => x.GetProperty("relativePath").GetString() == "disc/files/SYSTEM.CNF");
+        Assert.Equal("a35823aeec31790d68e384429a5582300c73ec2ee822e7cf64cb29ec1c799ef2", byoEntrySysCnf.GetProperty("sha256").GetString());
 
         string appManifestPath = Path.Combine(RepoRoot, "Dev", "app.manifest.json");
         Assert.True(File.Exists(appManifestPath), $"Missing manifest: {appManifestPath}");

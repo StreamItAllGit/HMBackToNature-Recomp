@@ -139,6 +139,72 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
         Assert.Equal("0.1.1", desc.Version);
         Assert.Equal("HMBackToNatureRecomp.exe", desc.MainExecutableRelativePath);
         Assert.False(desc.AllowAutoStart);
+        Assert.True(desc.DisplayName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0);
+        Assert.DoesNotContain(":", desc.DisplayName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Launcher_ForwardsRenderTimingAndDumpUiPreviewFlagsToPlayer()
+    {
+        string moduleJson = Path.Combine(_tempRoot, "module.recomp.json");
+        File.WriteAllText(moduleJson, """{"schemaVersion":1,"moduleId":"hmbacktonature-recomp","title":"Harvest Moon","displayName":"Harvest Moon","platformId":"ps1","version":"0.1.1","engineId":"reStation","engineVersion":"0.1.5","compatibleEngineTrack":"0.1.x","preloadRomDir":"data/rom","entryAssembly":"HMBackToNatureRecomp.recomp.dll","moduleTypeName":"HMBackToNatureRecomp.Module.HMBackToNatureGameModule"}""");
+        string shotPath = Path.Combine(_tempRoot, "logs", "shot.png");
+
+        IReadOnlyList<string>? capturedArgs = null;
+        LauncherProgram.BaseDirectoryOverrideForTests = _tempRoot;
+        LauncherExecutionHost.LaunchSeamForTests = (_, args, _) => { capturedArgs = args; return 0; };
+
+        int exit = LauncherProgram.Run(
+        [
+            "--test-mode", "--visible-test", "--module", moduleJson,
+            "--backend", "opengl", "--scale", "4", "--fps-mode", "enhanced",
+            "--frames", "120", "--dump-screenshot", shotPath, "--dump-ui-preview"
+        ]);
+
+        Assert.Equal(0, exit);
+        Assert.NotNull(capturedArgs);
+        Assert.Contains("--backend", capturedArgs!);
+        Assert.Contains("opengl", capturedArgs!);
+        Assert.Contains("--scale", capturedArgs!);
+        Assert.Contains("4", capturedArgs!);
+        Assert.Contains("--fps-mode", capturedArgs!);
+        Assert.Contains("enhanced", capturedArgs!);
+        Assert.Contains("--frames", capturedArgs!);
+        Assert.Contains("120", capturedArgs!);
+        Assert.Contains("--dump-screenshot", capturedArgs!);
+        Assert.Contains(Path.GetFullPath(shotPath), capturedArgs!);
+        Assert.Contains("--open-settings", capturedArgs!);
+        Assert.DoesNotContain("--dump-ui-preview", capturedArgs!);
+
+        int defaultPreviewExit = LauncherProgram.Run(["--test-mode", "--dump-ui-preview", "--module", moduleJson]);
+        Assert.Equal(0, defaultPreviewExit);
+        Assert.Contains("--open-settings", capturedArgs!);
+        Assert.Contains("60", capturedArgs!);
+    }
+
+    [Fact]
+    public void Launcher_DiscoversNestedPreloadMediaFromDataRomAndRunsVerify()
+    {
+        string moduleJson = Path.Combine(_tempRoot, "module.recomp.json");
+        File.WriteAllText(moduleJson, """{"schemaVersion":1,"moduleId":"hmbacktonature-recomp","title":"Harvest Moon","displayName":"Harvest Moon","platformId":"ps1","version":"0.1.1","engineId":"reStation","engineVersion":"0.1.5","compatibleEngineTrack":"0.1.x","preloadRomDir":"data/rom","entryAssembly":"HMBackToNatureRecomp.recomp.dll","moduleTypeName":"HMBackToNatureRecomp.Module.HMBackToNatureGameModule"}""");
+
+        string subRomDir = Path.Combine(_tempRoot, "data", "rom", "Harvest Moon - Back to Nature (USA)");
+        Directory.CreateDirectory(subRomDir);
+        string binFile = Path.Combine(subRomDir, "disc.bin");
+        string cueFile = Path.Combine(subRomDir, "disc.cue");
+        File.WriteAllBytes(binFile, [0x00]);
+        File.WriteAllText(cueFile, "FILE \"disc.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
+
+        IReadOnlyList<string>? capturedArgs = null;
+        LauncherProgram.BaseDirectoryOverrideForTests = _tempRoot;
+        LauncherExecutionHost.LaunchSeamForTests = (_, args, _) => { capturedArgs = args; return 0; };
+
+        int exit = LauncherProgram.Run(["--test-mode", "--verify", "--module", moduleJson]);
+        Assert.Equal(0, exit);
+        Assert.NotNull(capturedArgs);
+        int idx = capturedArgs!.ToList().IndexOf("--preload-media");
+        Assert.True(idx >= 0 && idx + 1 < capturedArgs!.Count);
+        Assert.Equal(Path.GetFullPath(cueFile), capturedArgs![idx + 1]);
     }
 
     [Fact]

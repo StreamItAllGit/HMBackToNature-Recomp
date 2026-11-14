@@ -131,7 +131,7 @@
     },
     "R2": {
       "passed": true,
-      "verifiedAtUtc": "2026-11-14T20:33:19Z"
+      "verifiedAtUtc": "2026-11-14T21:58:59.410Z"
     },
     "R3": {
       "passed": false,
@@ -174,7 +174,7 @@
       "verifiedAtUtc": null
     }
   },
-  "updatedAtUtc": "2026-11-14T20:33:19Z",
+  "updatedAtUtc": "2026-11-14T21:58:59.410Z",
   "manifestType": "decomp-track",
   "researchAxis": "decomp",
   "currentStudyTier": "S4",

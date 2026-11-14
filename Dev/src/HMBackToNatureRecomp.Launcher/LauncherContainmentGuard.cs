@@ -42,6 +42,8 @@ internal static class LauncherContainmentGuard
         CheckCliPath(options.PreloadMediaDir, primaryRoot, secondarySandbox, "--preload-media");
         CheckCliPath(options.ModulePath, primaryRoot, secondarySandbox, "--module");
         CheckCliPath(options.InputScriptPath, primaryRoot, secondarySandbox, "--input-script");
+        CheckCliPath(options.FixturePath, primaryRoot, secondarySandbox, "--fixture");
+        CheckCliPath(options.DumpScreenshotPath, primaryRoot, secondarySandbox, "--dump-screenshot");
         CheckCliPath(options.EngineDir, primaryRoot, secondarySandbox, "--engine-dir");
         CheckCliPath(options.EnginesRootDir, primaryRoot, secondarySandbox, "--engines-root");
         CheckCliPath(options.ReEngineDir, primaryRoot, secondarySandbox, "--reengine-dir");

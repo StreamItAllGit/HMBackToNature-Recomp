@@ -20,10 +20,12 @@ internal static class InstallerTrampolineHelper
         string baseDir)
     {
         Application.EnableVisualStyles();
+        try { Application.SetCompatibleTextRenderingDefault(false); }
+        catch (InvalidOperationException) { }
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
 
         var previewDir = ResolvePreviewInstallDir(engine, sandboxCtx, cli, baseDir);
-        var autoCloseMs = cli.TestMode || cli.DumpUiPreview ? 900 : 2400;
+        var capturePreview = cli.TestMode || cli.DumpUiPreview || !string.IsNullOrWhiteSpace(cli.ScreenshotOut) || sandboxCtx.IsContainedMode;
 
         using var form = new InstallerWizardForm(
             engine,
@@ -35,40 +37,53 @@ internal static class InstallerTrampolineHelper
             initialAutoStart: false,
             initialLaunchAfter: false,
             initialPurgeData: false,
-            showShowcaseAutoCloseMs: autoCloseMs);
+            showShowcaseAutoCloseMs: 0);
 
         form.StartPosition = FormStartPosition.CenterScreen;
         form.TopMost = true;
+        form.ShowInTaskbar = true;
 
-        var screenshotCaptured = false;
-        System.Windows.Forms.Timer? captureTimer = null;
+        if (capturePreview)
+        {
+            form.Show();
+            form.CenterToScreenForPreview();
+            form.TopMost = true;
+            form.BringToFront();
+            form.Activate();
+            for (int tick = 0; tick < 12 && !form.IsDisposed; tick++)
+            {
+                Application.DoEvents();
+                Thread.Sleep(50);
+            }
+
+            if (!form.IsDisposed)
+            {
+                form.UpdateLayoutBounds();
+                form.Refresh();
+                Application.DoEvents();
+                CaptureFormScreenshot(form, ResolveScreenshotPath(sandboxCtx, cli));
+                form.Close();
+            }
+
+            return 0;
+        }
+
+        using var closeTimer = new System.Windows.Forms.Timer { Interval = 2400 };
+        closeTimer.Tick += (_, _) =>
+        {
+            closeTimer.Stop();
+            if (!form.IsDisposed) form.Close();
+        };
         form.Shown += (_, _) =>
         {
             form.CenterToScreenForPreview();
             form.TopMost = true;
             form.Activate();
             form.UpdateLayoutBounds();
-            if (!(cli.TestMode || cli.DumpUiPreview || !string.IsNullOrWhiteSpace(cli.ScreenshotOut) || sandboxCtx.IsContainedMode))
-                return;
-
-            captureTimer = new System.Windows.Forms.Timer { Interval = 250 };
-            captureTimer.Tick += (_, _) =>
-            {
-                captureTimer.Stop();
-                if (!screenshotCaptured && !form.IsDisposed)
-                {
-                    screenshotCaptured = true;
-                    form.UpdateLayoutBounds();
-                    form.Refresh();
-                    CaptureFormScreenshot(form, ResolveScreenshotPath(sandboxCtx, cli));
-                }
-                captureTimer.Dispose();
-            };
-            captureTimer.Start();
+            closeTimer.Start();
         };
 
         Application.Run(form);
-        captureTimer?.Dispose();
         return form.ExitCode == 0 ? 0 : form.ExitCode;
     }
 
@@ -136,16 +151,17 @@ internal static class InstallerTrampolineHelper
         {
             var dir = Path.GetDirectoryName(targetPath);
             if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
-            var bounds = form.Bounds;
-            using var bmp = new Bitmap(Math.Max(1, bounds.Width), Math.Max(1, bounds.Height));
-            try
+            using var bmp = new Bitmap(Math.Max(1, form.Width), Math.Max(1, form.Height));
+            form.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+            Point origin = form.PointToScreen(Point.Empty);
+            int dx = origin.X - form.Left;
+            int dy = origin.Y - form.Top;
+            foreach (Control c in form.Controls)
             {
-                using var g = Graphics.FromImage(bmp);
-                g.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size);
-            }
-            catch
-            {
-                form.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+                if (c.Visible && c.Dock == DockStyle.None)
+                {
+                    c.DrawToBitmap(bmp, new Rectangle(dx + c.Left, dy + c.Top, Math.Max(1, c.Width), Math.Max(1, c.Height)));
+                }
             }
             bmp.Save(targetPath, ImageFormat.Png);
         }
