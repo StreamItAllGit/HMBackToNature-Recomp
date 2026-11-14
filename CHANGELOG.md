@@ -3,6 +3,8 @@
 All notable changes to `HMBackToNature-Recomp` are documented in this file following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+### Changed
+- Completed Gate 0 `/scope` alignment across Root Quartet (`README.md`, `FEATURES.md`, `ROADMAP.md`), `Dev\docs\` Manual Shelf, and Notion Hub + Task Backbone: locked 100% pure simulation + Smart Isometric `16:9`/`21:9` & `60–240+ Hz` presentation parity, sequenced `0.1.x` catch-up (`v0.1.1+`) through `v0.2.0`–`v0.4.0`–`v1.0.0` Gate #2–`v2.0.0` in lockstep with `reStation` and `KingsFieldRecomp`, retired stray `.snowpak` naming in favor of `<dataDir>\hdpacks\`, tracked `v0.1.1` `.NET 8.0` ABI alignment, and captured `FM-HMB-01`..`FM-HMB-08` + 10-fixture Gate #2 certification criteria.
 
 ## [0.1.0] - 2026-11-14
 ### Added
