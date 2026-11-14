@@ -2,7 +2,7 @@
 
 - **Role:** Clean-Room Slim `R1->R3` `.recomp` Module (`SLUS-01115`; `reStation` Gate #2 via [`reEngine`](<WORKSPACE_ROOT>/Personal/reEngine/README.md) + [`reStation`](<WORKSPACE_ROOT>/Personal/reStation/README.md)).
 - **Tier R (RO):** [`HarvestMoonBackToNature-PlayStation`](<WORKSPACE_ROOT>/Research/HarvestMoonBackToNature-PlayStation/AGENTS.md) (`D4/S4`; zero `Corpus\` copy) | Clean-Room Hardware/Timing Reference.
-- **Boundaries:** `Foundation\` & `_DevBible\` read-only (`reStation` additive `PATCH+1`); `[redacted-external-decomp]/[redacted-external-decomp]` & `HMBTN-[redacted-external-decomp]` off-limits; `data\rom\` gitignored; `--test-mode` in `Sandbox\`.
+- **Boundaries:** `Foundation\` & `_DevBible\` read-only (`reStation` additive `PATCH+1`); external third-party decomps & achievement memory hashes strictly off-limits; `data\rom\` gitignored; `--test-mode` in `Sandbox\`.
 
 ## 1. Root Quartet & State
 - [README.md](<WORKSPACE_ROOT>/Personal/HMBackToNature-Recomp/README.md) | [FEATURES.md](<WORKSPACE_ROOT>/Personal/HMBackToNature-Recomp/FEATURES.md) | [ROADMAP.md](<WORKSPACE_ROOT>/Personal/HMBackToNature-Recomp/ROADMAP.md) | [CHANGELOG.md](<WORKSPACE_ROOT>/Personal/HMBackToNature-Recomp/CHANGELOG.md) | [active.state](<WORKSPACE_ROOT>/Personal/HMBackToNature-Recomp/active.state)

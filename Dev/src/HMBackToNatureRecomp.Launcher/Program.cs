@@ -81,6 +81,7 @@ internal static class Program
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task<int> ExecuteCoreAsync(string[] rawArgs, LauncherCliOptions options, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         var baseDir = Path.GetFullPath(BaseDirectoryOverrideForTests ?? AppContext.BaseDirectory);
 
         if (LauncherExecutionHost.LaunchSeamForTests is null && BaseDirectoryOverrideForTests is null)

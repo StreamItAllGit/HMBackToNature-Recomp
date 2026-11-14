@@ -1,0 +1,253 @@
+// @module: HMBackToNatureRecomp.Module.HMBackToNatureGameModule
+// @purpose: Clean-room IRecompGameModule and Tier 3 IModuleInputProfileProvider entrypoint for Harvest Moon: Back to Nature (SLUS-01115).
+// @depends-on: Foundation.Retro, reStation.Contracts, reStation.Core, HMBackToNatureRecomp.Generated
+// @exports: HMBackToNatureGameModule
+
+using Foundation.Retro;
+using HMBackToNatureRecomp.Generated;
+using HMBackToNatureRecomp.Module.Audio;
+using HMBackToNatureRecomp.Module.Contracts;
+using HMBackToNatureRecomp.Module.Hooks;
+using HMBackToNatureRecomp.Module.Input;
+using HMBackToNatureRecomp.Module.Overlays;
+using HMBackToNatureRecomp.Module.Partitions;
+using HMBackToNatureRecomp.Module.Video;
+using reStation.Contracts;
+using reStation.Core.Cpu;
+using reStation.Core.Saves;
+
+namespace HMBackToNatureRecomp.Module;
+
+/// <summary>
+/// Clean-room <see cref="IRecompGameModule"/> and <see cref="IModuleInputProfileProvider"/> entrypoint wiring
+/// all 14 lifted <c>SLUS-01115</c> modules, A_FILE partition validation, dual-slot overlay tracking,
+/// VRAM/SPU guards, sub-tick camera smoothing, and Modern PC controls into <c>reStation</c>.
+/// </summary>
+public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputProfileProvider, IDisposable
+{
+    private static readonly IReadOnlyList<RecompPatchDescriptor> s_timingPatches =
+    [
+        new(
+            "slus-01115-locked-cap",
+            "Authentic Locked PS1 Cadence",
+            60.0,
+            IsUnlocked: false,
+            IsEnabledByDefault: true,
+            Description: "Preserves SLUS-01115 native VSync stride timing across isometric gameplay, 480i title screens, and XA audio streams."),
+        new(
+            "slus-01115-subtick-interpolation",
+            "Sub-Tick Isometric Camera Smoothing",
+            120.0,
+            IsUnlocked: true,
+            IsEnabledByDefault: false,
+            Description: "Synthesizes read-only sub-tick camera passes around 0x8001B118 while disabling smoothing during 480i interlace and modal transitions.")
+    ];
+
+    private readonly ReStationModuleManifest _manifest;
+    private readonly Action<uint, uint> _overlayRamWriteHandler;
+    private IReStationHost? _host;
+    private PsxCpu? _attachedBusCpu;
+
+    /// <summary>Initializes a new <see cref="HMBackToNatureGameModule"/> loading <c>module.recomp.json</c> when present.</summary>
+    public HMBackToNatureGameModule()
+        : this(LoadManifestOrDefault())
+    {
+    }
+
+    internal HMBackToNatureGameModule(ReStationModuleManifest manifest)
+    {
+        _manifest = manifest ?? throw new ArgumentNullException(nameof(manifest));
+        OverlayTracker = new DualSlotOverlayTracker();
+        VramGuard = new IsometricVramGuard();
+        SoundbankInspector = new Part9SoundbankInspector();
+        _overlayRamWriteHandler = (physAddr, length) =>
+            OverlayTracker.RecordGuestRamWrite(0x8000_0000U | physAddr, unchecked((int)length));
+    }
+
+    /// <inheritdoc />
+    public IRecompModuleManifest Manifest => _manifest;
+
+    /// <summary>Concrete <c>reStation</c> module manifest exposed by this module.</summary>
+    public ReStationModuleManifest ModuleManifest => _manifest;
+
+    /// <inheritdoc />
+    public IReadOnlyList<RecompPatchDescriptor> TimingPatches => s_timingPatches;
+
+    /// <inheritdoc />
+    public string ProfileDisplayName => Slus01115InputProfile.Instance.ProfileDisplayName;
+
+    /// <inheritdoc />
+    public IReadOnlyList<GameActionDescriptor> ModernActions => Slus01115InputProfile.Instance.ModernActions;
+
+    /// <summary>Gets the dual-slot Slot A/Slot B overlay tracker and RSTX codec coordinator.</summary>
+    public DualSlotOverlayTracker OverlayTracker { get; }
+
+    /// <summary>Gets the isometric VRAM and 480i interlace guard.</summary>
+    public IsometricVramGuard VramGuard { get; }
+
+    /// <summary>Gets the Part 9 soundbank and SPU XA fade inspector.</summary>
+    public Part9SoundbankInspector SoundbankInspector { get; }
+
+    /// <summary>Gets the parsed <c>A_FILE.HDT</c> partition table when available in extracted gamedata.</summary>
+    public AFilePartitionTable? PartitionTable { get; private set; }
+
+    /// <summary>Gets the active sub-tick frame smoothing hook once initialized.</summary>
+    public Slus01115SubTickHook? SubTickHook { get; private set; }
+
+    /// <inheritdoc />
+    public bool IsGameplayContextActive(IReStationCpu cpu)
+        => Slus01115InputProfile.Instance.IsGameplayContextActive(cpu);
+
+    /// <inheritdoc />
+    public Task InitializeAsync(IRecompHost host, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        ArgumentNullException.ThrowIfNull(host);
+
+        DetachOverlayBusHook();
+
+        _host = host as IReStationHost
+            ?? throw new ArgumentException($"{nameof(HMBackToNatureGameModule)} requires an {nameof(IReStationHost)} implementation.", nameof(host));
+
+        foreach (IRecompModule liftedModule in HMBackToNatureModuleCatalog.CreateAllModules())
+        {
+            _host.RegisterModule(liftedModule);
+        }
+
+        LoadPartitionTableIfPresent(_host.GameDataDirectory);
+
+        SubTickHook?.Dispose();
+        SubTickHook = new Slus01115SubTickHook(_host as IReStationHostEx, VramGuard, OverlayTracker);
+        SubTickHook.AttachCpu(_host.Cpu);
+        _host.SetFramePatch(SubTickHook);
+
+        if (_host.Cpu is PsxCpu psxCpu)
+        {
+            _attachedBusCpu = psxCpu;
+            psxCpu.Bus.OnRamWriteRange += _overlayRamWriteHandler;
+        }
+
+        string bootPath = Path.Combine(
+            _host.GameDataDirectory,
+            _manifest.DefaultBootExecutable.Replace('/', Path.DirectorySeparatorChar));
+        if (File.Exists(bootPath))
+        {
+            _ = _host.LoadExecutable(_manifest.DefaultBootExecutable, Slus01115ModuleConstants.SlusExeId);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task StepFrameAsync(CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        IReStationHost host = _host ?? throw new InvalidOperationException("Module must be initialized before stepping frames.");
+        host.RunFrame();
+
+        if (host.Cpu is IReStationCpuEx cpuEx)
+        {
+            OverlayTracker.SyncGameOverlayIdFromRam(cpuEx.Ram);
+        }
+
+        VramGuard.UpdateFromCpu(host.Cpu);
+        _ = SoundbankInspector.CaptureTelemetry(host.Cpu);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Persists an <c>RST1+RSTX</c> snapshot including this module's dual-slot <c>"OVLY"</c> trailer chunk.</summary>
+    public void SaveStateToFile(string saveStatePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(saveStatePath);
+        IReStationHost host = _host ?? throw new InvalidOperationException("Module must be initialized before saving states.");
+        if (host.Cpu is not PsxCpu psxCpu)
+            throw new InvalidOperationException("Quick-save persistence requires a concrete PsxCpu runtime host.");
+
+        var chunks = new Dictionary<string, byte[]>(QuickSaveTrailer.CaptureDefaultChunks(psxCpu), StringComparer.Ordinal)
+        {
+            [DualSlotOverlayTracker.RstxChunkTag] = OverlayTracker.SerializeOverlayChunk()
+        };
+        QuickSaveManager.SaveToFileWithTrailer(psxCpu, saveStatePath, _manifest.ModuleId, chunks, psxCpu.Logger);
+    }
+
+    /// <inheritdoc />
+    public Task LoadSaveStateAsync(string saveStatePath, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        ArgumentException.ThrowIfNullOrWhiteSpace(saveStatePath);
+        IReStationHost host = _host ?? throw new InvalidOperationException("Module must be initialized before loading save states.");
+        if (host.Cpu is not PsxCpu psxCpu)
+            throw new InvalidOperationException("Save-state fixture loading requires a concrete PsxCpu runtime host.");
+
+        QuickSaveLoadResult result = QuickSaveManager.LoadFromFile(psxCpu, saveStatePath, psxCpu.Logger);
+        if (!result.Success)
+            throw new FileNotFoundException($"Save-state fixture '{saveStatePath}' could not be loaded ({result.Format}).", saveStatePath);
+
+        if (result.RstxChunks is not null && result.RstxChunks.ContainsKey(DualSlotOverlayTracker.RstxChunkTag))
+        {
+            if (!OverlayTracker.TryRestoreFromQuickSaveChunks(result.RstxChunks, out string error))
+                throw new InvalidDataException($"Corrupt '{DualSlotOverlayTracker.RstxChunkTag}' trailer in save state '{saveStatePath}': {error}");
+        }
+        else
+        {
+            OverlayTracker.Reset();
+        }
+
+        SubTickHook?.Reset();
+        VramGuard.UpdateFromCpu(psxCpu);
+        SoundbankInspector.Reset();
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        DetachOverlayBusHook();
+        SubTickHook?.Dispose();
+        SubTickHook = null;
+    }
+
+    private void LoadPartitionTableIfPresent(string gameDataDir)
+    {
+        PartitionTable = null;
+        if (string.IsNullOrWhiteSpace(gameDataDir) || !Directory.Exists(gameDataDir))
+            return;
+
+        string hdtPath = Path.Combine(gameDataDir, "A_FILE.HDT");
+        if (!File.Exists(hdtPath))
+            return;
+
+        string? datPath = File.Exists(Path.Combine(gameDataDir, "A_FILE.DAT"))
+            ? Path.Combine(gameDataDir, "A_FILE.DAT")
+            : File.Exists(Path.Combine(gameDataDir, "A_FILE.BIN"))
+                ? Path.Combine(gameDataDir, "A_FILE.BIN")
+                : null;
+
+        PartitionTable = AFilePartitionTable.LoadFromFiles(
+            hdtPath,
+            datPath,
+            expectedTotalDataBytes: datPath is null ? 0L : Slus01115ModuleConstants.AFileTotalSizeBytes);
+    }
+
+    private void DetachOverlayBusHook()
+    {
+        if (_attachedBusCpu is null)
+            return;
+
+        _attachedBusCpu.Bus.OnRamWriteRange -= _overlayRamWriteHandler;
+        _attachedBusCpu = null;
+    }
+
+    private static ReStationModuleManifest LoadManifestOrDefault()
+    {
+        string? assemblyDir = Path.GetDirectoryName(typeof(HMBackToNatureGameModule).Assembly.Location);
+        if (!string.IsNullOrWhiteSpace(assemblyDir))
+        {
+            string adjacent = Path.Combine(assemblyDir, "module.recomp.json");
+            if (File.Exists(adjacent))
+                return ReStationModuleManifest.LoadFromFile(adjacent);
+        }
+
+        return Slus01115ModuleConstants.CreateDefaultManifest();
+    }
+}

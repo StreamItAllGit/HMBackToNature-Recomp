@@ -126,9 +126,10 @@ public static class DualSlotOverlayChunkCodec
             error = $"OVLY slot {expectedSlot} references invalid overlay ExeId {exeId}.";
             return false;
         }
-        if (!string.Equals(spec.Slot, expectedSlot, StringComparison.Ordinal))
+        string actualSlot = NormalizeSlotTag(spec.Slot);
+        if (!string.Equals(actualSlot, expectedSlot, StringComparison.Ordinal))
         {
-            error = $"OVLY ExeId {exeId} ('{spec.PartName}') belongs to Slot {spec.Slot}, not Slot {expectedSlot}.";
+            error = $"OVLY ExeId {exeId} ('{spec.PartName}') belongs to Slot {actualSlot}, not Slot {expectedSlot}.";
             return false;
         }
         if (spec.OverlayId != expectedOverlayId)
@@ -140,4 +141,11 @@ public static class DualSlotOverlayChunkCodec
         error = string.Empty;
         return true;
     }
+
+    internal static string NormalizeSlotTag(string? rawSlot) => rawSlot?.Trim().ToUpperInvariant() switch
+    {
+        "A" or "SLOT A" => "A",
+        "B" or "SLOT B" => "B",
+        _ => rawSlot?.Trim() ?? string.Empty
+    };
 }

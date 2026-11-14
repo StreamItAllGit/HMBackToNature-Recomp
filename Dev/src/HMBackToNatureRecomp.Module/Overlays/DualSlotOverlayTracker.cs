@@ -98,12 +98,13 @@ public sealed class DualSlotOverlayTracker
         if (!spec.IsOverlay)
             throw new ArgumentException($"Binary '{spec.PartName}' (ExeId {exeId}) is resident, not an overlay.", nameof(exeId));
 
-        if (string.Equals(spec.Slot, "A", StringComparison.Ordinal))
+        string normalizedSlot = DualSlotOverlayChunkCodec.NormalizeSlotTag(spec.Slot);
+        if (string.Equals(normalizedSlot, "A", StringComparison.Ordinal))
         {
             ActiveSlotASpec = spec;
             IsSlotATextDirty = false;
         }
-        else if (string.Equals(spec.Slot, "B", StringComparison.Ordinal))
+        else if (string.Equals(normalizedSlot, "B", StringComparison.Ordinal))
         {
             ActiveSlotBSpec = spec;
             IsSlotBTextDirty = false;
@@ -120,12 +121,13 @@ public sealed class DualSlotOverlayTracker
     /// <summary>Clears either Slot A ("A") or Slot B ("B") independently.</summary>
     public void ClearSlot(string slot)
     {
-        if (string.Equals(slot, "A", StringComparison.OrdinalIgnoreCase))
+        string normalizedSlot = DualSlotOverlayChunkCodec.NormalizeSlotTag(slot);
+        if (string.Equals(normalizedSlot, "A", StringComparison.Ordinal))
         {
             ActiveSlotASpec = null;
             IsSlotATextDirty = false;
         }
-        else if (string.Equals(slot, "B", StringComparison.OrdinalIgnoreCase))
+        else if (string.Equals(normalizedSlot, "B", StringComparison.Ordinal))
         {
             ActiveSlotBSpec = null;
             IsSlotBTextDirty = false;
@@ -209,10 +211,11 @@ public sealed class DualSlotOverlayTracker
     /// <summary>Identifies which Slot A or Slot B overlay from <see cref="Slus01115ModuleConstants.Binaries"/> currently matches guest RAM <c>.text</c> SHA-256.</summary>
     public static Slus01115BinarySpec? IdentifyOverlayInSlotFromRam(ReadOnlySpan<byte> ram, string slot)
     {
+        string normalizedSlot = DualSlotOverlayChunkCodec.NormalizeSlotTag(slot);
         foreach (Slus01115BinarySpec spec in Slus01115ModuleConstants.Binaries)
         {
             if (spec.IsOverlay &&
-                string.Equals(spec.Slot, slot, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(DualSlotOverlayChunkCodec.NormalizeSlotTag(spec.Slot), normalizedSlot, StringComparison.Ordinal) &&
                 TryComputeTextSha256Hex(ram, spec, out string actual) &&
                 string.Equals(actual, spec.TextSha256Hex, StringComparison.OrdinalIgnoreCase))
             {

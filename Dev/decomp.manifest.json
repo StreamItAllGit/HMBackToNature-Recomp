@@ -8,7 +8,7 @@
   "abiProfile": "ps1-psyq-mipsel",
   "currentDecompTier": "D4",
   "goalDecompTier": "D4",
-  "currentRecompTier": "R1",
+  "currentRecompTier": "R2",
   "goalRecompTier": "R3",
   "workspaceFile": "HMBackToNature-Recomp.code-workspace",
   "recompProjectPath": "<WORKSPACE_ROOT>/Personal/HMBackToNature-Recomp",
@@ -130,8 +130,8 @@
       "verifiedAtUtc": "2026-11-14T00:40:01.015Z"
     },
     "R2": {
-      "passed": false,
-      "verifiedAtUtc": null
+      "passed": true,
+      "verifiedAtUtc": "2026-11-14T20:33:19Z"
     },
     "R3": {
       "passed": false,
@@ -174,7 +174,7 @@
       "verifiedAtUtc": null
     }
   },
-  "updatedAtUtc": "2026-11-14T19:52:20Z",
+  "updatedAtUtc": "2026-11-14T20:33:19Z",
   "manifestType": "decomp-track",
   "researchAxis": "decomp",
   "currentStudyTier": "S4",

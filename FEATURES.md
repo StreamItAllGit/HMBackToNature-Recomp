@@ -25,7 +25,7 @@
 | `HMB-15` | **`100%` Pure Static `R3` Overlays & Year-3 Credits Parity** | `Planned` | `v0.4.0` | `reStation v0.4.0`, `Generated\` | Promotes all `SLUS-01115` overlays via Tier 3 $\rightarrow$ `R3` promoter (`jit=0, threadedIr=0, interp=0`, `isR4PromotionReady = true`) across all festivals & `Part 27` Credits. |
 | `HMB-16` | **DualShock `0x42–0x4D` Rumble, Isolated Slot 1/2 `.mcr` & `uStation`** | `Planned` | `v0.4.0` | `reStation v0.4.0`, `MemCardSaveBridge.cs` | `360°` analog around `0x80` (`0x5C..0xA4` deadzone) + `0x42–0x4D` rumble (`0` RAM writes), isolated `bu00:`/`bu10:` `SIO0` `0x81` + `McxCardType` (`!= 0xc`), `--save-dir`, and `uStation --open --wait`. |
 | `HMB-17` | **10-Fixture Multi-Overlay/Season Cert & Going-Gold Release** | `Planned` | `v1.0.0` | `Sandbox\data\fixtures\`, `Installer\` | Tri-backend (`opengl`, `vulkan`, `parallelCpu`) 10-fixture certification (`jit=0, threadedIr=0, interp=0`) + Stream playthrough approval (`reStation v1.0.0` Gate #2). |
-| `HMB-18` | **10-Platform Rollout & First-Party `.recomp` Achievements** | `Planned` | `v2.0.0` | `reEngine`/`reStation v2.0.0`, `Dev\assets\` | Cross-OS/mobile/WASM/console `.mcr`+`"RSTX"` save portability across `10` `hostRid` targets plus `manifestType: "recomp-achievements"` evaluated at tick-end (zero `[redacted-external-decomp]`). |
+| `HMB-18` | **10-Platform Rollout & First-Party `.recomp` Achievements** | `Planned` | `v2.0.0` | `reEngine`/`reStation v2.0.0`, `Dev\assets\` | Cross-OS/mobile/WASM/console `.mcr`+`"RSTX"` save portability across `10` `hostRid` targets plus `manifestType: "recomp-achievements"` evaluated at tick-end (zero external achievement clients). |
 
 ---
 
@@ -55,7 +55,7 @@
 - **Planned Behavior:** Executes `v0.4.0` as **Phase 2 Swarm** (`workspace:"share"`), promotes all `SLUS-01115` resident + `13` overlays to `100%` static `R3` (`jit=0, threadedIr=0, interp=0`, `isR4PromotionReady = true`), wires `0x5C..0xA4` `360°` analog + `0x42–0x4D` rumble (`0` RAM writes), isolates Slot 1 (`bu00:`) / Slot 2 (`bu10:`) `SIO0` `0x81` + `McxCardType` (`!= 0xc`) saves + `uStation --open --wait` / `--save-dir`, certifies all `10` seasonal/overlay fixtures across `"opengl"`, `"vulkan"`, and `"parallelCpu"`, and gates `v1.0.0` on explicit Stream playthrough approval (`reStation v1.0.0` Gate #2).
 
 ### `HMB-18` — 10-Platform Parity & First-Party `.recomp` Achievements (`Planned` — `v2.0.0`)
-- **Planned Behavior:** Ships cross-platform `.mcr` / `"RST1"`+`"RSTX"` save portability across `10` `hostRid` targets alongside `manifestType: "recomp-achievements"` evaluated strictly at committed simulation tick-end (`InSubTickRender == false`), feeding `reEngine` toasts and `uStation`'s local mastery vault with zero RetroAchievements.org / `[redacted-external-decomp]` calls.
+- **Planned Behavior:** Ships cross-platform `.mcr` / `"RST1"`+`"RSTX"` save portability across `10` `hostRid` targets alongside `manifestType: "recomp-achievements"` evaluated strictly at committed simulation tick-end (`InSubTickRender == false`), feeding `reEngine` toasts and `uStation`'s local mastery vault with zero external RetroAchievements client calls.
 
 ---
 

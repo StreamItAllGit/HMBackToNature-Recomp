@@ -57,9 +57,11 @@ static class DiscManifestMigrator
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rawPath);
         string trimmed = rawPath.Trim().Replace('\\', '/');
-        if (Path.IsPathRooted(trimmed) || trimmed.StartsWith('/'))
+        bool hasDrive = trimmed.Length >= 2 && char.IsLetter(trimmed[0]) && trimmed[1] == ':';
+        if (hasDrive || trimmed.StartsWith("//", StringComparison.Ordinal) || Path.IsPathFullyQualified(rawPath.Trim()))
             throw new InvalidOperationException($"Fail-Closed Containment Violation: path '{rawPath}' must be relative.");
-        while (trimmed.StartsWith("./", StringComparison.Ordinal)) trimmed = trimmed[2..];
+        while (trimmed.StartsWith("./", StringComparison.Ordinal) || trimmed.StartsWith('/'))
+            trimmed = trimmed.StartsWith("./", StringComparison.Ordinal) ? trimmed[2..] : trimmed[1..];
         trimmed = trimmed.Trim('/');
         int semi = trimmed.IndexOf(';');
         if (semi >= 0) trimmed = trimmed[..semi];

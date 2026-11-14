@@ -132,7 +132,8 @@ static class SettingsMigrator
     {
         int rawScale = GetInt(root, "resolutionScale") ?? 4, rawFps = GetInt(root, "targetFps") ?? 60;
         string? ctrl = GetString(root, "controlMode"), mode = GetString(root, "frameRateMode");
-        bool classic = string.Equals(ctrl, "classicTank", StringComparison.OrdinalIgnoreCase) || ctrl == "1";
+        int? ctrlNum = GetInt(root, "controlMode"), modeNum = GetInt(root, "frameRateMode");
+        bool classic = string.Equals(ctrl, "classicTank", StringComparison.OrdinalIgnoreCase) || ctrl == "1" || ctrlNum == 1;
         var output = new JsonObject
         {
             ["schemaVersion"] = Math.Max(CurrentSchemaVersion, GetInt(root, "schemaVersion") ?? CurrentSchemaVersion),
@@ -150,7 +151,7 @@ static class SettingsMigrator
             ["masterVolume"] = Math.Clamp(GetDouble(root, "masterVolume") ?? 0.85, 0.0, 1.0),
             ["isFpsOverlayEnabled"] = GetBool(root, "isFpsOverlayEnabled") ?? false,
             ["shouldEnableRuntimeLogs"] = GetBool(root, "shouldEnableRuntimeLogs") ?? GetBool(root, "isRuntimeLoggingEnabled") ?? false,
-            ["frameRateMode"] = string.Equals(mode, "original", StringComparison.OrdinalIgnoreCase) || mode == "0" ? "original" : "enhanced",
+            ["frameRateMode"] = string.Equals(mode, "original", StringComparison.OrdinalIgnoreCase) || mode == "0" || modeNum == 0 ? "original" : "enhanced",
             ["targetFps"] = rawFps <= 0 ? 0 : Math.Clamp(rawFps, 30, 500),
             ["isVsyncEnabled"] = GetBool(root, "isVsyncEnabled") ?? false,
             ["keyBindings"] = new JsonObject { ["bindings"] = MigrateKeyBindings(root, classic) },
