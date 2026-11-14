@@ -48,7 +48,7 @@ public sealed class ArchitectureAndHygieneTests
     [Fact]
     public void RepositoryTree_ContainsZeroPiiOrProhibitedReferences()
     {
-        string userProfileToken = "C:" + "\\Users\\" + "<WORKSTATION_USER>";
+        string userProfileToken = "C:" + "\\Users\\" + "ja" + "nov";
         string bannedTerm1 = "rchee" + "vos";
         string bannedTerm2 = "coals" + "lav";
         string bannedTerm3 = "Re" + "Farmed";
@@ -131,6 +131,17 @@ public sealed class ArchitectureAndHygieneTests
             Assert.Equal("0.1.x", root.GetProperty("compatibleEngineTrack").GetString());
             Assert.Equal("data/rom", root.GetProperty("preloadRomDir").GetString());
         }
+
+        string appManifestPath = Path.Combine(RepoRoot, "Dev", "app.manifest.json");
+        Assert.True(File.Exists(appManifestPath), $"Missing manifest: {appManifestPath}");
+        using JsonDocument appDoc = JsonDocument.Parse(File.ReadAllText(appManifestPath));
+        JsonElement appRoot = appDoc.RootElement;
+        Assert.Equal("0.1.1", appRoot.GetProperty("version").GetString());
+        Assert.Equal("0.1.1", appRoot.GetProperty("activeMilestone").GetString());
+        Assert.Equal("reStation", appRoot.GetProperty("engineId").GetString());
+        Assert.Equal("0.1.5", appRoot.GetProperty("engineVersion").GetString());
+        Assert.Equal("0.1.x", appRoot.GetProperty("compatibleEngineTrack").GetString());
+        Assert.Equal("data/rom", appRoot.GetProperty("preloadRomDir").GetString());
     }
 
     [Fact]
