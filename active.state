@@ -1,0 +1,30 @@
+{
+    "schemaVersion":  2,
+    "lifecycleState":  "active",
+    "name":  "HMBackToNature-Recomp",
+    "projectGroup":  "Personal",
+    "relativePath":  "Personal/HMBackToNature-Recomp",
+    "containerTier":  "Tier A (6-Folder)",
+    "ecosystemTier":  "Tier3_Standalone",
+    "appArchetype":  "RECOMP",
+    "version":  "0.1.0",
+    "activeMilestone":  "0.1.0",
+    "goalMajorVersion":  "1.0.0",
+    "stateChangedDate":  "2026-11-14",
+    "lastVersionDate":  "2026-11-14",
+    "productionSubpath":  null,
+    "supersededBy":  null,
+    "tasklistDetailLevel":  3,
+    "openTaskCount":  0,
+    "completedTaskCount":  0,
+    "openReportCount":  0,
+    "gates":  {
+                  "isGate0ScopePassed":  true,
+                  "isGate1PlanPassed":  false,
+                  "isGate2BuildPassed":  false,
+                  "isInspecterVerified":  false,
+                  "isTessaSynced":  false
+              },
+    "notes":  "R1 scaffold & clean-room contracts spawned from <WORKSPACE_ROOT>/Research/HarvestMoonBackToNature-PlayStation; reStation v1.0.0 Proving Ground Gate #2 (R1 -> R3 -> v1.0.0).",
+    "updatedAtUtc":  "2026-11-14T00:40:30.000Z"
+}

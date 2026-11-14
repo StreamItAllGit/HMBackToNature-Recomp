@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E3F5A"/>
+      <stop offset="55%" stop-color="#E58B3A"/>
+      <stop offset="100%" stop-color="#F6CE65"/>
+    </linearGradient>
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5B7D34"/>
+      <stop offset="100%" stop-color="#354A20"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="44" fill="#13222E" stroke="#F6CE65" stroke-width="6"/>
+  <circle cx="128" cy="118" r="76" fill="url(#sky)"/>
+  <circle cx="128" cy="112" r="28" fill="#FFF3B0"/>
+  <path d="M52 134 Q128 96 204 134 A76 76 0 0 1 52 134 Z" fill="url(#soil)"/>
+  <path d="M96 154 L160 154 M88 172 L168 172" stroke="#8CB34B" stroke-width="6" stroke-linecap="round"/>
+  <path d="M128 150 C112 134 114 106 128 96 C142 106 144 134 128 150 Z" fill="#F2E9E4"/>
+  <path d="M128 98 C108 82 92 90 98 104 C110 108 122 104 128 98 Z" fill="#5CB85C"/>
+  <path d="M128 98 C148 82 164 90 158 104 C146 108 134 104 128 98 Z" fill="#70D470"/>
+  <circle cx="128" cy="196" r="14" fill="none" stroke="#F6CE65" stroke-width="4"/>
+  <circle cx="128" cy="196" r="4" fill="#F6CE65"/>
+</svg>

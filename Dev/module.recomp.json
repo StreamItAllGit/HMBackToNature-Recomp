@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "hmbacktonature-recomp",
+  "title": "Harvest Moon: Back to Nature",
+  "displayName": "Harvest Moon: Back to Nature (Recomp)",
+  "platformId": "ps1",
+  "version": "0.1.0",
+  "engineId": "reStation",
+  "engineVersion": "0.1.0",
+  "compatibleEngineTrack": "0.1.x",
+  "preloadRomDir": "data/rom",
+  "serialNumber": "SLUS-01115",
+  "entryAssembly": "HMBackToNatureRecomp.Module.dll",
+  "defaultBootExecutable": "SLUS_011.15",
+  "moduleTypeName": "HMBackToNatureRecomp.HMBackToNatureGameModule",
+  "defaultFramerateMode": "lockedCap",
+  "requiredDiscChecksums": [
+    {
+      "relativePath": "SYSTEM.CNF",
+      "expectedSha256": "a35823aeec31790d68e384429a7582300c73ec2ee822e7cf64cb29ec1c799ef2",
+      "expectedSizeBytes": 69,
+      "isRequired": true
+    },
+    {
+      "relativePath": "SLUS_011.15",
+      "expectedSha256": "34e3b35dcd3fb1cd9a7d4813b8a9ef987915826e3d436f1908ecbe2d4fdf1444",
+      "expectedSizeBytes": 323584,
+      "isRequired": true
+    },
+    {
+      "relativePath": "A_FILE.HDT",
+      "expectedSha256": "0cae44d6bdb29e078a182d7cd9a780c21e35dc54f55eb94c2d9ea8deb20c82dd",
+      "expectedSizeBytes": 132,
+      "isRequired": true
+    },
+    {
+      "relativePath": "A_FILE.BIN",
+      "expectedSha256": "612f9ac8279a364c2fdd19cb75e63df2e892a6f52b6f1d8081ea8560b18decd4",
+      "expectedSizeBytes": 133935104,
+      "isRequired": true
+    },
+    {
+      "relativePath": "STR/01.XA",
+      "expectedSha256": "e4c2c8919c0aa0c47e5b996d797c5773705b2ee021b480a8de36607443a18a5a",
+      "expectedSizeBytes": 16875264,
+      "isRequired": true
+    },
+    {
+      "relativePath": "STR/02.XA",
+      "expectedSha256": "a6ece81053877ad25a4afb567b7a8e80aafe4ca6dc4aefd77b40acc86487e58a",
+      "expectedSizeBytes": 915712,
+      "isRequired": true
+    },
+    {
+      "relativePath": "STR/03.XA",
+      "expectedSha256": "9b954b63b24febc935532e5051a083bd5b7d16bde0e50afc0cd47367a9fb1c58",
+      "expectedSizeBytes": 710144,
+      "isRequired": true
+    },
+    {
+      "relativePath": "STR/04.XA",
+      "expectedSha256": "292aedfb029ed7966c342144efa76cef86054a3a0cbbc67ddfbe1055675d3c84",
+      "expectedSizeBytes": 2597632,
+      "isRequired": true
+    },
+    {
+      "relativePath": "license_data.dat",
+      "expectedSha256": "6f76a9947cfacfca9ccffc68953de17a1e17bc0f4e72b35b8b11938b41b174b5",
+      "expectedSizeBytes": 28032,
+      "isRequired": true
+    }
+  ],
+  "saveStateFixtures": [
+    {
+      "fixtureId": "boot_title",
+      "sceneName": "Resident SLUS_011.15 Boot & Title Loop (Part 10)",
+      "saveStatePath": "fixtures/boot_title.rss",
+      "frameCount": 120,
+      "allowedPixelDelta": 0
+    },
+    {
+      "fixtureId": "farm_turnip_field",
+      "sceneName": "Mineral Town Farmstead Field & Tool Use (Slot A Part 11)",
+      "saveStatePath": "fixtures/farm_turnip_field.rss",
+      "frameCount": 180,
+      "allowedPixelDelta": 0
+    },
+    {
+      "fixtureId": "town_dual_slot_transition",
+      "sceneName": "Slot A Part 11 + Slot B Part 15 Indoor Co-Residency Transition",
+      "saveStatePath": "fixtures/town_dual_slot_transition.rss",
+      "frameCount": 180,
+      "allowedPixelDelta": 0
+    },
+    {
+      "fixtureId": "part9_vab_xa_audio",
+      "sceneName": "Part 9 pBAV/pQES Soundbank & STR/01.XA Audio Parity",
+      "saveStatePath": "fixtures/part9_vab_xa_audio.rss",
+      "frameCount": 240,
+      "allowedPixelDelta": 0
+    }
+  ]
+}

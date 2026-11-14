@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schemas.local/manifest.v2.json",
+  "schemaVersion": 2,
+  "manifestType": "standalone-app",
+  "appId": "hmbacktonature-recomp",
+  "version": "0.1.0",
+  "updatedAtUtc": "2026-11-14T00:40:30.000Z",
+  "displayName": "Harvest Moon: Back to Nature (Recomp)",
+  "containerTier": "Tier A (6-Folder)",
+  "ecosystemTier": "Tier3_Standalone",
+  "appArchetype": "RECOMP",
+  "activeMilestone": "0.1.0",
+  "goalMajorVersion": "1.0.0",
+  "sdkVersion": "0.3.1",
+  "engineId": "reStation",
+  "engineVersion": "0.1.0",
+  "compatibleEngineTrack": "0.1.x",
+  "preloadRomDir": "data/rom",
+  "upstreamResearchPath": "<WORKSPACE_ROOT>/Research/HarvestMoonBackToNature-PlayStation",
+  "downstreamProjects": []
+}

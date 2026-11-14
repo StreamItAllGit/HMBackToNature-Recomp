@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 2,
+  "gameId": "harvest-moon-btn",
+  "serialOrHash": "SLUS-01115",
+  "cleanRoomRule": "Zero retail copyrighted binaries, assets, text, or BIOS images bundled. Verify retail media into data/rom or via --disc before execution.",
+  "sourceTrack": "<WORKSPACE_ROOT>/Research/HarvestMoonBackToNature-PlayStation",
+  "retailDiscFiles": [
+    {
+      "relativePath": "disc/files/SYSTEM.CNF",
+      "bytes": 69,
+      "sha256": "a35823aeec31790d68e384429a7582300c73ec2ee822e7cf64cb29ec1c799ef2",
+      "required": true
+    },
+    {
+      "relativePath": "disc/files/SLUS_011.15",
+      "bytes": 323584,
+      "sha256": "34e3b35dcd3fb1cd9a7d4813b8a9ef987915826e3d436f1908ecbe2d4fdf1444",
+      "required": true
+    },
+    {
+      "relativePath": "disc/files/A_FILE.HDT",
+      "bytes": 132,
+      "sha256": "0cae44d6bdb29e078a182d7cd9a780c21e35dc54f55eb94c2d9ea8deb20c82dd",
+      "required": true
+    },
+    {
+      "relativePath": "disc/files/A_FILE.BIN",
+      "bytes": 133935104,
+      "sha256": "612f9ac8279a364c2fdd19cb75e63df2e892a6f52b6f1d8081ea8560b18decd4",
+      "required": true
+    },
+    {
+      "relativePath": "disc/files/STR/01.XA",
+      "bytes": 16875264,
+      "sha256": "e4c2c8919c0aa0c47e5b996d797c5773705b2ee021b480a8de36607443a18a5a",
+      "required": true
+    },
+    {
+      "relativePath": "disc/files/STR/02.XA",
+      "bytes": 915712,
+      "sha256": "a6ece81053877ad25a4afb567b7a8e80aafe4ca6dc4aefd77b40acc86487e58a",
+      "required": true
+    },
+    {
+      "relativePath": "disc/files/STR/03.XA",
+      "bytes": 710144,
+      "sha256": "9b954b63b24febc935532e5051a083bd5b7d16bde0e50afc0cd47367a9fb1c58",
+      "required": true
+    },
+    {
+      "relativePath": "disc/files/STR/04.XA",
+      "bytes": 2597632,
+      "sha256": "292aedfb029ed7966c342144efa76cef86054a3a0cbbc67ddfbe1055675d3c84",
+      "required": true
+    },
+    {
+      "relativePath": "disc/files/license_data.dat",
+      "bytes": 28032,
+      "sha256": "6f76a9947cfacfca9ccffc68953de17a1e17bc0f4e72b35b8b11938b41b174b5",
+      "required": true
+    }
+  ],
+  "entries": [
+    {
+      "relativePath": "disc/files/SYSTEM.CNF",
+      "bytes": 69,
+      "sha256": "a35823aeec31790d68e384429a7582300c73ec2ee822e7cf64cb29ec1c799ef2",
+      "source": "retail-disc-verification"
+    },
+    {
+      "relativePath": "disc/files/SLUS_011.15",
+      "bytes": 323584,
+      "sha256": "34e3b35dcd3fb1cd9a7d4813b8a9ef987915826e3d436f1908ecbe2d4fdf1444",
+      "source": "schemas/standalone_integrity.json"
+    },
+    {
+      "relativePath": "disc/files/A_FILE.HDT",
+      "bytes": 132,
+      "sha256": "0cae44d6bdb29e078a182d7cd9a780c21e35dc54f55eb94c2d9ea8deb20c82dd",
+      "source": "schemas/standalone_integrity.json"
+    },
+    {
+      "relativePath": "disc/files/A_FILE.BIN",
+      "bytes": 133935104,
+      "sha256": "612f9ac8279a364c2fdd19cb75e63df2e892a6f52b6f1d8081ea8560b18decd4",
+      "source": "retail-disc-verification"
+    },
+    {
+      "relativePath": "disc/files/STR/01.XA",
+      "bytes": 16875264,
+      "sha256": "e4c2c8919c0aa0c47e5b996d797c5773705b2ee021b480a8de36607443a18a5a",
+      "source": "retail-disc-verification"
+    },
+    {
+      "relativePath": "disc/files/STR/02.XA",
+      "bytes": 915712,
+      "sha256": "a6ece81053877ad25a4afb567b7a8e80aafe4ca6dc4aefd77b40acc86487e58a",
+      "source": "retail-disc-verification"
+    },
+    {
+      "relativePath": "disc/files/STR/03.XA",
+      "bytes": 710144,
+      "sha256": "9b954b63b24febc935532e5051a083bd5b7d16bde0e50afc0cd47367a9fb1c58",
+      "source": "retail-disc-verification"
+    },
+    {
+      "relativePath": "disc/files/STR/04.XA",
+      "bytes": 2597632,
+      "sha256": "292aedfb029ed7966c342144efa76cef86054a3a0cbbc67ddfbe1055675d3c84",
+      "source": "retail-disc-verification"
+    },
+    {
+      "relativePath": "disc/files/license_data.dat",
+      "bytes": 28032,
+      "sha256": "6f76a9947cfacfca9ccffc68953de17a1e17bc0f4e72b35b8b11938b41b174b5",
+      "source": "retail-disc-verification"
+    },
+    {
+      "relativePath": "overlays/overlays_manifest.json",
+      "bytes": 12562,
+      "sha256": "9e3578e5a4cbb286981d7179bb7fa6c91f53afcb7811e20d2f17d71ae6256c13",
+      "source": "schemas/standalone_integrity.json"
+    }
+  ]
+}
