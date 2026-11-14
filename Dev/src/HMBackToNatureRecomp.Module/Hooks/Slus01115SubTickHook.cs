@@ -223,7 +223,10 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
                 OnSubTickBegin(cpuEx, (uint)i, (uint)subFrames);
                 bool unwindBefore = cpuEx.ShouldUnwind;
                 cpuEx.ShouldUnwind = false;
-                cpuEx.RunSlice(SubTickEntryPc, MaxSubTickCycles, inSubTickRender: true);
+                cpuEx.SubTickDeadlineCycle = cpuEx.TotalCycles + MaxSubTickCycles;
+                cpuEx.NextEventCycle = cpuEx.TotalCycles + 4096L;
+                cpuEx.BeginSubTickFrame();
+                cpuEx.RunSlice(SubTickEntryPc, IReStationCpu.ReturnSentinelPc, inSubTickRender: true);
                 bool completed = !cpuEx.ShouldUnwind;
                 cpuEx.ShouldUnwind = unwindBefore;
                 OnSubTickEnd(cpuEx, (uint)i, completed);
@@ -239,6 +242,7 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         }
         finally
         {
+            cpuEx.SubTickDeadlineCycle = 0L;
             _ramGuard.RestoreBaseline(cpuEx);
             _ramGuard.RestoreCpuRegisters(cpuEx);
             _ramGuard.CommitCurrentCameraAsPrevious();
@@ -335,7 +339,7 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         }
 
         if (cpu.Read32(Slus01115ModuleConstants.DialogueActiveAddr) != 0U ||
-            cpu.Read32(Slus01115ModuleConstants.Part11MapUiModalAddr) != 0U ||
+            cpu.Read16(Slus01115ModuleConstants.Part11MapUiModalAddr) != 0 ||
             cpu.Read32(Slus01115ModuleConstants.Part11UiMenuModeAddr) != 0U ||
             cpu.Read32(Slus01115ModuleConstants.Part11UiStateAddr) != 0U)
         {

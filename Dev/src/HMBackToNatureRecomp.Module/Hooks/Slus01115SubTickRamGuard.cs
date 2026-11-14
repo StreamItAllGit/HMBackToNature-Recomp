@@ -95,14 +95,14 @@ internal sealed class Slus01115SubTickRamGuard : IDisposable
     public void EnsureSubTickBaseline(IReStationCpuEx cpu, uint subFrameIndex)
     {
         AttachCpu(cpu);
-        if (!_hasBaselineSnapshot)
+        if (subFrameIndex == 0U || !_hasBaselineSnapshot)
         {
             ReadCameraIsoState(cpu.Ram, _currCamera);
             if (!_hasPrevCamera)
                 Array.Copy(_currCamera, _prevCamera, CameraInterpInt32Count);
             CaptureBaseline(cpu);
         }
-        else if (subFrameIndex > 0)
+        else
         {
             RestoreBaseline(cpu);
         }
