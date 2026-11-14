@@ -122,7 +122,7 @@ internal static class Program
         }
 
         LauncherMediaResolver.EnsureDataRomSkeleton(sandbox.DataDirectory, Log);
-        LauncherContainmentGuard.TryInvokeMergedMigrators(sandbox.DataDirectory, options.DiscPath, Log);
+        LauncherContainmentGuard.TryInvokeMergedMigrators(sandbox.DataDirectory, sandbox.ConfigFilePath, Log);
 
         if (!LauncherMediaResolver.TryResolveModuleAndMedia(options, sandbox, baseDir, out var media, out var missingError) ||
             media is null)

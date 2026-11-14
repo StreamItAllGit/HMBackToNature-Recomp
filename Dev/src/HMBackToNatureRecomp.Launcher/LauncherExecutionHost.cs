@@ -84,13 +84,17 @@ internal static class LauncherExecutionHost
         var local = ProbeEngineDir(Path.Combine(baseDir, "engine")) ?? ProbeEngineDir(baseDir);
         if (local is not null) return local;
 
+        var isContained = LauncherContainmentGuard.IsContainedMode(sandbox, options, baseDir);
         var enginesRoots = new List<string>();
         if (!string.IsNullOrWhiteSpace(options.EnginesRootDir)) enginesRoots.Add(Path.GetFullPath(options.EnginesRootDir));
 
-        var sandboxRouter = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(options.ReEngineDir, sandbox.DataDirectory, sandbox.TestMode || sandbox.VisibleTest);
+        var sandboxRouter = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(options.ReEngineDir, sandbox.DataDirectory, isContained);
         enginesRoots.Add(ReEngineBootstrapHelper.ResolveEnginesRootDir(sandboxRouter));
-        var prodRouter = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(options.ReEngineDir, null, false);
-        enginesRoots.Add(ReEngineBootstrapHelper.ResolveEnginesRootDir(prodRouter));
+        if (!isContained)
+        {
+            var prodRouter = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(options.ReEngineDir, null, false);
+            enginesRoots.Add(ReEngineBootstrapHelper.ResolveEnginesRootDir(prodRouter));
+        }
 
         var resolver = new EngineVersionResolver();
         foreach (var root in enginesRoots.Distinct(StringComparer.OrdinalIgnoreCase))

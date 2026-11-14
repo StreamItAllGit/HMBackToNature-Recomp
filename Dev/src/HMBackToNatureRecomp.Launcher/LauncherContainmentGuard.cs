@@ -1,11 +1,10 @@
 // @module: HMBackToNatureRecomp.Launcher.LauncherContainmentGuard
 // @purpose: Enforces fail-closed Sandbox containment and post-merge migrator bridges.
-// @depends-on: Foundation.Core, reEngine.Core
+// @depends-on: Foundation.Core
 // @exports: SandboxContainmentException, LauncherContainmentGuard
 
 using System.Reflection;
 using Foundation.Core;
-using reEngine.Core.Bootstrap;
 
 namespace HMBackToNatureRecomp.Launcher;
 
@@ -43,17 +42,27 @@ internal static class LauncherContainmentGuard
         CheckCliPath(options.PreloadMediaDir, primaryRoot, secondarySandbox, "--preload-media");
         CheckCliPath(options.ModulePath, primaryRoot, secondarySandbox, "--module");
         CheckCliPath(options.InputScriptPath, primaryRoot, secondarySandbox, "--input-script");
-
-        if (!string.IsNullOrWhiteSpace(options.EngineDir))
-        {
-            ValidateContainedEngineDir(options.EngineDir, primaryRoot, secondarySandbox);
-        }
+        CheckCliPath(options.EngineDir, primaryRoot, secondarySandbox, "--engine-dir");
+        CheckCliPath(options.EnginesRootDir, primaryRoot, secondarySandbox, "--engines-root");
+        CheckCliPath(options.ReEngineDir, primaryRoot, secondarySandbox, "--reengine-dir");
     }
 
-    internal static void TryInvokeMergedMigrators(string dataDir, string? mediaPath, Action<string> log)
+    internal static void TryInvokeMergedMigrators(string dataDir, string configFilePath, Action<string> log)
     {
-        TryInvokeStaticMigrator("HMBackToNatureRecomp.Module.Settings.SettingsMigrator", dataDir, log);
-        TryInvokeStaticMigrator("HMBackToNatureRecomp.Module.Manifests.DiscManifestMigrator", mediaPath ?? dataDir, log);
+        Action<string> info = msg => log($"[INFO] {msg}");
+        Action<string> warn = msg => log($"[WARN] {msg}");
+
+        TryInvokeMigrator(
+            "HMBackToNatureRecomp.Module.Settings.SettingsMigrator",
+            ["MigrateAllIfNeeded", "MigrateIfNeeded"],
+            [dataDir, configFilePath, info, warn],
+            log);
+
+        TryInvokeMigrator(
+            "HMBackToNatureRecomp.Module.Manifests.DiscManifestMigrator",
+            ["MigrateIfNeeded"],
+            [dataDir, info, warn],
+            log);
     }
 
     internal static string? FindAncestorDirectory(string startDir, string targetName)
@@ -75,25 +84,6 @@ internal static class LauncherContainmentGuard
         {
             AssertContained(raw, primaryRoot, secondaryRoot, flag);
         }
-    }
-
-    private static void ValidateContainedEngineDir(string rawEngineDir, string primaryRoot, string? secondaryRoot)
-    {
-        var full = Path.GetFullPath(rawEngineDir);
-        if (IsContained(full, primaryRoot) || (secondaryRoot is not null && IsContained(full, secondaryRoot)))
-        {
-            return;
-        }
-
-        var isRelativeTraversal = rawEngineDir.Contains("..", StringComparison.Ordinal);
-        var defaultRouterEngines = Path.Combine(
-            ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(null, null, false), "engines");
-        if (!isRelativeTraversal && IsContained(full, defaultRouterEngines) && Directory.Exists(full))
-        {
-            return;
-        }
-
-        throw new SandboxContainmentException($"Sandbox containment blocked --engine-dir outside Sandbox: {full}");
     }
 
     private static void AssertContained(string rawPath, string primaryRoot, string? secondaryRoot, string label)
@@ -129,24 +119,38 @@ internal static class LauncherContainmentGuard
         {
             var tempRoot = Path.GetFullPath(Path.GetTempPath());
             var dataSandbox = FindAncestorDirectory(Path.GetFullPath(cliDataDir), "Sandbox");
-            if (dataSandbox is not null && IsContained(dataSandbox, tempRoot)) return dataSandbox;
+            if (dataSandbox is not null && IsContained(dataSandbox, tempRoot))
+            {
+                return dataSandbox;
+            }
         }
 
         for (var dir = new DirectoryInfo(Path.GetFullPath(startDir)); dir is not null; dir = dir.Parent)
         {
             var probe = Path.Combine(dir.FullName, "Sandbox");
-            if (Directory.Exists(probe) || File.Exists(Path.Combine(dir.FullName, "active.state")) || Directory.Exists(Path.Combine(dir.FullName, ".git")))
+            if (Directory.Exists(probe) ||
+                File.Exists(Path.Combine(dir.FullName, "active.state")) ||
+                Directory.Exists(Path.Combine(dir.FullName, ".git")))
+            {
                 return probe;
+            }
         }
 
         return null;
     }
 
-    private static void TryInvokeStaticMigrator(string fullTypeName, string targetPath, Action<string> log)
+    private static void TryInvokeMigrator(string fullTypeName, string[] methodNames, object?[] args, Action<string> log)
     {
         var type = typeof(LauncherContainmentGuard).Assembly.GetType(fullTypeName, throwOnError: false);
-        var method = type?.GetMethod("MigrateIfNeeded", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
-                  ?? type?.GetMethod("MigrateAllIfNeeded", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+        if (type is null)
+        {
+            return;
+        }
+
+        MethodInfo? method = methodNames
+            .Select(name => type.GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static))
+            .FirstOrDefault(m => m is not null && m.GetParameters().Length == args.Length);
+
         if (method is null)
         {
             return;
@@ -154,14 +158,7 @@ internal static class LauncherContainmentGuard
 
         try
         {
-            var parameters = method.GetParameters();
-            object?[] invokeArgs = parameters.Length switch
-            {
-                0 => [],
-                1 => [targetPath],
-                _ => [targetPath, null]
-            };
-            method.Invoke(null, invokeArgs);
+            method.Invoke(null, args);
         }
         catch (Exception ex)
         {

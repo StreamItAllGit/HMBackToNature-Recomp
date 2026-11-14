@@ -1,6 +1,6 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerArgsAndContainment
-// @purpose: Normalizes installer CLI flags (--dir, --flag=val) and enforces Sandbox containment.
-// @depends-on: Foundation.Core, Foundation.Installer
+// @purpose: Normalizes installer CLI flags (--dir, --flag=val), validates syntax, and enforces Sandbox containment.
+// @depends-on: Foundation.Core
 // @exports: ParsedInstallerCli, InstallerArgsAndContainment
 
 using Foundation.Core;
@@ -16,6 +16,7 @@ internal sealed record ParsedInstallerCli(
     string? ReEngineDir,
     string? ScreenshotOut,
     bool Silent,
+    bool Verify,
     bool TestMode,
     bool VisibleTest,
     bool Headless,
@@ -24,16 +25,23 @@ internal sealed record ParsedInstallerCli(
     bool PurgeData,
     bool SkipBootstrap,
     bool DumpUiPreview,
-    bool ShowHelp);
+    bool ShowHelp,
+    bool ShowVersion);
 
 internal static class InstallerArgsAndContainment
 {
-    internal static ParsedInstallerCli ParseAndNormalize(string[] rawArgs)
+    private static readonly HashSet<string> PassThroughBoolFlags = new(StringComparer.OrdinalIgnoreCase)
     {
+        "--no-shortcuts", "--create-shortcuts", "--no-launch", "--launch-after", "--no-auto-start"
+    };
+
+    internal static bool TryParseAndNormalize(string[] rawArgs, out ParsedInstallerCli cli, out string? parseError)
+    {
+        parseError = null;
         var normalized = new List<string>(rawArgs.Length * 2);
         string? installDir = null, dataDir = null, logDir = null, configPath = null, reEngineDir = null, screenshotOut = null;
-        bool silent = false, testMode = false, visibleTest = false, headless = false, dryRun = false;
-        bool uninstall = false, purgeData = false, skipBootstrap = false, dumpUiPreview = false, showHelp = false;
+        bool silent = false, verify = false, testMode = false, visibleTest = false, headless = false, dryRun = false;
+        bool uninstall = false, purgeData = false, skipBootstrap = false, dumpUiPreview = false, showHelp = false, showVersion = false;
 
         var tokens = SplitEqualsTokens(rawArgs);
         for (var i = 0; i < tokens.Count; i++)
@@ -44,50 +52,55 @@ internal static class InstallerArgsAndContainment
             {
                 case "--dir":
                 case "--install-dir":
-                    if (TryReadNext(tokens, ref i, out var dirVal))
-                    {
-                        installDir = dirVal;
-                        normalized.Add("--install-dir");
-                        normalized.Add(dirVal);
-                    }
-                    break;
+                    if (!TryReadNext(tokens, ref i, lower, out installDir, out parseError)) { cli = null!; return false; }
+                    normalized.Add("--install-dir"); normalized.Add(installDir); break;
                 case "--data-dir":
-                    if (TryReadNext(tokens, ref i, out var dataVal)) { dataDir = dataVal; normalized.Add("--data-dir"); normalized.Add(dataVal); }
-                    break;
+                    if (!TryReadNext(tokens, ref i, lower, out dataDir, out parseError)) { cli = null!; return false; }
+                    normalized.Add("--data-dir"); normalized.Add(dataDir); break;
                 case "--log-dir":
-                    if (TryReadNext(tokens, ref i, out var logVal)) { logDir = logVal; normalized.Add("--log-dir"); normalized.Add(logVal); }
-                    break;
+                    if (!TryReadNext(tokens, ref i, lower, out logDir, out parseError)) { cli = null!; return false; }
+                    normalized.Add("--log-dir"); normalized.Add(logDir); break;
                 case "--config":
-                    if (TryReadNext(tokens, ref i, out var cfgVal)) { configPath = cfgVal; normalized.Add("--config"); normalized.Add(cfgVal); }
-                    break;
+                    if (!TryReadNext(tokens, ref i, lower, out configPath, out parseError)) { cli = null!; return false; }
+                    normalized.Add("--config"); normalized.Add(configPath); break;
                 case "--reengine-dir":
-                    TryReadNext(tokens, ref i, out reEngineDir);
+                    if (!TryReadNext(tokens, ref i, lower, out reEngineDir, out parseError)) { cli = null!; return false; }
                     break;
                 case "--screenshot-out":
-                    TryReadNext(tokens, ref i, out screenshotOut);
+                    if (!TryReadNext(tokens, ref i, lower, out screenshotOut, out parseError)) { cli = null!; return false; }
                     break;
-                case "--skip-bootstrap":
-                    skipBootstrap = true;
-                    break;
-                case "--dump-ui-preview":
-                    dumpUiPreview = true;
-                    break;
-                case "--silent": silent = true; normalized.Add(token); break;
-                case "--test-mode": testMode = true; normalized.Add(token); break;
-                case "--visible-test": visibleTest = true; normalized.Add(token); break;
-                case "--headless": headless = true; normalized.Add(token); break;
-                case "--dry-run": dryRun = true; normalized.Add(token); break;
-                case "--uninstall": uninstall = true; normalized.Add(token); break;
-                case "--purge-data": purgeData = true; normalized.Add(token); break;
+                case "--skip-bootstrap": skipBootstrap = true; break;
+                case "--dump-ui-preview": dumpUiPreview = true; break;
+                case "--silent": silent = true; normalized.Add("--silent"); break;
+                case "--verify": verify = true; normalized.Add("--verify"); break;
+                case "--test-mode": testMode = true; normalized.Add("--test-mode"); break;
+                case "--visible-test": visibleTest = true; normalized.Add("--visible-test"); break;
+                case "--headless": headless = true; normalized.Add("--headless"); break;
+                case "--dry-run": dryRun = true; normalized.Add("--dry-run"); break;
+                case "--uninstall": uninstall = true; normalized.Add("--uninstall"); break;
+                case "--purge-data": purgeData = true; normalized.Add("--purge-data"); break;
                 case "-h":
                 case "--help": showHelp = true; normalized.Add("--help"); break;
-                default: normalized.Add(token); break;
+                case "-v":
+                case "--version": showVersion = true; normalized.Add("--version"); break;
+                default:
+                    if (PassThroughBoolFlags.Contains(lower)) { normalized.Add(lower); break; }
+                    if (token.StartsWith('-'))
+                    {
+                        parseError = $"Unknown installer flag: '{token}'. Pass --help for usage.";
+                        cli = null!;
+                        return false;
+                    }
+                    normalized.Add(token);
+                    break;
             }
         }
 
-        return new ParsedInstallerCli(
+        cli = new ParsedInstallerCli(
             normalized.ToArray(), installDir, dataDir, logDir, configPath, reEngineDir, screenshotOut,
-            silent, testMode, visibleTest, headless, dryRun, uninstall, purgeData, skipBootstrap, dumpUiPreview, showHelp);
+            silent, verify, testMode, visibleTest, headless, dryRun, uninstall, purgeData,
+            skipBootstrap, dumpUiPreview, showHelp, showVersion);
+        return true;
     }
 
     internal static bool TryValidateContainment(ParsedInstallerCli cli, string baseDir, out string? error)
@@ -136,26 +149,23 @@ internal static class InstallerArgsAndContainment
             if (arg.StartsWith("--", StringComparison.Ordinal))
             {
                 var idx = arg.IndexOf('=');
-                if (idx > 2)
-                {
-                    list.Add(arg[..idx]);
-                    list.Add(arg[(idx + 1)..]);
-                    continue;
-                }
+                if (idx > 2) { list.Add(arg[..idx]); list.Add(arg[(idx + 1)..]); continue; }
             }
             list.Add(arg);
         }
         return list;
     }
 
-    private static bool TryReadNext(IReadOnlyList<string> tokens, ref int index, out string value)
+    private static bool TryReadNext(IReadOnlyList<string> tokens, ref int index, string flag, out string value, out string? error)
     {
-        if (index + 1 < tokens.Count && !tokens[index + 1].StartsWith("--", StringComparison.Ordinal))
+        if (index + 1 < tokens.Count && !tokens[index + 1].StartsWith("--", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(tokens[index + 1]))
         {
             value = tokens[++index];
+            error = null;
             return true;
         }
         value = string.Empty;
+        error = $"Missing value for '{flag}'.";
         return false;
     }
 

@@ -157,22 +157,24 @@ foreach ($d in @($BuildOutDir, $AppOutDir, $DataRomDir, $ToolsOutDir, $AssetsOut
 New-Item -ItemType File -Path (Join-Path $DataRomDir '.keep') -Force | Out-Null
 
 $tempPublishRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("hmbtn-pub-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-$embeddedDir = Join-Path $DevDir 'src\HMBackToNatureRecomp.Installer\Embedded'
-$payloadZipPath = Join-Path $embeddedDir 'payload.zip'
+$payloadZipPath = Join-Path $tempPublishRoot 'payload.zip'
 
 try {
+    New-Item -ItemType Directory -Path $tempPublishRoot -Force | Out-Null
     $launcherPub = Join-Path $tempPublishRoot 'launcher'
     & dotnet publish (Join-Path $DevDir 'src\HMBackToNatureRecomp.Launcher\HMBackToNatureRecomp.Launcher.csproj') `
-        -c Release -r win-x64 -p:PublishSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o $launcherPub /warnaserror
+        -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:Version=$Version -p:DebugType=none -p:DebugSymbols=false -o $launcherPub /warnaserror
     if ($LASTEXITCODE -ne 0) { throw "Launcher publish failed with exit code $LASTEXITCODE." }
 
     $modulePub = Join-Path $tempPublishRoot 'module'
     & dotnet build (Join-Path $DevDir 'src\HMBackToNatureRecomp.Module\HMBackToNatureRecomp.Module.csproj') `
-        -c Release -p:DebugType=none -p:DebugSymbols=false -o $modulePub /warnaserror
+        -c Release -p:Version=$Version -p:DebugType=none -p:DebugSymbols=false -o $modulePub /warnaserror
     if ($LASTEXITCODE -ne 0) { throw "Module build failed with exit code $LASTEXITCODE." }
 
     $launcherExe = Join-Path $launcherPub 'HMBackToNatureRecomp.exe'
     if (-not (Test-Path $launcherExe)) { throw "Published launcher binary missing: $launcherExe" }
+    $launcherBytes = (Get-Item $launcherExe).Length
+    if ($launcherBytes -ge 2MB) { throw "Slim launcher exceeded 2 MB limit ($launcherBytes bytes): $launcherExe" }
     if (-not $SkipSign) { Invoke-CodeSign -FilePath $launcherExe -Thumbprint $CertThumbprint }
 
     Copy-Item -Path $launcherExe -Destination (Join-Path $BuildOutDir 'HMBackToNatureRecomp.exe') -Force
@@ -198,15 +200,17 @@ try {
 
     Assert-ZeroRetailLeaks -Directories @($BuildOutDir)
 
-    # 4. Pack payload.zip and publish signed single-file Installer EXE
-    New-Item -ItemType Directory -Path $embeddedDir -Force | Out-Null
+    # 4. Pack payload.zip under temp staging and publish self-contained single-file Installer EXE
     if (Test-Path $payloadZipPath) { Remove-Item -Path $payloadZipPath -Force }
     Compress-Archive -Path (Join-Path $BuildOutDir '*') -DestinationPath $payloadZipPath -CompressionLevel Optimal
 
     $installerPub = Join-Path $tempPublishRoot 'installer'
     $pubArgs = @(
         'publish', (Join-Path $DevDir 'src\HMBackToNatureRecomp.Installer\HMBackToNatureRecomp.Installer.csproj'),
-        '-c', 'Release', '-r', 'win-x64', '-p:PublishSingleFile=true',
+        '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
+        '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
+        '-p:EnableCompressionInSingleFile=true', "-p:Version=$Version",
+        "-p:InstallerPayloadArchive=$payloadZipPath",
         '-p:DebugType=none', '-p:DebugSymbols=false', '-o', $installerPub, '/warnaserror'
     )
     if ($ReEngineBootstrap) { $pubArgs += "-p:ReEngineBootstrapExe=$ReEngineBootstrap" }
@@ -223,20 +227,15 @@ try {
     if (-not $SkipSign) { Invoke-CodeSign -FilePath $finalSetupPath -Thumbprint $CertThumbprint }
 }
 finally {
-    if (Test-Path $payloadZipPath) { Remove-Item -Path $payloadZipPath -Force }
-    if (Test-Path $embeddedDir -and ((Get-ChildItem -Path $embeddedDir -Force).Count -eq 0)) {
-        Remove-Item -Path $embeddedDir -Force
-    }
     if (Test-Path $tempPublishRoot) { Remove-Item -Path $tempPublishRoot -Recurse -Force }
 }
 
 # 5. Mirror to <WORKSPACE_ROOT>\Installers\, sanitize RELEASE_NOTES.md, and run audit_installer.ps1
 $sharedInstallersDir = Join-Path $ProjectsRoot 'Installers'
-if (Test-Path $sharedInstallersDir) {
-    Get-ChildItem -Path $sharedInstallersDir -Filter 'HMBackToNatureRecomp*Setup-*.exe' -File -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -ne $SetupExeName } | Remove-Item -Force
-    Copy-Item -Path $finalSetupPath -Destination (Join-Path $sharedInstallersDir $SetupExeName) -Force
-}
+New-Item -ItemType Directory -Path $sharedInstallersDir -Force | Out-Null
+Get-ChildItem -Path $sharedInstallersDir -Filter 'HMBackToNatureRecomp*Setup-*.exe' -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -ne $SetupExeName } | Remove-Item -Force
+Copy-Item -Path $finalSetupPath -Destination (Join-Path $sharedInstallersDir $SetupExeName) -Force
 
 foreach ($relDir in @($ReleasesVersionDir, $ReleasesLatest)) {
     if (Test-Path $relDir) { Remove-Item -Path $relDir -Recurse -Force }

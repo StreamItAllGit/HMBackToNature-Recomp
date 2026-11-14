@@ -29,9 +29,13 @@ internal static class Program
 
     internal static int Run(string[] rawArgs)
     {
-        var cli = InstallerArgsAndContainment.ParseAndNormalize(rawArgs);
-        var baseDir = Path.GetFullPath(AppContext.BaseDirectory);
+        if (!InstallerArgsAndContainment.TryParseAndNormalize(rawArgs, out var cli, out var parseError))
+        {
+            Console.Error.WriteLine(parseError);
+            return 2;
+        }
 
+        var baseDir = Path.GetFullPath(AppContext.BaseDirectory);
         if (!InstallerArgsAndContainment.TryValidateContainment(cli, baseDir, out var containmentError))
         {
             Console.Error.WriteLine(containmentError);
@@ -63,6 +67,11 @@ internal static class Program
             return InstallerTrampolineHelper.RunVisiblePreview(previewEngine, sandboxCtx, cli, baseDir);
         }
 
+        if (cli.ShowHelp || cli.ShowVersion || cli.Verify || cli.DryRun || cli.Uninstall)
+        {
+            return StandardInstallerHost.Run(descriptor, cli.NormalizedArgs, typeof(Program).Assembly);
+        }
+
         var dataDir = sandboxCtx.DataDirectory ?? Path.Combine(baseDir, "data");
         var logDir = sandboxCtx.LogDirectory ?? Path.Combine(baseDir, "logs");
         Directory.CreateDirectory(dataDir);
@@ -71,7 +80,7 @@ internal static class Program
 
         try
         {
-            if (!cli.ShowHelp && !cli.Uninstall && !cli.DryRun && !cli.SkipBootstrap)
+            if (!cli.SkipBootstrap)
             {
                 var bootstrapOk = InstallerBootstrapHelper
                     .EnsureDependenciesInstalledAsync(cli, sandboxCtx, sink, CancellationToken.None)
@@ -84,7 +93,7 @@ internal static class Program
             }
 
             var exitCode = StandardInstallerHost.Run(descriptor, cli.NormalizedArgs, typeof(Program).Assembly);
-            if (exitCode == 0 && !cli.Uninstall && !cli.DryRun && !cli.ShowHelp)
+            if (exitCode == 0)
             {
                 var installTarget = ResolvePostInstallDirectory(descriptor, sandboxCtx, cli, fallbackInstall);
                 InstallerTrampolineHelper.EnsurePostInstallRomSkeleton(installTarget, sink);
