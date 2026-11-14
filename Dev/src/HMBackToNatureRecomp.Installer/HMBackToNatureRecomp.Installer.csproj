@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <AssemblyName>HMBackToNatureRecomp-Setup-v$(Version)-win-x64</AssemblyName>
+    <RootNamespace>HMBackToNatureRecomp.Installer</RootNamespace>
+    <ApplicationTitle>Harvest Moon: Back to Nature Recompiled Setup</ApplicationTitle>
+    <ApplicationIcon>..\..\assets\HMBackToNature-Recomp.ico</ApplicationIcon>
+    <ReEngineBootstrapExe Condition="'$(ReEngineBootstrapExe)' == ''">..\..\assets\bootstrap\reEngine-Setup-v0.1.3-win-x64.exe</ReEngineBootstrapExe>
+    <ReStationBootstrapExe Condition="'$(ReStationBootstrapExe)' == ''">..\..\assets\bootstrap\reStation-Setup-v0.1.5-win-x64.exe</ReStationBootstrapExe>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HMBackToNatureRecomp.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Foundation.Core">
+      <HintPath>..\..\lib\Foundation\Foundation.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Foundation.Installer">
+      <HintPath>..\..\lib\Foundation\Foundation.Installer.dll</HintPath>
+    </Reference>
+    <Reference Include="Foundation.UI">
+      <HintPath>..\..\lib\Foundation\Foundation.UI.dll</HintPath>
+    </Reference>
+    <Reference Include="reEngine.Core">
+      <HintPath>..\..\lib\reEngine\reEngine.Core.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(ReEngineBootstrapExe)')">
+    <EmbeddedResource Include="$(ReEngineBootstrapExe)" LogicalName="HMBackToNatureRecomp.Installer.Embedded.reEngine-Setup.exe" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(ReStationBootstrapExe)')">
+    <EmbeddedResource Include="$(ReStationBootstrapExe)" LogicalName="HMBackToNatureRecomp.Installer.Embedded.reStation-Setup.exe" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(InstallerPayloadArchive)' != '' and Exists('$(InstallerPayloadArchive)')">
+    <EmbeddedResource Include="$(InstallerPayloadArchive)" LogicalName="HMBackToNatureRecomp.Installer.Embedded.payload.zip" />
+  </ItemGroup>
+</Project>

@@ -31,7 +31,7 @@
       "-j=4"
     ],
     "C_Cpp.intelliSenseEngine": "disabled",
-    "python.defaultInterpreterPath": "C:/Python313/python.exe",
+    "python.defaultInterpreterPath": "python",
     "files.eol": "\n",
     "files.exclude": {
       "**/bin": true,
@@ -52,7 +52,7 @@
           "-ExecutionPolicy",
           "Bypass",
           "-File",
-          "<USER_PROFILE>/.gemini/config/skills/project-scaffold/scripts/scaffold_project.ps1",
+          "${userHome}/.gemini/config/skills/project-scaffold/scripts/scaffold_project.ps1",
           "-ProjectName",
           "HMBackToNature-Recomp",
           "-Group",
@@ -68,7 +68,7 @@
       {
         "label": "Verify Upstream Research Track (D4/S4/R1)",
         "type": "shell",
-        "command": "C:/Python313/python.exe",
+        "command": "python",
         "args": [
           "-B",
           "<WORKSPACE_ROOT>/Personal/R&D/Dev/tools/decomp/decomp_cli.py",

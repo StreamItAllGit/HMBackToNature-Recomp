@@ -1,0 +1,617 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>reStation.Contracts</name>
+    </assembly>
+    <members>
+        <member name="T:reStation.Contracts.IGameFramePatch">
+            <summary>
+            Game-specific hook invoked by the CPU dispatcher before each compiled call (outside sub-tick renders), enabling
+            Enhanced-framerate interpolation, SDK busy-wait skipping, or title-specific fixes without patching lifted code.
+            </summary>
+        </member>
+        <member name="M:reStation.Contracts.IGameFramePatch.TryInterceptCall(reStation.Contracts.IReStationCpu,System.UInt32)">
+            <summary>
+            Called with the canonical KSEG0 target PC before dispatch. Return true when the patch fully handled the call
+            (the dispatcher then skips the compiled function); false to continue normal dispatch.
+            </summary>
+        </member>
+        <member name="M:reStation.Contracts.IGameFramePatch.Reset">
+            <summary>Clears all interpolation/world-snapshot state (called on boot, quick-load, and EXE switches).</summary>
+        </member>
+        <member name="T:reStation.Contracts.GameActionDescriptor">
+            <summary>
+            Describes a single rebindable Modern PC action exported by a game module for Tier 3 input routing.
+            </summary>
+            <param name="ActionId">Canonical camelCase Standard 18 action key stored in <c>modernActionBindings</c>.</param>
+            <param name="Label">Human-readable UI label displayed inside the F1 Keybinds drawer.</param>
+            <param name="DefaultBindingCode">Default SDL3 keyboard scancode (<c>4..511</c>) or mouse button code (<c>1001..1005</c>).</param>
+            <param name="GameplayPadMask">Active-high <c>PsxPadButton</c> bitmask emitted during 3D/world gameplay.</param>
+            <param name="MenuPadMask">Active-high <c>PsxPadButton</c> bitmask emitted while menus, title screens, or dialogs are active.</param>
+            <param name="IsQuickSave">True when rising edge triggers engine Quick Save F5.</param>
+            <param name="IsQuickLoad">True when rising edge triggers engine Quick Load F9.</param>
+        </member>
+        <member name="M:reStation.Contracts.GameActionDescriptor.#ctor(System.String,System.String,System.Int32,System.UInt16,System.UInt16,System.Boolean,System.Boolean)">
+            <summary>
+            Describes a single rebindable Modern PC action exported by a game module for Tier 3 input routing.
+            </summary>
+            <param name="ActionId">Canonical camelCase Standard 18 action key stored in <c>modernActionBindings</c>.</param>
+            <param name="Label">Human-readable UI label displayed inside the F1 Keybinds drawer.</param>
+            <param name="DefaultBindingCode">Default SDL3 keyboard scancode (<c>4..511</c>) or mouse button code (<c>1001..1005</c>).</param>
+            <param name="GameplayPadMask">Active-high <c>PsxPadButton</c> bitmask emitted during 3D/world gameplay.</param>
+            <param name="MenuPadMask">Active-high <c>PsxPadButton</c> bitmask emitted while menus, title screens, or dialogs are active.</param>
+            <param name="IsQuickSave">True when rising edge triggers engine Quick Save F5.</param>
+            <param name="IsQuickLoad">True when rising edge triggers engine Quick Load F9.</param>
+        </member>
+        <member name="P:reStation.Contracts.GameActionDescriptor.ActionId">
+            <summary>Canonical camelCase Standard 18 action key stored in <c>modernActionBindings</c>.</summary>
+        </member>
+        <member name="P:reStation.Contracts.GameActionDescriptor.Label">
+            <summary>Human-readable UI label displayed inside the F1 Keybinds drawer.</summary>
+        </member>
+        <member name="P:reStation.Contracts.GameActionDescriptor.DefaultBindingCode">
+            <summary>Default SDL3 keyboard scancode (<c>4..511</c>) or mouse button code (<c>1001..1005</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.GameActionDescriptor.GameplayPadMask">
+            <summary>Active-high <c>PsxPadButton</c> bitmask emitted during 3D/world gameplay.</summary>
+        </member>
+        <member name="P:reStation.Contracts.GameActionDescriptor.MenuPadMask">
+            <summary>Active-high <c>PsxPadButton</c> bitmask emitted while menus, title screens, or dialogs are active.</summary>
+        </member>
+        <member name="P:reStation.Contracts.GameActionDescriptor.IsQuickSave">
+            <summary>True when rising edge triggers engine Quick Save F5.</summary>
+        </member>
+        <member name="P:reStation.Contracts.GameActionDescriptor.IsQuickLoad">
+            <summary>True when rising edge triggers engine Quick Load F9.</summary>
+        </member>
+        <member name="T:reStation.Contracts.IModuleInputProfileProvider">
+            <summary>
+            Optional interface implemented by a game module to provide Tier 3 Modern PC action definitions and gameplay/menu context detection.
+            </summary>
+        </member>
+        <member name="P:reStation.Contracts.IModuleInputProfileProvider.ProfileDisplayName">
+            <summary>Display title of the Modern PC control scheme shown in the Keybinds drawer.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IModuleInputProfileProvider.ModernActions">
+            <summary>Ordered list of rebindable actions exposed to the Modern PC keybinds UI.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IModuleInputProfileProvider.IsGameplayContextActive(reStation.Contracts.IReStationCpu)">
+            <summary>Returns <see langword="true"/> when active in-world gameplay controls apply, or <see langword="false"/> for menus/title.</summary>
+        </member>
+        <member name="T:reStation.Contracts.IOverlayRecompModule">
+            <summary>Overlay module extension exposing load address and content SHA-256 for dynamic slot disambiguation.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IOverlayRecompModule.LoadRamAddress">
+            <summary>Canonical RAM load address where this overlay's payload resides.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IOverlayRecompModule.ContentSizeBytes">
+            <summary>Byte length of the hashed overlay payload in guest RAM.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IOverlayRecompModule.ContentSha256Hex">
+            <summary>Lowercase SHA-256 hex digest of the overlay payload bytes.</summary>
+        </member>
+        <member name="T:reStation.Contracts.PsxRenderBackendIds">
+            <summary>Canonical <c>backendId</c> values (Standard 18 settings key).</summary>
+        </member>
+        <member name="F:reStation.Contracts.PsxRenderBackendIds.OpenGl">
+            <summary>Hardware OpenGL 3.3 Core backend (default).</summary>
+        </member>
+        <member name="F:reStation.Contracts.PsxRenderBackendIds.Software">
+            <summary>Deterministic CPU rasterizer oracle (headless-safe).</summary>
+        </member>
+        <member name="T:reStation.Contracts.IPsxRenderBackend">
+            <summary>
+            PS1 GPU primitive sink. <see cref="T:reStation.Contracts.PsxRenderBackendIds"/> values identify implementations. Coordinates are native
+            PS1 VRAM pixels; backends scale internally by <see cref="P:Foundation.Retro.IRecompRenderBackend.ScaleFactor"/> (1, 2, 4, 8).
+            </summary>
+        </member>
+        <member name="M:reStation.Contracts.IPsxRenderBackend.Initialize(System.Int32,System.Int32,System.Int32)">
+            <summary>Allocates VRAM mirror and scaled output targets.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IPsxRenderBackend.Resize(System.Int32,System.Int32,System.Int32)">
+            <summary>Resizes the presentation surface and/or internal scale.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IPsxRenderBackend.UploadVramRect(System.Int32,System.Int32,System.Int32,System.Int32,System.ReadOnlySpan{System.UInt16})">
+            <summary>GP0 A0h: uploads 15-bit pixels into the VRAM rectangle.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IPsxRenderBackend.CopyVramRect(System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>GP0 80h: VRAM-to-VRAM rectangle copy.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IPsxRenderBackend.FillDisplayRect(System.Int32,System.Int32,System.Int32,System.Int32,System.UInt32)">
+            <summary>GP0 02h: fills a VRAM rectangle with a 24-bit BGR color (ignores draw area/mask).</summary>
+        </member>
+        <member name="M:reStation.Contracts.IPsxRenderBackend.SubmitPrimitive(System.UInt32,System.ReadOnlySpan{System.UInt32},System.UInt16,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>
+            GP0 20h-7Fh: submits a polygon/line/rectangle command (<paramref name="words"/> includes the command word)
+            with the current texpage, drawing offset, and inclusive drawing-area clip rectangle.
+            </summary>
+        </member>
+        <member name="M:reStation.Contracts.IPsxRenderBackend.EndFrameAndPresent(System.Int32,System.Int32,System.Int32,System.Int32,System.Boolean,System.Boolean)">
+            <summary>Resolves the display area (15-bit or 24-bit MDEC mode) to the presentation surface.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IPsxRenderBackend.CaptureRgba(System.Int32@,System.Int32@)">
+            <summary>Reads back the last presented frame as tightly packed RGBA8 (lazy GPU readback).</summary>
+        </member>
+        <member name="T:reStation.Contracts.IRecompModule">
+            <summary>
+            Statically lifted PS-X executable (e.g. boot, intro, game, ending EXEs). A module assembly's top-level
+            <see cref="T:Foundation.Retro.IRecompGameModule"/> entrypoint (<see cref="P:reStation.Contracts.IReStationModuleManifest.ModuleTypeName"/>) owns and registers these.
+            </summary>
+        </member>
+        <member name="P:reStation.Contracts.IRecompModule.ExeId">
+            <summary>Overlay slot index (0-11); slot 0 is the resident boot executable.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IRecompModule.ExeName">
+            <summary>Executable file name inside gamedata (e.g. the boot EXE).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IRecompModule.TextStart">
+            <summary>Inclusive start of the lifted text segment (canonical KSEG0 address).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IRecompModule.TextEnd">
+            <summary>Exclusive end of the lifted text segment.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IRecompModule.TryExecuteFunction(reStation.Contracts.IReStationCpu,System.UInt32)">
+            <summary>Executes the compiled function at <paramref name="pc"/>; returns false when no compiled entry exists.</summary>
+        </member>
+        <member name="T:reStation.Contracts.IReStationHost">
+            <summary>
+            reStation host passed to <see cref="M:Foundation.Retro.IRecompGameModule.InitializeAsync(Foundation.Retro.IRecompHost,System.Threading.CancellationToken)"/>. Game modules cast the
+            <see cref="T:Foundation.Retro.IRecompHost"/> argument to this interface to reach the PS1 machine.
+            </summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationHost.Cpu">
+            <summary>The emulated PS1 CPU/machine.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationHost.ModuleManifest">
+            <summary>Manifest of the loaded module.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationHost.GameDataDirectory">
+            <summary>Directory containing verified, extracted disc files (<c>&lt;dataDir&gt;\gamedata</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationHost.SaveDirectory">
+            <summary>Per-module save directory (memory cards and quick saves).</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationHost.RegisterModule(reStation.Contracts.IRecompModule)">
+            <summary>Registers a lifted per-EXE module with the CPU dispatcher.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationHost.SetFramePatch(reStation.Contracts.IGameFramePatch)">
+            <summary>Installs (or clears with null) the active game-specific frame patch.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationHost.LoadExecutable(System.String,System.Int32)">
+            <summary>Loads a PS-X EXE from gamedata into RAM, sets PC/GP/SP, and activates <paramref name="exeId"/>.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationHost.RunFrame">
+            <summary>Advances the emulated machine by exactly one VBlank frame (cooperatively resuming lifted execution).</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationHost.GetTelemetry">
+            <summary>Latest engine telemetry snapshot.</summary>
+        </member>
+        <member name="T:reStation.Contracts.IReStationCpu">
+            <summary>
+            CPU, bus, and COP2 (GTE) surface emitted against by <c>reStation.Compiler</c>. Lifted code calls these members
+            directly (bus access is flattened: <c>Read32</c> instead of <c>Bus.Read32</c>; GTE via <c>Gte*</c> methods).
+            </summary>
+        </member>
+        <member name="F:reStation.Contracts.IReStationCpu.ReturnSentinelPc">
+            <summary>PC value used as the return sentinel for top-level dispatch (<c>$ra</c> at boot).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpu.R">
+            <summary>General purpose register file (32 entries; <c>R[0]</c> must be kept at zero by emitters).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpu.Hi">
+            <summary>Multiply/divide HI register.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpu.Lo">
+            <summary>Multiply/divide LO register.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpu.Pc">
+            <summary>Current program counter.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpu.Cop0Sr">
+            <summary>COP0 status register (SR).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpu.TotalCycles">
+            <summary>Total emulated CPU cycles (33.8688 MHz clock).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpu.NextEventCycle">
+            <summary>Cycle at which lifted code must call <see cref="M:reStation.Contracts.IReStationCpu.PollEvents"/>.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpu.FrameCount">
+            <summary>Number of emulated VBlank frames elapsed.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpu.ActiveExeId">
+            <summary>Active per-EXE module slot (see <see cref="P:reStation.Contracts.IRecompModule.ExeId"/>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpu.ShouldUnwind">
+            <summary>Set when lifted code must unwind to the current dispatch boundary.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpu.InSubTickRender">
+            <summary>True while an <see cref="T:reStation.Contracts.IGameFramePatch"/> renders an interpolated sub-tick frame.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpu.ExitRequested">
+            <summary>True once the host requested shutdown; lifted code must unwind.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Read8(System.UInt32)">
+            <summary>Reads an unsigned byte from the PS1 address space.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Read16(System.UInt32)">
+            <summary>Reads an unsigned halfword from the PS1 address space.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Read32(System.UInt32)">
+            <summary>Reads a word from the PS1 address space.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Write8(System.UInt32,System.Byte)">
+            <summary>Writes a byte to the PS1 address space.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Write16(System.UInt32,System.UInt16)">
+            <summary>Writes a halfword to the PS1 address space.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Write32(System.UInt32,System.UInt32)">
+            <summary>Writes a word to the PS1 address space.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.GteReadData(System.Int32)">
+            <summary>MFC2/LWC2 source: reads GTE data register 0-31.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.GteWriteData(System.Int32,System.UInt32)">
+            <summary>MTC2/SWC2 target: writes GTE data register 0-31.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.GteReadControl(System.Int32)">
+            <summary>CFC2: reads GTE control register 0-31.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.GteWriteControl(System.Int32,System.UInt32)">
+            <summary>CTC2: writes GTE control register 0-31.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.GteExecute(System.UInt32)">
+            <summary>COP2 imm25: executes a GTE command (RTPS, NCLIP, MVMVA, ...).</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Call(System.UInt32)">
+            <summary>Lifted <c>jal</c>/<c>jalr</c>: dispatches to a compiled function, BIOS vector, or interpreter fallback.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.JumpIndirect(System.UInt32)">
+            <summary>Lifted <c>jr</c> to a non-<c>$ra</c> register: sentinel-aware indirect jump.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.DispatchFunction(System.UInt32)">
+            <summary>Top-level entry: runs <paramref name="pc"/> until it returns to <see cref="F:reStation.Contracts.IReStationCpu.ReturnSentinelPc"/> or unwinds.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Syscall(System.UInt32)">
+            <summary>Lifted <c>syscall</c>.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Break(System.UInt32)">
+            <summary>Lifted <c>break</c>.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.PollEvents">
+            <summary>Advances timers/CD-ROM/GPU/SPU to <see cref="P:reStation.Contracts.IReStationCpu.TotalCycles"/>, raises IRQs, and fires VBlank callbacks.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.RegisterModule(reStation.Contracts.IRecompModule)">
+            <summary>Registers a per-EXE lifted module into its <see cref="P:reStation.Contracts.IRecompModule.ExeId"/> slot.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.RequestExit">
+            <summary>Requests cooperative shutdown (sets <see cref="P:reStation.Contracts.IReStationCpu.ExitRequested"/>).</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Lwl(System.Int32,System.UInt32)">
+            <summary>LWL merge into <c>R[rt]</c>.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Lwr(System.Int32,System.UInt32)">
+            <summary>LWR merge into <c>R[rt]</c>.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Swl(System.UInt32,System.UInt32)">
+            <summary>SWL partial store.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Swr(System.UInt32,System.UInt32)">
+            <summary>SWR partial store.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Mult(System.UInt32,System.UInt32)">
+            <summary>Signed multiply into HI/LO.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Multu(System.UInt32,System.UInt32)">
+            <summary>Unsigned multiply into HI/LO.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Div(System.UInt32,System.UInt32)">
+            <summary>Signed divide into HI/LO with R3000A divide-by-zero semantics.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpu.Divu(System.UInt32,System.UInt32)">
+            <summary>Unsigned divide into HI/LO with R3000A divide-by-zero semantics.</summary>
+        </member>
+        <member name="T:reStation.Contracts.IReStationCpuEx">
+            <summary>Additive CPU surface for sub-tick interpolated rendering, direct RAM access, and cycle-bounded slice execution.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpuEx.Ram">
+            <summary>Direct 2 MB PS1 main RAM span.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpuEx.NextEventCycle">
+            <summary>Writable cycle deadline at which lifted code polls events or sub-tick watchdogs.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpuEx.UnwindTargetPc">
+            <summary>PC sentinel that causes <see cref="M:reStation.Contracts.IReStationCpu.Call(System.UInt32)"/> / <see cref="M:reStation.Contracts.IReStationCpu.JumpIndirect(System.UInt32)"/> to unwind.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpuEx.SkipPolygonRasterization">
+            <summary>When true, GPU skips polygon rasterization while preserving GP0 state and VRAM transfers.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationCpuEx.SubTickDeadlineCycle">
+            <summary>Cycle budget deadline for sub-tick slices (0 = disabled).</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpuEx.BeginSubTickFrame">
+            <summary>Prepares transient GPU/CPU state before executing a sub-tick render slice.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpuEx.HasCompiledEntry(System.UInt32)">
+            <summary>Returns true when a registered module contains a compiled entry for <paramref name="canonPc"/>.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpuEx.RunSlice(System.UInt32,System.UInt32,System.Boolean)">
+            <summary>Executes a compiled slice at <paramref name="entryPc"/> until <paramref name="returnSentinelPc"/> or unwind.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationCpuEx.TryAdvanceToNextVBlank">
+            <summary>Advances cycles to the next VBlank when unmasked and outside sub-tick/unwind states.</summary>
+        </member>
+        <member name="T:reStation.Contracts.IReStationHostEx">
+            <summary>Additive host surface enabling sub-tick pacing, high-Hz mouse look polling, and frame presentation from modules.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationHostEx.IsHeadless">
+            <summary>True when running in headless verification mode without a visible window.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationHostEx.HasPendingCapture">
+            <summary>True when a screenshot/RGBA frame capture is pending for the current frame.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationHostEx.TargetFps">
+            <summary>Configured host presentation rate in Hz (0 = unlocked).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationHostEx.IsEnhancedFrameRateEnabled">
+            <summary>True when host frame pacing is running in Enhanced FPS mode rather than Original 60/30 mode.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationHostEx.IsModernMouseLookActive">
+            <summary>True when modern free-look mouse capture is currently enabled.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationHostEx.MouseSensitivity">
+            <summary>Configured mouse sensitivity multiplier for modern look input.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationHostEx.WaitUntilTimestamp(System.Int64)">
+            <summary>Paces execution until <paramref name="targetStopwatchTicks"/> using high-resolution host wait.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationHostEx.PollSubTickLook">
+            <summary>Polls accumulated mouse deltas and analog stick axes for the current sub-tick slice.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationHostEx.PresentSubTickFrame">
+            <summary>Presents the rendered sub-tick frame and drains any queued GPU commands on the render thread.</summary>
+        </member>
+        <member name="T:reStation.Contracts.ReStationEngineInfo">
+            <summary>Canonical reStation engine identity constants shared by Player, Compiler, Installer, and module manifests.</summary>
+        </member>
+        <member name="F:reStation.Contracts.ReStationEngineInfo.AppId">
+            <summary>Lowercase Standard 18 application identifier.</summary>
+        </member>
+        <member name="F:reStation.Contracts.ReStationEngineInfo.EngineId">
+            <summary>reEngine side-by-side engine identifier.</summary>
+        </member>
+        <member name="F:reStation.Contracts.ReStationEngineInfo.Version">
+            <summary>Current engine SemVer.</summary>
+        </member>
+        <member name="F:reStation.Contracts.ReStationEngineInfo.CompatibleEngineTrack">
+            <summary>Compatible engine track advertised to reEngine.</summary>
+        </member>
+        <member name="F:reStation.Contracts.ReStationEngineInfo.PlatformId">
+            <summary>Foundation.Retro platform identifier.</summary>
+        </member>
+        <member name="F:reStation.Contracts.ReStationEngineInfo.DefaultPreloadRomDir">
+            <summary>Default gitignored user media preload directory relative to the module root.</summary>
+        </member>
+        <member name="T:reStation.Contracts.IReStationModuleManifest">
+            <summary>PS1-specific extension of <see cref="T:Foundation.Retro.IRecompModuleManifest"/> describing a dynamically loaded .recomp game module.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.SerialNumber">
+            <summary>Disc product/serial code (e.g. a SLUS/SCUS identifier) used for memory-card and save naming.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.EntryAssembly">
+            <summary>Module assembly file name relative to the manifest directory.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.DefaultBootExecutable">
+            <summary>Boot PS-X EXE path inside extracted gamedata.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.ModuleTypeName">
+            <summary>Fully qualified type implementing <see cref="T:Foundation.Retro.IRecompGameModule"/>.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.DefaultFramerateMode">
+            <summary>Default host timing mode requested by the module.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.EngineVersion">
+            <summary>Minimum compatible engine SemVer.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.CompatibleEngineTrack">
+            <summary>Compatible engine track selector (e.g. 0.1.x).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.PreloadRomDir">
+            <summary>Relative preload media directory.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.SaveStateFixtures">
+            <summary>Deterministic multi-scene save-state fixtures.</summary>
+        </member>
+        <member name="T:reStation.Contracts.ReStationModuleManifest">
+            <summary>Serializable module.recomp.json DTO (Standard 18 camelCase keys; superset of reEngine RecompPackageManifest).</summary>
+        </member>
+        <member name="F:reStation.Contracts.ReStationModuleManifest.JsonOptions">
+            <summary>Shared camelCase JSON options (case-insensitive read, indented write, camelCase enums).</summary>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.SchemaVersion">
+            <summary>Manifest schema version.</summary>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.ModuleId">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.Title">
+            <summary>reEngine-facing title.</summary>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.DisplayName">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.PlatformId">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.Version">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.EngineId">
+            <summary>Target engine identifier (always reStation).</summary>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.EngineVersion">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.CompatibleEngineTrack">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.PreloadRomDir">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.EntryExecutable">
+            <summary>Optional reEngine entry executable override.</summary>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.SerialNumber">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.EntryAssembly">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.DefaultBootExecutable">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.ModuleTypeName">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.DefaultFramerateMode">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.RequiredDiscChecksums">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.SaveStateFixtures">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.ExtensionData">
+            <summary>Forward-compatible unknown keys preserved across round-trips.</summary>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.ResolvedPackagePath">
+            <summary>Full path to the ZIP <c>.recomp</c> cartridge when loaded from an archive; <see langword="null"/> for loose JSON files.</summary>
+        </member>
+        <member name="M:reStation.Contracts.ReStationModuleManifest.LoadFromFile(System.String)">
+            <summary>Loads, normalizes (title/displayName fallback), and validates a loose <c>module.recomp.json</c> or packaged ZIP <c>.recomp</c> file.</summary>
+        </member>
+        <member name="M:reStation.Contracts.ReStationModuleManifest.SaveToFile(System.String)">
+            <summary>Atomically writes the manifest as UTF-8 (no BOM) camelCase JSON via .tmp + move.</summary>
+        </member>
+        <member name="M:reStation.Contracts.ReStationModuleManifest.Validate(System.String)">
+            <summary>Fail-closed validation of required routing keys; throws <see cref="T:System.IO.InvalidDataException"/>.</summary>
+        </member>
+        <member name="T:reStation.Contracts.ISubTickFrameHook">
+            <summary>Frame patch extension driving intermediate sub-tick render slices between 30 Hz game ticks.</summary>
+        </member>
+        <member name="P:reStation.Contracts.ISubTickFrameHook.SubTickEntryPc">
+            <summary>Canonical PC entry point invoked for sub-tick render passes.</summary>
+        </member>
+        <member name="P:reStation.Contracts.ISubTickFrameHook.MaxSubTickCycles">
+            <summary>Maximum R3000A cycles budgeted per sub-tick render pass.</summary>
+        </member>
+        <member name="M:reStation.Contracts.ISubTickFrameHook.ShouldRunSubTick(System.UInt32,System.UInt32)">
+            <summary>Returns true when sub-tick pass <paramref name="subFrameIndex"/> of <paramref name="totalSubFrames"/> should execute.</summary>
+        </member>
+        <member name="M:reStation.Contracts.ISubTickFrameHook.OnSubTickBegin(reStation.Contracts.IReStationCpuEx,System.UInt32,System.UInt32)">
+            <summary>Applies pre-slice interpolation state before executing the sub-tick render pass.</summary>
+        </member>
+        <member name="M:reStation.Contracts.ISubTickFrameHook.OnSubTickEnd(reStation.Contracts.IReStationCpuEx,System.UInt32,System.Boolean)">
+            <summary>Restores state after the sub-tick render pass finishes or unwinds.</summary>
+        </member>
+        <member name="M:reStation.Contracts.ISubTickFrameHook.TryInterceptSubTickCall(reStation.Contracts.IReStationCpuEx,System.UInt32)">
+            <summary>Optional hook to intercept or skip a call during an active sub-tick render pass.</summary>
+        </member>
+        <member name="M:reStation.Contracts.ISubTickFrameHook.OnAfterCall(reStation.Contracts.IReStationCpuEx,System.UInt32)">
+            <summary>Invoked after a non-intercepted main-tick call returns or unwinds (never during sub-tick passes).</summary>
+        </member>
+        <member name="T:reStation.Contracts.PsxTelemetrySnapshot">
+            <summary>Per-frame engine telemetry captured by the host and emitted through heartbeats, HUD, and crash bundles.</summary>
+            <param name="FrameNumber">Emulated VBlank frame counter.</param>
+            <param name="CpuMs">Host milliseconds spent executing lifted/interpreted CPU work this frame.</param>
+            <param name="GpuMs">Host milliseconds spent in the render backend this frame.</param>
+            <param name="WaitMs">Host milliseconds spent pacing/waiting this frame.</param>
+            <param name="CurrentFps">Rolling presented frames per second.</param>
+            <param name="P99FrameMs">Rolling 99th percentile frame time.</param>
+            <param name="ResolutionScale">Internal resolution multiplier (1, 2, 4, 8).</param>
+            <param name="BackendId">Active render backend id.</param>
+            <param name="CdSectorsPerSec">Rolling CD-ROM sectors delivered per emulated second.</param>
+            <param name="MdecMacroblocksPerSec">Rolling MDEC macroblocks decoded per second.</param>
+            <param name="ActiveSpuVoices">Number of SPU voices with non-zero envelope.</param>
+            <param name="XaDrops">XA samples dropped due to a full audio ring (0 in healthy playback).</param>
+            <param name="AudioFillRatio">Audio ring fill ratio 0..1.</param>
+            <param name="AudioUnderruns">Audio ring underrun count.</param>
+        </member>
+        <member name="M:reStation.Contracts.PsxTelemetrySnapshot.#ctor(System.Int64,System.Double,System.Double,System.Double,System.Double,System.Double,System.Int32,System.String,System.Double,System.Double,System.Int32,System.Int64,System.Double,System.Int64)">
+            <summary>Per-frame engine telemetry captured by the host and emitted through heartbeats, HUD, and crash bundles.</summary>
+            <param name="FrameNumber">Emulated VBlank frame counter.</param>
+            <param name="CpuMs">Host milliseconds spent executing lifted/interpreted CPU work this frame.</param>
+            <param name="GpuMs">Host milliseconds spent in the render backend this frame.</param>
+            <param name="WaitMs">Host milliseconds spent pacing/waiting this frame.</param>
+            <param name="CurrentFps">Rolling presented frames per second.</param>
+            <param name="P99FrameMs">Rolling 99th percentile frame time.</param>
+            <param name="ResolutionScale">Internal resolution multiplier (1, 2, 4, 8).</param>
+            <param name="BackendId">Active render backend id.</param>
+            <param name="CdSectorsPerSec">Rolling CD-ROM sectors delivered per emulated second.</param>
+            <param name="MdecMacroblocksPerSec">Rolling MDEC macroblocks decoded per second.</param>
+            <param name="ActiveSpuVoices">Number of SPU voices with non-zero envelope.</param>
+            <param name="XaDrops">XA samples dropped due to a full audio ring (0 in healthy playback).</param>
+            <param name="AudioFillRatio">Audio ring fill ratio 0..1.</param>
+            <param name="AudioUnderruns">Audio ring underrun count.</param>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.FrameNumber">
+            <summary>Emulated VBlank frame counter.</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.CpuMs">
+            <summary>Host milliseconds spent executing lifted/interpreted CPU work this frame.</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.GpuMs">
+            <summary>Host milliseconds spent in the render backend this frame.</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.WaitMs">
+            <summary>Host milliseconds spent pacing/waiting this frame.</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.CurrentFps">
+            <summary>Rolling presented frames per second.</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.P99FrameMs">
+            <summary>Rolling 99th percentile frame time.</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.ResolutionScale">
+            <summary>Internal resolution multiplier (1, 2, 4, 8).</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.BackendId">
+            <summary>Active render backend id.</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.CdSectorsPerSec">
+            <summary>Rolling CD-ROM sectors delivered per emulated second.</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.MdecMacroblocksPerSec">
+            <summary>Rolling MDEC macroblocks decoded per second.</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.ActiveSpuVoices">
+            <summary>Number of SPU voices with non-zero envelope.</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.XaDrops">
+            <summary>XA samples dropped due to a full audio ring (0 in healthy playback).</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.AudioFillRatio">
+            <summary>Audio ring fill ratio 0..1.</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.AudioUnderruns">
+            <summary>Audio ring underrun count.</summary>
+        </member>
+        <member name="P:reStation.Contracts.PsxTelemetrySnapshot.Empty">
+            <summary>Zeroed snapshot used before the first frame.</summary>
+        </member>
+        <member name="M:reStation.Contracts.PsxTelemetrySnapshot.ToHeartbeatMetrics">
+            <summary>Structured key=value heartbeat metrics (invariant culture) without a leading [HEARTBEAT] prefix.</summary>
+        </member>
+        <member name="M:reStation.Contracts.PsxTelemetrySnapshot.ToHeartbeatLine">
+            <summary>Structured key=value heartbeat line (invariant culture) for runtime.log.</summary>
+        </member>
+        <member name="M:reStation.Contracts.PsxTelemetrySnapshot.ToHudLine">
+            <summary>Compact single-line F3 HUD text.</summary>
+        </member>
+        <member name="M:reStation.Contracts.PsxTelemetrySnapshot.ToFrameStats">
+            <summary>Projects onto the Foundation.Retro host frame statistics record.</summary>
+        </member>
+    </members>
+</doc>

@@ -5,15 +5,15 @@
 ## 1. Audit & Verification Commands (`v0.1.0`)
 - **Tier A 6-Folder Scaffold Audit (`AllowInitialEmptyInstallers` during `R1`):**
 ```powershell
-powershell -ExecutionPolicy Bypass -File '<USER_PROFILE>\.gemini\config\skills\project-scaffold\scripts\scaffold_project.ps1' -ProjectName 'HMBackToNature-Recomp' -Group 'Personal' -AllowInitialEmptyInstallers -AuditOnly
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\project-scaffold\scripts\scaffold_project.ps1" -ProjectName 'HMBackToNature-Recomp' -Group 'Personal' -AllowInitialEmptyInstallers -AuditOnly
 ```
 - **Root Quartet & Manual Shelf Dossier Audit:**
 ```powershell
-powershell -ExecutionPolicy Bypass -File '<USER_PROFILE>\.gemini\config\skills\scope\scripts\audit_dossier.ps1' -ProjectPath '<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp'
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\scope\scripts\audit_dossier.ps1" -ProjectPath '<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp'
 ```
 - **Upstream `Tier R` & Downstream `R1` Gate Verification:**
 ```powershell
-& 'C:\Python313\python.exe' -B '<WORKSPACE_ROOT>\Personal\R&D\Dev\tools\decomp\decomp_cli.py' verify --track '<WORKSPACE_ROOT>\Research\HarvestMoonBackToNature-PlayStation' --tier R1
+python -B '<WORKSPACE_ROOT>\Personal\R&D\Dev\tools\decomp\decomp_cli.py' verify --track '<WORKSPACE_ROOT>\Research\HarvestMoonBackToNature-PlayStation' --tier R2
 ```
 
 ## 2. Planned CLI, Exit Code & Telemetry Contract (`v0.1.1+` $\rightarrow$ `v1.0.0`)

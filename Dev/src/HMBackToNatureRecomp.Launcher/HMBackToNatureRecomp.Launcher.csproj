@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <AssemblyName>HMBackToNatureRecomp</AssemblyName>
+    <RootNamespace>HMBackToNatureRecomp.Launcher</RootNamespace>
+    <ApplicationTitle>Harvest Moon: Back to Nature Recompiled</ApplicationTitle>
+    <ApplicationIcon>..\..\assets\HMBackToNature-Recomp.ico</ApplicationIcon>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <DefineConstants>$(DefineConstants);HMBTN_LAUNCHER_INTERNAL</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HMBackToNatureRecomp.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\HMBackToNatureRecomp.Module\Settings\*.cs" Link="Settings\%(Filename)%(Extension)" />
+    <Compile Include="..\HMBackToNatureRecomp.Module\Manifests\*.cs" Link="Manifests\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Foundation.Core">
+      <HintPath>..\..\lib\Foundation\Foundation.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Foundation.Launcher">
+      <HintPath>..\..\lib\Foundation\Foundation.Launcher.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="reEngine.Core">
+      <HintPath>..\..\lib\reEngine\reEngine.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <EmbeddedResource Include="..\..\lib\Foundation\Foundation.Core.dll" LogicalName="Foundation.Core.dll" />
+    <EmbeddedResource Include="..\..\lib\Foundation\Foundation.Launcher.dll" LogicalName="Foundation.Launcher.dll" />
+    <EmbeddedResource Include="..\..\lib\reEngine\reEngine.Core.dll" LogicalName="reEngine.Core.dll" />
+  </ItemGroup>
+</Project>

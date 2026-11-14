@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src\HMBackToNatureRecomp.Generated\HMBackToNatureRecomp.Generated.csproj" />
+    <Project Path="src\HMBackToNatureRecomp.Module\HMBackToNatureRecomp.Module.csproj" />
+    <Project Path="src\HMBackToNatureRecomp.Launcher\HMBackToNatureRecomp.Launcher.csproj" />
+    <Project Path="src\HMBackToNatureRecomp.Installer\HMBackToNatureRecomp.Installer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests\HMBackToNatureRecomp.Tests\HMBackToNatureRecomp.Tests.csproj" />
+  </Folder>
+</Solution>

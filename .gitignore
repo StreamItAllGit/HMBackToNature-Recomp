@@ -1,12 +1,20 @@
 # Standard 11 Outer-Root .gitignore (Track Root Quartet, AGENTS.md, *.state, and Dev\ source)
-Archive/
-Builds/
-Installers/
-Releases/
-Sandbox/
+/Archive/
+/Builds/
+/Installers/
+/Releases/
+/Sandbox/
 .agents/
 Dev/logs/
 Dev/data/
+Dev/assets/bootstrap/*.exe
+Dev/lib/**/*-Setup-*.exe
+Dev/lib/reStation/reStation.Compiler.exe
+Dev/fixtures/
+!Dev/assets/native/
+!Dev/assets/native/**
+!Dev/docs/reports/archive/
+!Dev/docs/reports/archive/**
 *.pdb
 .venv/
 venv/
@@ -19,8 +27,6 @@ __pycache__/
 bin/
 obj/
 .vs/
-.cache/
-.clangd/
 Library/
 Temp/
 Logs/
@@ -30,12 +36,14 @@ UserSettings/
 Thumbs.db
 .DS_Store
 
-# Canonical user ROM/disc preload directories & copyrighted media
+# Canonical user ROM/disc preload directories & clean-room retail image exclusions
 **/data/rom/
 data/rom/
+*.rst
 *.bin
 *.cue
 *.iso
 *.chd
 *.xa
+*.mcr
 *.7z

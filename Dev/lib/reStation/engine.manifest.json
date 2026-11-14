@@ -1,0 +1,13 @@
+{
+    "schemaVersion":  1,
+    "engineId":  "reStation",
+    "appId":  "restation",
+    "displayName":  "reStation",
+    "version":  "0.1.5",
+    "compatibleEngineTrack":  "0.1.x",
+    "supportedEngineTracks":  [
+                                  "0.1.x"
+                              ],
+    "platformId":  "ps1",
+    "updatedAtUtc":  "2026-11-14T19:46:29.456Z"
+}

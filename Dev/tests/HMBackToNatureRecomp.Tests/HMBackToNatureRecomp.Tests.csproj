@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HMBackToNatureRecomp.Generated\HMBackToNatureRecomp.Generated.csproj" />
+    <ProjectReference Include="..\..\src\HMBackToNatureRecomp.Module\HMBackToNatureRecomp.Module.csproj" />
+    <ProjectReference Include="..\..\src\HMBackToNatureRecomp.Launcher\HMBackToNatureRecomp.Launcher.csproj" />
+    <ProjectReference Include="..\..\src\HMBackToNatureRecomp.Installer\HMBackToNatureRecomp.Installer.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Foundation.Core">
+      <HintPath>..\..\lib\Foundation\Foundation.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Foundation.Installer">
+      <HintPath>..\..\lib\Foundation\Foundation.Installer.dll</HintPath>
+    </Reference>
+    <Reference Include="Foundation.Launcher">
+      <HintPath>..\..\lib\Foundation\Foundation.Launcher.dll</HintPath>
+    </Reference>
+    <Reference Include="Foundation.Retro">
+      <HintPath>..\..\lib\Foundation\Foundation.Retro.dll</HintPath>
+    </Reference>
+    <Reference Include="Foundation.UI">
+      <HintPath>..\..\lib\Foundation\Foundation.UI.dll</HintPath>
+    </Reference>
+    <Reference Include="reEngine.Core">
+      <HintPath>..\..\lib\reEngine\reEngine.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="reStation.Contracts">
+      <HintPath>..\..\lib\reStation\reStation.Contracts.dll</HintPath>
+    </Reference>
+    <Reference Include="reStation.Core">
+      <HintPath>..\..\lib\reStation\reStation.Core.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,85 @@
+{
+    "schemaVersion":  1,
+    "appId":  "restation",
+    "displayName":  "reStation",
+    "sdkVersion":  "0.1.5",
+    "version":  "0.1.5",
+    "updatedAtUtc":  "2026-11-14T19:46:29.717Z",
+    "artifacts":  [
+                      {
+                          "fileName":  "reStation.Contracts.dll",
+                          "fileSizeBytes":  30208,
+                          "sha256Hex":  "0c90c42b4a0085b589c2936f1b231faa61c2863eb7cd2d65bf923e42d4dca9d5"
+                      },
+                      {
+                          "fileName":  "reStation.Contracts.xml",
+                          "fileSizeBytes":  42192,
+                          "sha256Hex":  "9a01ad449af7b5597d63e2be316faabbd8acfc9559fc03717942425d20082682"
+                      },
+                      {
+                          "fileName":  "reStation.Contracts.deps.json",
+                          "fileSizeBytes":  1229,
+                          "sha256Hex":  "3fda3dcaa1d95fa58d136d446999311f4007377b1f0e4d418f55a31237543cdf"
+                      },
+                      {
+                          "fileName":  "reStation.Core.dll",
+                          "fileSizeBytes":  254976,
+                          "sha256Hex":  "57c51b8ed7b9c9fab8d1218000658f13d9a833f1e80d8061c5288c6e31bb991a"
+                      },
+                      {
+                          "fileName":  "reStation.Core.deps.json",
+                          "fileSizeBytes":  1952,
+                          "sha256Hex":  "b46d65bba2522e9f239a1354aef5418d13a282d985992be7f94cd02210608312"
+                      },
+                      {
+                          "fileName":  "reStation.Compiler.exe",
+                          "fileSizeBytes":  153408,
+                          "sha256Hex":  "01e96c1e9ae025d20268dae5e4516b2ae15a0b16c83375eff2d0fa6a272412c7"
+                      },
+                      {
+                          "fileName":  "reStation.Compiler.dll",
+                          "fileSizeBytes":  100864,
+                          "sha256Hex":  "3f658a485c430eb36ba17078f790d5f34d80bda2c4054c6bc878f6d2bebce69f"
+                      },
+                      {
+                          "fileName":  "reStation.Compiler.deps.json",
+                          "fileSizeBytes":  28660,
+                          "sha256Hex":  "37c03f6dfc1f09bab70342d527c58a03bdc66778a26830f79506c50f50a7173c"
+                      },
+                      {
+                          "fileName":  "reStation.Compiler.runtimeconfig.json",
+                          "fileSizeBytes":  372,
+                          "sha256Hex":  "3e738dc1fc73e7063bdbbb62c3cddb610c33a70d6b324fd359cc835c4536ad5f"
+                      },
+                      {
+                          "fileName":  "Foundation.Core.dll",
+                          "fileSizeBytes":  101888,
+                          "sha256Hex":  "d0a0999acc21c2dcbed23fb831d717f15e1acbfc2eb3bec2402230a715fb0bf2"
+                      },
+                      {
+                          "fileName":  "Foundation.Retro.dll",
+                          "fileSizeBytes":  152064,
+                          "sha256Hex":  "df0753ac1cfea224f06bbf8edc552240e28e4c736f915b87a1d13be3e3984b2d"
+                      },
+                      {
+                          "fileName":  "reStation-Setup-v0.1.5-win-x64.exe",
+                          "fileSizeBytes":  180777624,
+                          "sha256Hex":  "9cdfe1c9f75de3aaaf9ed34265b6cc98bbe27ba7d798066d49e4ef9e0e2187f9"
+                      },
+                      {
+                          "fileName":  "README.md",
+                          "fileSizeBytes":  10238,
+                          "sha256Hex":  "804ceabc6fa68575c9cd97f9bd8010a25dbb8b927fdaefcb0693cf9320809a49"
+                      },
+                      {
+                          "fileName":  "LICENSE",
+                          "fileSizeBytes":  16726,
+                          "sha256Hex":  "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+                      },
+                      {
+                          "fileName":  "engine.manifest.json",
+                          "fileSizeBytes":  377,
+                          "sha256Hex":  "6e1171a334db1485bf87872a9d44855cad40a8c5fd5380c9a6df741f2d994811"
+                      }
+                  ]
+}

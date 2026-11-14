@@ -22,8 +22,8 @@
 ### Current `v0.1.0` (`R1` Contract & Scaffold Audit)
 At `v0.1.0`, `HMBackToNature-Recomp` holds the verified Tier A layout, module contract, BYO SHA-256 table, branding, and `Tier R` oracle link (`0` compiled executables yet; playable C# module lands in `v0.1.1+`):
 ```powershell
-powershell -ExecutionPolicy Bypass -File "<USER_PROFILE>\.gemini\config\skills\project-scaffold\scripts\scaffold_project.ps1" -ProjectName "HMBackToNature-Recomp" -Group "Personal" -AllowInitialEmptyInstallers -AuditOnly
-& "C:\Python313\python.exe" -B "<WORKSPACE_ROOT>\Personal\R&D\Dev\tools\decomp\decomp_cli.py" verify --track "<WORKSPACE_ROOT>\Research\HarvestMoonBackToNature-PlayStation" --tier R1
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\project-scaffold\scripts\scaffold_project.ps1" -ProjectName "HMBackToNature-Recomp" -Group "Personal" -AllowInitialEmptyInstallers -AuditOnly
+python -B "<WORKSPACE_ROOT>\Personal\R&D\Dev\tools\decomp\decomp_cli.py" verify --track "<WORKSPACE_ROOT>\Research\HarvestMoonBackToNature-PlayStation" --tier R2
 ```
 
 ### Target Sandbox Execution Contract (`v0.1.1+` via `reEngine` + `reStation`)
