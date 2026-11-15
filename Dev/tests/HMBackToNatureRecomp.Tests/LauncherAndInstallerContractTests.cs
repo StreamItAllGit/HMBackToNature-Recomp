@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO.Compression;
 using System.Text.Json;
+using System.Windows.Forms;
 using Foundation.Core;
 using Foundation.Installer;
 using HMBackToNatureRecomp.Installer;
@@ -173,7 +174,7 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
     {
         InstallerAppDescriptor desc = InstallerProgram.CreateDescriptor();
         Assert.Equal("HMBackToNatureRecomp", desc.ProductName);
-        Assert.Equal("Harvest Moon: Back to Nature Recompiled", desc.DisplayName);
+        Assert.Equal("Harvest Moon - Back to Nature Recompiled", desc.DisplayName);
         Assert.Equal("StreamItAll", desc.Publisher);
         Assert.Equal("0.2.0", desc.Version);
         Assert.False(desc.AllowAutoStart);
@@ -218,6 +219,55 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
             using Bitmap bmp = wizard.CaptureWizardPreviewBitmap();
             Assert.True(bmp.Width >= 600);
             Assert.True(bmp.Height >= 400);
+        });
+    }
+
+    [Fact]
+    public async Task InstallerWizard_SupportsSiblingSandboxRootShortcutsAndNonOverlappingHeaderBadge()
+    {
+        string sbxRoot = Path.Combine(_tempRoot, "sbx");
+        string dataDir = Path.Combine(sbxRoot, "data");
+        string installDir = Path.Combine(sbxRoot, "app");
+        string logDir = Path.Combine(sbxRoot, "logs");
+        string reEngineDir = Path.Combine(sbxRoot, "reEngine");
+        Directory.CreateDirectory(dataDir);
+        Directory.CreateDirectory(logDir);
+
+        InstallerAppDescriptor desc = InstallerProgram.CreateDescriptor();
+        var ctx = new InstallerSandboxContext(dataDir, null, logDir, true, false, true, desc.EnvPrefix, installDir, false, sbxRoot);
+
+        string payloadZip = Path.Combine(dataDir, "payload.zip");
+        using (ZipArchive zip = ZipFile.Open(payloadZip, ZipArchiveMode.Create))
+        {
+            ZipArchiveEntry exeEntry = zip.CreateEntry("HMBackToNatureRecomp.exe");
+            await using var writer = new StreamWriter(exeEntry.Open());
+            await writer.WriteAsync("stub");
+        }
+
+        InstallerOperationResult result = await new InstallerEngine(desc, ctx, typeof(InstallerProgram).Assembly)
+            .InstallAsync(installDir, createShortcuts: true, registerAutoStart: false, externalPayloadPath: payloadZip);
+        Assert.True(result.Success, result.Message);
+        Assert.Contains(Directory.EnumerateFiles(Path.Combine(dataDir, "shortcuts"), "*.lnk", SearchOption.AllDirectories),
+            f => Path.GetFileName(f).Equals("Harvest Moon - Back to Nature Recompiled.lnk", StringComparison.OrdinalIgnoreCase));
+
+        InstallerLegacyMigrationHelper.PersistInstallProfileSettings(dataDir, installDir, "full", reEngineDir, null, ctx);
+        using JsonDocument settingsDoc = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(dataDir, "settings.json")));
+        Assert.Equal(sbxRoot, settingsDoc.RootElement.GetProperty("suiteInstallDir").GetString());
+        Assert.Equal(reEngineDir, settingsDoc.RootElement.GetProperty("reEngineInstallDir").GetString());
+
+        RunOnStaThread(() =>
+        {
+            var visCtx = new InstallerSandboxContext(dataDir, null, logDir, true, true, false, desc.EnvPrefix, installDir, true, sbxRoot);
+            using InstallerWizardForm wizard = InstallerProgram.CreateConfiguredWizard(
+                desc, visCtx, installDir, payloadZip, "full", reEngineDir, false, 0, null, autoRunVisibleTest: true);
+            wizard.CreateControl();
+            wizard.UpdateLayoutBounds();
+
+            Label? titleLbl = wizard.HeaderPanel.Controls.OfType<Label>()
+                .FirstOrDefault(l => !ReferenceEquals(l, wizard.ModeBadgeLabel) && l.Top < 30);
+            Assert.NotNull(titleLbl);
+            Assert.True(titleLbl!.Right <= wizard.ModeBadgeLabel.Left - 8,
+                $"Header title Right ({titleLbl.Right}) overlaps ModeBadgeLabel Left ({wizard.ModeBadgeLabel.Left}).");
         });
     }
 

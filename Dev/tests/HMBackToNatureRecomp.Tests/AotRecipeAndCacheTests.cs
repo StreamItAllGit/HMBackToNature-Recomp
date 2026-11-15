@@ -145,6 +145,40 @@ public sealed class AotRecipeAndCacheTests : IDisposable
         Assert.False(weakAlc.IsAlive);
     }
 
+    [Fact]
+    public void ModuleAssembly_ReferencesHostCompatibleSharedAssemblyVersions()
+    {
+        string repoRoot = ArchitectureAndHygieneTests.FindRepoRoot();
+        string libReStationDir = Path.Combine(repoRoot, "Dev", "lib", "reStation");
+        Dictionary<string, AssemblyName> referenced = typeof(HMBackToNatureGameModule).Assembly
+            .GetReferencedAssemblies()
+            .ToDictionary(a => a.Name!, StringComparer.OrdinalIgnoreCase);
+
+        string[] sharedHostAssemblies =
+        [
+            "Foundation.Core",
+            "Foundation.Retro",
+            "reEngine.Core",
+            "reStation.Contracts",
+            "reStation.Core"
+        ];
+
+        foreach (string asmName in sharedHostAssemblies)
+        {
+            string hostDllPath = Path.Combine(libReStationDir, asmName + ".dll");
+            Assert.True(File.Exists(hostDllPath), $"Missing shared host assembly in Dev/lib/reStation: {hostDllPath}");
+            Version? hostVer = AssemblyName.GetAssemblyName(hostDllPath).Version;
+            Assert.NotNull(hostVer);
+
+            if (referenced.TryGetValue(asmName, out AssemblyName? refAsm))
+            {
+                Assert.NotNull(refAsm.Version);
+                Assert.True(refAsm.Version! <= hostVer,
+                    $"Module references {asmName} v{refAsm.Version}, which exceeds reStation host ABI v{hostVer}.");
+            }
+        }
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference LoadUseAndBeginUnload(string moduleDllPath)
     {

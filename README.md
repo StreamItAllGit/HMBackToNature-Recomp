@@ -35,7 +35,7 @@ Clean-room static PlayStation 1 recompilation module for the North American reta
 
 ### Developer Workspace (`.NET 8.0 SDK` + Windows `x64`)
 - **Solution & Workspace:** [`Dev\HMBackToNatureRecomp.slnx`](Dev/HMBackToNatureRecomp.slnx) (`4` `net8.0` projects) · [`Dev\HMBackToNature-Recomp.code-workspace`](Dev/HMBackToNature-Recomp.code-workspace) (`5` roots).
-- **Run Synthetic Suite (`66/66` Tests, `0` Warnings, Zero Retail Assets):**
+- **Run Synthetic Suite (`68/68` Tests, `0` Warnings, Zero Retail Assets):**
   ```powershell
   dotnet test Dev\HMBackToNatureRecomp.slnx -c Release /p:TreatWarningsAsErrors=true
   ```

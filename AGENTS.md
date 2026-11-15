@@ -2,7 +2,7 @@
 
 - **Role:** Slim `v0.2.0` (`R2 -> R3` Local AOT + `Schema B`) `.recomp` Module (`SLUS-01115`; `reStation v0.2.3` Gate #2 via `reEngine v0.2.0` + `Foundation v0.4.1`).
 - **Tier R (RO):** `HarvestMoonBackToNature-PlayStation` (`<WORKSPACE_ROOT>/Research/...`, `D4/S4`; zero `Corpus\` copy).
-- **Boundaries:** [`HMBackToNatureRecomp.slnx`](Dev/HMBackToNatureRecomp.slnx) (`net8.0`, `66/66` tests); `Foundation\` & `_DevBible\` RO; zero 3rd-party decomps/PII/`*.g.cs`; `data\rom\` gitignored; `--test-mode` visible default in `Sandbox\`.
+- **Boundaries:** [`HMBackToNatureRecomp.slnx`](Dev/HMBackToNatureRecomp.slnx) (`net8.0`, `68/68` tests); `Foundation\` & `_DevBible\` RO; zero 3rd-party decomps/PII/`*.g.cs`; `data\rom\` gitignored; `--test-mode` visible default in `Sandbox\`.
 
 ## 1. Root Quartet & State
 - [README.md](README.md) | [FEATURES.md](FEATURES.md) | [ROADMAP.md](ROADMAP.md) | [CHANGELOG.md](CHANGELOG.md) | [active.state](active.state)

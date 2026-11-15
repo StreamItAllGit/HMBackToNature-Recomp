@@ -110,7 +110,7 @@ internal static class Program
     }
 
     internal static InstallerAppDescriptor CreateDescriptor() => new(
-        ProductName: "HMBackToNatureRecomp", DisplayName: "Harvest Moon: Back to Nature Recompiled", Publisher: "StreamItAll",
+        ProductName: "HMBackToNatureRecomp", DisplayName: "Harvest Moon - Back to Nature Recompiled", Publisher: "StreamItAll",
         Version: InstallerArgsAndContainment.ProductVersion, MainExecutableRelativePath: "HMBackToNatureRecomp.exe",
         Subtitle: "Clean-Room PC Setup — Optional reEngine + reStation 0.2.x",
         EmbeddedPayloadResourceName: "HMBackToNatureRecomp.Installer.Embedded.payload.zip", BrandAccentHex: "#5CB85C",
@@ -155,7 +155,7 @@ internal static class Program
         if (ctx.TestMode) sbxArgs.Add("--test-mode");
         if (ctx.ExplicitVisibleTest) sbxArgs.Add("--visible-test");
         if (ctx.Headless) sbxArgs.Add("--headless");
-        string? sbxRoot = !string.IsNullOrWhiteSpace(ctx.DataDirectory) ? ctx.DataDirectory : ctx.SandboxRoot;
+        string? sbxRoot = !string.IsNullOrWhiteSpace(ctx.SandboxRoot) ? ctx.SandboxRoot : ctx.DataDirectory;
         if (!string.IsNullOrWhiteSpace(sbxRoot)) { sbxArgs.Add("--data-dir"); sbxArgs.Add(sbxRoot); }
 
         var coreEngine = new InstallerEngineCore(theme, new SandboxEnvironment("hmbacktonature-recomp", sbxArgs));
@@ -211,6 +211,31 @@ internal static class Program
             if (logoStream is not null && wizard.HeaderPanel.Controls.OfType<PictureBox>().FirstOrDefault() is { } pic) { pic.Image = Image.FromStream(logoStream); pic.Visible = true; }
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException) { Console.Error.WriteLine($"[WARN] [INSTALLER] Brand asset skipped: {ex.Message}"); }
+
+        Label? titleLbl = null;
+        foreach (Label lbl in wizard.HeaderPanel.Controls.OfType<Label>())
+        {
+            if (ReferenceEquals(lbl, wizard.ModeBadgeLabel)) continue;
+            if (lbl.Left < 68) lbl.Left = 68;
+            if (lbl.Top < 30 && titleLbl is null) titleLbl = lbl;
+        }
+        if (titleLbl is null) return;
+
+        titleLbl.Font = new Font("Segoe UI Semibold", 10.0f, FontStyle.Bold);
+        titleLbl.AutoSize = false;
+        titleLbl.AutoEllipsis = true;
+        titleLbl.TextAlign = ContentAlignment.MiddleLeft;
+        void ClampHeaderTitle()
+        {
+            int badgeLeft = wizard.ModeBadgeLabel.Left > 0 ? wizard.ModeBadgeLabel.Left : Math.Max(300, wizard.HeaderPanel.ClientSize.Width - 150);
+            int maxWidth = Math.Max(160, badgeLeft - titleLbl.Left - 12);
+            titleLbl.Bounds = new Rectangle(titleLbl.Left, 14, maxWidth, 24);
+        }
+        wizard.UpdateLayoutBounds();
+        ClampHeaderTitle();
+        wizard.HeaderPanel.Resize += (_, _) => ClampHeaderTitle();
+        wizard.ModeBadgeLabel.LocationChanged += (_, _) => ClampHeaderTitle();
+        wizard.Shown += (_, _) => ClampHeaderTitle();
     }
 
     private static int RunUiPreviewDump(InstallerAppDescriptor descriptor, HostCliOptions host)

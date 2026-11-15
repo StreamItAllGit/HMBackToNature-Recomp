@@ -1,6 +1,6 @@
 # `HMBackToNature-Recomp v0.2.0` — Master Working Tasklist
 
-- **Status:** `Wave 3 Complete (HM-201..HM-204 + T6 Tests Pass 66/66) — Ready for @dean Gate 2 & @inspecter Sandbox QA`
+- **Status:** `Wave 3 Complete (HM-201..HM-204 + T6 Tests Pass 68/68) — Ready for @dean Gate 2 #3 & @inspecter Sandbox QA #2`
 - **Target Version:** `0.2.0` (`R3` Playable Loop, `<dataDir>\cache\` AOT/RyuJIT & `Schema B` Native Controls)
 - **Detail Level:** `3` *(Verbose Multi-Slice / Active Plan Aligned)*
 - **Last Synced:** `2026-11-15`
@@ -28,5 +28,5 @@
   - Updated [`HMBackToNatureRecomp.Installer`](../../src/HMBackToNatureRecomp.Installer/Program.cs) + [`HMBackToNatureRecomp.Launcher`](../../src/HMBackToNatureRecomp.Launcher/Program.cs) to `Foundation v0.4.1` (`EffectiveVisibleTest` visible-by-default `--test-mode`, `CaptureWizardPreviewBitmap()`, real `autoRunVisibleTest` installs, zero spin/timer workarounds) + `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\`, dark `4`-pillar `Standard 09` chrome ([`HMBackToNature-Recomp.ico`](../../assets/HMBackToNature-Recomp.ico) / [`HMBackToNature-Recomp.png`](../../assets/HMBackToNature-Recomp.png)), BYO `.bin/.cue` / `.chd` first-run SHA-256 bootstrap & `data\rom\` preservation, and `F1 -> Keybinds` copy alignment at `1280x720`.
 
 - [ ] **HM-205 (`T6` + `T7`, Wave 3–5 `devv-tests` + `@dean` Gate 2 + `@inspecter` + `@tessa`):**
-  - `[x]` Extended [`HMBackToNatureRecomp.Tests`](../../tests/HMBackToNatureRecomp.Tests/HMBackToNatureRecomp.Tests.csproj) (`66/66` passing, `0` warnings) covering `.decomp` AOT/RyuJIT/collectible unload (`0` byte leaks), `"OVLY"` QuickSave round-trip, all `15` `Schema B` rows (`21` atomic `actionId`s), Title `"PRESS START"` -> `0x8005E874` bridge, `4:3` default pillarbox, visible-default containment, Zero-PII across all tracked files, and `RETAIL_LEAK_COUNT = 0`.
+  - `[x]` Extended [`HMBackToNatureRecomp.Tests`](../../tests/HMBackToNatureRecomp.Tests/HMBackToNatureRecomp.Tests.csproj) (`68/68` passing, `0` warnings) covering `.decomp` AOT/RyuJIT/host ABI compatibility/collectible unload (`0` byte leaks), `"OVLY"` QuickSave round-trip, all `15` `Schema B` rows (`21` atomic `actionId`s), Title `"PRESS START"` -> `0x8005E874` bridge, `4:3` default pillarbox, visible-default sibling containment + shortcut + badge layout, Zero-PII across all tracked files, and `RETAIL_LEAK_COUNT = 0`.
   - `[ ]` Archive `Archive\pre-scrub-v0.2.0.7z`, delete `7` stale `swarm-devv-*` branches, rewrite Git history via `git-filter-repo` to purge all `*.g.cs`, PII, paths, and UUIDs across all refs, run `@dean` Gate 2 `PASS`, verify live `--test-mode` (visible by default) in `Sandbox\` via `@inspecter`, build single-pass `Installers\` & `Releases\`, finalize [`v0.2.0-aot-and-schema-b.md`](../architecture/v0.2.0-aot-and-schema-b.md), and sync Root Quartet, Manual Shelf, Notion, and GitHub Release via `@tessa`.

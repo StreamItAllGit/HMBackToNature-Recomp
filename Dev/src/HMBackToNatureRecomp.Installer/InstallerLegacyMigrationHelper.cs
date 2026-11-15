@@ -33,15 +33,25 @@ internal static class InstallerLegacyMigrationHelper
         root["installProfile"] = NormalizeProfileId(profileId);
         root["umbrellaSubpath"] = InstallerArgsAndContainment.UmbrellaSubpath;
 
+        string fullInstall = Path.GetFullPath(installDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        DirectoryInfo? installParent = Directory.GetParent(fullInstall);
+        string? fullReEngine = !string.IsNullOrWhiteSpace(reEngineDir)
+            ? Path.GetFullPath(reEngineDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            : null;
+
         string? resolvedSuite = !string.IsNullOrWhiteSpace(suiteDir)
             ? Path.GetFullPath(suiteDir)
-            : Directory.GetParent(Path.GetFullPath(installDir))?.Parent?.FullName;
+            : (installParent is not null && string.Equals(installParent.Name, "games", StringComparison.OrdinalIgnoreCase)
+                ? installParent.Parent?.FullName
+                : (fullReEngine is not null
+                    ? (string.Equals(Path.GetFileName(fullReEngine), "reEngine", StringComparison.OrdinalIgnoreCase)
+                        ? Directory.GetParent(fullReEngine)?.FullName
+                        : fullReEngine)
+                    : null));
         if (!string.IsNullOrWhiteSpace(resolvedSuite))
             root["suiteInstallDir"] = resolvedSuite;
 
-        string? resolvedReEngine = !string.IsNullOrWhiteSpace(reEngineDir)
-            ? Path.GetFullPath(reEngineDir)
-            : (resolvedSuite is not null ? Path.Combine(resolvedSuite, "reEngine") : null);
+        string? resolvedReEngine = fullReEngine ?? (resolvedSuite is not null ? Path.Combine(resolvedSuite, "reEngine") : null);
         if (!string.IsNullOrWhiteSpace(resolvedReEngine))
             root["reEngineInstallDir"] = resolvedReEngine;
 

@@ -128,7 +128,7 @@ public sealed class ArchitectureAndHygieneTests
     }
 
     [Fact]
-    public void Manifests_BindToReStationV022AndPreloadRomDir()
+    public void Manifests_BindToReStationV023AndPreloadRomDir()
     {
         string[] manifestPaths =
         [

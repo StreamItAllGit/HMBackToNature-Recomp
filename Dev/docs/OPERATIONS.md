@@ -7,7 +7,7 @@
 Run all repository commands from PowerShell (`<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp`):
 
 ```powershell
-# 1. Clean-room zero-warning xUnit regression suite (66 synthetic tests, 0 retail assets)
+# 1. Clean-room zero-warning xUnit regression suite (68 synthetic tests, 0 retail assets)
 dotnet test Dev\HMBackToNatureRecomp.slnx -c Release /p:TreatWarningsAsErrors=true
 
 # 2. Single-pass release packaging (Build + Signed 4-Pillar Installer + Releases\ + Archive\.7z + audit_installer)

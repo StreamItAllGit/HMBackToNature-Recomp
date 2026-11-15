@@ -24,15 +24,15 @@
       <Private>false</Private>
     </Reference>
     <Reference Include="Foundation.Core">
-      <HintPath>..\..\lib\Foundation\Foundation.Core.dll</HintPath>
+      <HintPath>..\..\lib\reStation\Foundation.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Foundation.Retro">
-      <HintPath>..\..\lib\Foundation\Foundation.Retro.dll</HintPath>
+      <HintPath>..\..\lib\reStation\Foundation.Retro.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="reEngine.Core">
-      <HintPath>..\..\lib\reEngine\reEngine.Core.dll</HintPath>
+      <HintPath>..\..\lib\reStation\reEngine.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>
