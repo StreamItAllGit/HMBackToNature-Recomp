@@ -1,6 +1,6 @@
 # `HMBackToNature-Recomp v0.2.0` — Master Working Tasklist
 
-- **Status:** `Wave 3–4 SDK Sync Complete (68/68 Tests Pending Re-Run) — Ready for @dean Gate 2 #4 & @inspecter Sandbox QA #3`
+- **Status:** `Wave 3–4 SDK Sync Complete (68/68 Tests Passing) — Ready for @dean Gate 2 #4 & @inspecter Sandbox QA #3`
 - **Target Version:** `0.2.0` (`R3` Playable Loop, `<dataDir>\cache\` AOT/RyuJIT & `Schema B` Native Controls)
 - **Detail Level:** `3` *(Verbose Multi-Slice / Active Plan Aligned)*
 - **Last Synced:** `2026-11-15`
