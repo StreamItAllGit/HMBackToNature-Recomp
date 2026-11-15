@@ -196,12 +196,13 @@ internal static class Program
     private static int RunUiPreviewDump(InstallerAppDescriptor descriptor, HostCliOptions host)
     {
         string outPath = Path.GetFullPath(host.DumpUiPreviewPath!);
-        Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
         string? sandboxRoot = InstallerArgsAndContainment.ReadCliValue(host.ForwardedArgs, "--sandbox-root");
         var ctx = new InstallerSandboxContext(host.DataDir, host.ConfigPath, host.LogDir, host.TestMode, true, false,
             descriptor.EnvPrefix, host.InstallDir, host.VisibleTest, sandboxRoot);
         try { InstallerArgsAndContainment.ValidateContainmentSync(ctx, host); }
         catch (InvalidOperationException ex) { Console.Error.WriteLine(ex.Message); return 3; }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
 
         SuiteBootstrapPlan plan = InstallerBootstrapHelper.InspectSuiteForProfile(host, ctx, InstallerArgsAndContainment.ResolveEffectiveInstallDir(host, ctx, descriptor));
         string effectiveProfile = InstallerBootstrapHelper.ResolveEffectiveProfile(host, plan);

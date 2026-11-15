@@ -1,6 +1,8 @@
 #Requires -Version 5.1
 # @module: Dev/scripts/build_release.ps1
 # @purpose: Single-pass clean-room build & release packager for HMBackToNature-Recomp (bundles reEngine v0.2.0 + reStation v0.2.2 at package time; zero *.Generated.dll).
+# @depends-on: Dev/scripts/sanitize_release_docs.ps1, dotnet, 7z.exe, SharedLibs
+# @exports: Remove-DesktopJunk, Assert-CleanRoomTree, Assert-CleanRoomRecompArchive, Invoke-Sign
 
 [CmdletBinding()]
 param(

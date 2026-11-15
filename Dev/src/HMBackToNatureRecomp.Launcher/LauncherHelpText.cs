@@ -1,5 +1,6 @@
 // @module: HMBackToNatureRecomp.Launcher.LauncherHelpText
 // @purpose: Help and version text for the slim Harvest Moon: Back to Nature Recompiled v0.2.0 launcher.
+// @depends-on: none
 // @exports: LauncherHelpText
 
 namespace HMBackToNatureRecomp.Launcher;

@@ -1,6 +1,8 @@
 #Requires -Version 5.1
 # @module: Dev/scripts/sanitize_release_docs.ps1
 # @purpose: UTF-8 end-user Markdown sanitizer, BYO-disc/legal notice guarantor, and fail-fast leak guard for Installers\ and Releases\.
+# @depends-on: System.IO, System.Text, System.Text.RegularExpressions
+# @exports: Read-Utf8Text, Write-Utf8Text, Sanitize-MarkdownForEndUser, Ensure-HmbnLicenseAndLegalSection, Assert-EndUserMarkdownClean
 
 Set-StrictMode -Version Latest
 
@@ -28,9 +30,12 @@ function Sanitize-MarkdownForEndUser([string]$Text) {
     $normalized = [regex]::Replace($normalized, '\[([^\]]+)\]\(' + $fileUri + '[^)]+\)', '$1')
     $normalized = [regex]::Replace($normalized, '`' + $fileUri + '[^`\r\n]+`', '')
     $normalized = [regex]::Replace($normalized, $fileUri + '\S+', '')
+    $normalized = [regex]::Replace($normalized, '\[([^\]]+)\]\((?:(?:\.\.?[\\/])+)?Dev[\\/][^)]+\)', '$1')
+    $normalized = [regex]::Replace($normalized, 'collection://[0-9a-fA-F-]+', '')
+    $normalized = [regex]::Replace($normalized, '[A-Za-z]:[\\/]+Games[\\/]+[^\s)\"`>]+', '<local-media-path>', 'IgnoreCase')
 
     $userEsc = if ([string]::IsNullOrWhiteSpace($env:USERNAME)) { '(?!a)a' } else { [regex]::Escape($env:USERNAME) }
-    $dropLinePattern = "(?i)Dev\\(?:src|tests|docs|scripts|lib|assets)|Sandbox\\|SharedLibs\\|--test-mode|--dump-ui-preview|audit_installer\.ps1|audit_dossier\.ps1|[CD]:[\\/](?:Projects|Users|Programs)|_DevBible|\bNotion\b|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|$userEsc"
+    $dropLinePattern = "(?i)Dev[\\/](?:src|tests|docs|scripts|lib|assets)|Sandbox[\\/]|SharedLibs[\\/]|--test-mode|--dump-ui-preview|audit_installer\.ps1|audit_dossier\.ps1|[CD]:[\\/](?:Projects|Users|Programs)|_DevBible|\bNotion\b|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|$userEsc"
     $handlePattern = Get-AgentHandlePattern
     $stdPattern = '(?i)(?:per\s+)?`?\bStandards?\s+\d+(?:\s*(?:-|to)\s*\d+)?(?:\s*(?:\u00A7|Sec\.)[\d.]+)?`?'
 
@@ -71,7 +76,7 @@ function Assert-EndUserMarkdownClean([string[]]$Paths) {
     $fileUri = 'file:' + '///'
     $userPart = if ([string]::IsNullOrWhiteSpace($env:USERNAME)) { '' } else { '|' + [regex]::Escape($env:USERNAME) }
     $names = @("pland", "dean", "devv", "inspecter", "tessa", "nora", "milo", "simon", "julian", "holly", "rowan", "coordinator", "monitor") -join "|"
-    $leakPattern = "(?i)$fileUri|@(?:$names)\b|Sandbox\\|[CD]:[\\/](?:Projects|Users|Programs)|\bStandards?\s+\d|_DevBible|\bDev\s+Bible\b$userPart"
+    $leakPattern = "(?i)$fileUri|@(?:$names)\b|Dev[\\/](?:src|tests|docs|scripts|lib|assets)|Sandbox[\\/]|SharedLibs[\\/]|--test-mode|--visible-test|--dump-ui-preview|audit_installer\.ps1|audit_dossier\.ps1|[CD]:[\\/](?:Projects|Users|Programs)|\bStandards?\s+\d|_DevBible|\bDev\s+Bible\b$userPart"
     foreach ($p in $Paths) {
         $text = Read-Utf8Text $p
         $m = [regex]::Match($text, $leakPattern)
