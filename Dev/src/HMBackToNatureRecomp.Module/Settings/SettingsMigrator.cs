@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Module.Settings.SettingsMigrator
-// @purpose: Schema-versioned settings.json migrator enforcing useGlobalFormatRules=true and preserving 3-tier input profiles and per-action rebinds.
+// @purpose: Schema v2 settings.json migrator defaulting 4:3 (isWidescreen16By9=false), controller/isometric modes, and Schema B 21-action multi-bind migration.
 // @depends-on: System, System.Globalization, System.IO, System.Text.Json, System.Text.Json.Nodes, Foundation.Core
 // @exports: SettingsMigrationReport, SettingsMigrator
 
@@ -25,8 +25,9 @@ public
 sealed record SettingsMigrationReport(bool Migrated, string ConfigFilePath, string? BackupPath, IReadOnlyList<string> Warnings);
 
 /// <summary>
-/// Upgrades legacy or incomplete <c>settings.json</c> files into the canonical <c>reStation</c> schema (<c>schemaVersion: 1</c>),
-/// enforcing <c>useGlobalFormatRules = true</c> while preserving 3-tier input profiles, user key bindings, and forward extension fields.
+/// Upgrades legacy or v1 <c>settings.json</c> files into the canonical v2 schema (<c>schemaVersion: 2</c>),
+/// defaulting <c>isWidescreen16By9 = false</c> (4:3 pillarbox), normalizing <c>controllerDpadMode</c> and
+/// <c>isometricMoveMode</c>, and migrating v0.1.1 scalar modern bindings to multi-bind Schema B arrays.
 /// </summary>
 #if HMBTN_LAUNCHER_INTERNAL
 internal
@@ -35,7 +36,8 @@ public
 #endif
 static class SettingsMigrator
 {
-    internal const int CurrentSchemaVersion = 1;
+    internal const int CurrentSchemaVersion = 2;
+    private const int MaxBindingsPerDevice = 3;
     private const string DefaultAppId = "restation";
     internal static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
@@ -46,25 +48,31 @@ static class SettingsMigrator
     [
         ("moveForward", "DPadUp"), ("up", "DPadUp"), ("moveBackward", "DPadDown"), ("down", "DPadDown"),
         ("turnLeft", "DPadLeft"), ("left", "DPadLeft"), ("turnRight", "DPadRight"), ("right", "DPadRight"),
-        ("interact", "Cross"), ("confirm", "Cross"), ("run", "Circle"), ("cancel", "Circle"),
-        ("attack", "Square"), ("tool", "Square"), ("magic", "Triangle"), ("whistle", "Triangle"),
-        ("strafeLeft", "L1"), ("strafeRight", "R1"), ("lookUp", "L2"), ("lookDown", "R2"),
-        ("pause", "Start"), ("menu", "Select"), ("map", "Select")
+        ("interact", "Cross"), ("confirm", "Cross"), ("run", "Circle"), ("cancel", "Circle"), ("attack", "Square"),
+        ("tool", "Square"), ("magic", "Triangle"), ("whistle", "Triangle"), ("strafeLeft", "L1"),
+        ("strafeRight", "R1"), ("lookUp", "L2"), ("lookDown", "R2"), ("pause", "Start"), ("menu", "Select"), ("map", "Select")
     ];
 
     private static readonly (string Action, int Code)[] DefaultBindings =
     [
-        ("DPadUp", 26), ("DPadDown", 22), ("DPadLeft", 4), ("DPadRight", 7),
-        ("Cross", 44), ("Circle", 225), ("Square", 9), ("Triangle", 21),
-        ("L1", 20), ("R1", 8), ("L2", 29), ("R2", 6),
+        ("DPadUp", 26), ("DPadDown", 22), ("DPadLeft", 4), ("DPadRight", 7), ("Cross", 44), ("Circle", 225),
+        ("Square", 9), ("Triangle", 21), ("L1", 20), ("R1", 8), ("L2", 29), ("R2", 6),
         ("Start", 40), ("Select", 43), ("QuickSave", 62), ("QuickLoad", 66)
     ];
 
     private static readonly string[] ModernActionIds =
     [
-        "toolAction", "interactTalk", "runCancel", "whistleHorse", "toolPrev", "toolNext", "dogWhistle", "showMap",
-        "moveUp", "moveDown", "moveLeft", "moveRight", "statusMenu", "farmMap", "quickSave", "quickLoad"
+        "moveUp", "moveDown", "moveLeft", "moveRight", "primaryAttack", "interact", "useItem", "secondaryAction",
+        "sprint", "cyclePrev", "cycleNext", "callMount", "callCompanion", "inventory", "journal", "map",
+        "pause", "menuConfirm", "menuCancel", "quickSave", "quickLoad"
     ];
+
+    private static readonly Dictionary<string, string> LegacyActionRemap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["toolAction"] = "primaryAttack", ["interactTalk"] = "interact", ["runCancel"] = "sprint",
+        ["whistleHorse"] = "callMount", ["dogWhistle"] = "callCompanion", ["toolPrev"] = "cyclePrev",
+        ["toolNext"] = "cycleNext", ["showMap"] = "map", ["farmMap"] = "map", ["statusMenu"] = "journal"
+    };
 
     private static readonly HashSet<string> KnownCanonicalKeys = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -72,7 +80,8 @@ static class SettingsMigrator
         "isWidescreen16By9", "isPgxpEnabled", "isFullscreen", "controlMode", "mouseSensitivity",
         "shouldFastLoadData", "masterVolume", "lastDiscPath", "lastModulePath", "isFpsOverlayEnabled",
         "shouldEnableRuntimeLogs", "frameRateMode", "targetFps", "isVsyncEnabled",
-        "keyBindings", "inputProfileMode", "modernActionBindings"
+        "controllerDpadMode", "isometricMoveMode", "keyBindings", "inputProfileMode",
+        "modernActionBindings", "modernControllerBindings"
     };
 
     /// <summary>Migrates <paramref name="configFilePath"/> atomically inside <paramref name="dataDir"/> when legacy keys or schema gaps exist.</summary>
@@ -122,10 +131,25 @@ static class SettingsMigrator
         if ((GetInt(root, "schemaVersion") ?? 0) < CurrentSchemaVersion) return true;
         if (!TryFindProperty(root, "appId", out _) || GetBool(root, "useGlobalFormatRules") is null) return true;
         if (!TryFindProperty(root, "inputProfileMode", out _)) return true;
+        if (!IsNormalizedString(root, "controllerDpadMode", NormalizeControllerDpadMode)) return true;
+        if (!IsNormalizedString(root, "isometricMoveMode", NormalizeIsometricMoveMode)) return true;
         if (!TryFindProperty(root, "keyBindings", out JsonNode? kb) || kb is not JsonObject kbObj || !TryFindProperty(kbObj, "bindings", out _)) return true;
-        return TryFindProperty(root, "modernActionBindings", out JsonNode? mab) && mab is JsonObject mabObj &&
-            mabObj.Any(kv => !ModernActionIds.Contains(kv.Key, StringComparer.Ordinal) &&
-                ModernActionIds.Any(id => id.Equals(kv.Key, StringComparison.OrdinalIgnoreCase)));
+        return BindingsMapNeedsMigration(root, "modernActionBindings", false) || BindingsMapNeedsMigration(root, "modernControllerBindings", true);
+    }
+
+    private static bool IsNormalizedString(JsonObject root, string prop, Func<string?, string> normalizer)
+        => TryFindProperty(root, prop, out JsonNode? node) && node is JsonValue v && v.TryGetValue(out string? s)
+           && string.Equals(s, normalizer(s), StringComparison.Ordinal);
+
+    private static bool BindingsMapNeedsMigration(JsonObject root, string prop, bool isCtrl)
+    {
+        if (!TryFindProperty(root, prop, out JsonNode? node) || node is not JsonObject map) return false;
+        foreach ((string key, JsonNode? val) in map)
+        {
+            if (ResolveModernActionKey(key) != key || val is not JsonArray arr || arr.Count > MaxBindingsPerDevice) return true;
+            foreach (JsonNode? item in arr) if (!TryGetInt(item, out int code) || !IsValidSlotCode(code, isCtrl)) return true;
+        }
+        return false;
     }
 
     private static JsonObject BuildCanonical(JsonObject root)
@@ -142,7 +166,7 @@ static class SettingsMigrator
             ["useGlobalFormatRules"] = GetBool(root, "useGlobalFormatRules") ?? true,
             ["resolutionScale"] = rawScale switch { <= 1 => 1, 2 => 2, <= 4 => 4, _ => 8 },
             ["backendId"] = string.Equals(GetString(root, "backendId"), "software", StringComparison.OrdinalIgnoreCase) ? "software" : "opengl",
-            ["isWidescreen16By9"] = GetBool(root, "isWidescreen16By9") ?? GetBool(root, "widescreen16By9") ?? true,
+            ["isWidescreen16By9"] = GetBool(root, "isWidescreen16By9") ?? GetBool(root, "widescreen16By9") ?? false,
             ["isPgxpEnabled"] = GetBool(root, "isPgxpEnabled") ?? GetBool(root, "pgxpEnabled") ?? true,
             ["isFullscreen"] = GetBool(root, "isFullscreen") ?? GetBool(root, "fullscreen") ?? false,
             ["controlMode"] = classic ? "classicTank" : "modernWasdMouse",
@@ -154,16 +178,29 @@ static class SettingsMigrator
             ["frameRateMode"] = string.Equals(mode, "original", StringComparison.OrdinalIgnoreCase) || mode == "0" || modeNum == 0 ? "original" : "enhanced",
             ["targetFps"] = rawFps <= 0 ? 0 : Math.Clamp(rawFps, 30, 500),
             ["isVsyncEnabled"] = GetBool(root, "isVsyncEnabled") ?? false,
+            ["controllerDpadMode"] = NormalizeControllerDpadMode(GetString(root, "controllerDpadMode")),
+            ["isometricMoveMode"] = NormalizeIsometricMoveMode(GetString(root, "isometricMoveMode")),
             ["keyBindings"] = new JsonObject { ["bindings"] = MigrateKeyBindings(root, classic) },
             ["inputProfileMode"] = NormalizeInputProfileMode(GetString(root, "inputProfileMode"), GetInt(root, "inputProfileMode"))
         };
         if (GetString(root, "lastDiscPath") is { } lastDisc) output["lastDiscPath"] = lastDisc;
         if (GetString(root, "lastModulePath") is { } lastModule) output["lastModulePath"] = lastModule;
-        if (MigrateModernActionBindings(root) is { } modern) output["modernActionBindings"] = modern;
+        if (MigrateModernBindings(root, "modernActionBindings", false) is { } kbm) output["modernActionBindings"] = kbm;
+        if (MigrateModernBindings(root, "modernControllerBindings", true) is { } pad) output["modernControllerBindings"] = pad;
         foreach ((string k, JsonNode? v) in root)
             if (!KnownCanonicalKeys.Contains(k) && !LegacyAliases.Contains(k, StringComparer.OrdinalIgnoreCase)) output[k] = v?.DeepClone();
         return output;
     }
+
+    private static string NormalizeControllerDpadMode(string? raw) => raw?.Trim() switch
+    {
+        var m when string.Equals(m, "dpadWalkStickRun", StringComparison.OrdinalIgnoreCase) => "dpadWalkStickRun",
+        var m when string.Equals(m, "stickWalkDpadRun", StringComparison.OrdinalIgnoreCase) => "stickWalkDpadRun",
+        _ => "quickActions"
+    };
+
+    private static string NormalizeIsometricMoveMode(string? raw) =>
+        string.Equals(raw?.Trim(), "screenSpace", StringComparison.OrdinalIgnoreCase) ? "screenSpace" : "cropGrid";
 
     private static string NormalizeInputProfileMode(string? raw, int? numeric) => raw?.ToLowerInvariant() switch
     {
@@ -181,25 +218,51 @@ static class SettingsMigrator
         if (!TryFindProperty(root, "keyBindings", out JsonNode? kb) || kb is not JsonObject kbObj) return bindings;
         if (TryFindProperty(kbObj, "bindings", out JsonNode? nested) && nested is JsonObject nestedObj)
         {
-            foreach ((string k, JsonNode? v) in nestedObj) if (TryGetInt(v, out int c) && IsValidBindingCode(c)) bindings[k] = c;
+            foreach ((string k, JsonNode? v) in nestedObj) if (TryGetInt(v, out int c) && (c == 0 || IsValidBindingCode(c))) bindings[k] = c;
             return bindings;
         }
         foreach ((string legacy, string target) in FlatKeyMap)
-            if (GetInt(kbObj, legacy) is int code && IsValidBindingCode(code)) bindings[target] = code;
+            if (GetInt(kbObj, legacy) is int code && (code == 0 || IsValidBindingCode(code))) bindings[target] = code;
         return bindings;
     }
 
-    private static JsonObject? MigrateModernActionBindings(JsonObject root)
+    private static JsonObject? MigrateModernBindings(JsonObject root, string propName, bool isCtrl)
     {
-        if (!TryFindProperty(root, "modernActionBindings", out JsonNode? node) || node is not JsonObject obj) return null;
+        if (!TryFindProperty(root, propName, out JsonNode? node) || node is not JsonObject obj) return null;
         JsonObject migrated = new();
-        foreach ((string k, JsonNode? v) in obj)
-            if (TryGetInt(v, out int code) && IsValidBindingCode(code))
-                migrated[ModernActionIds.FirstOrDefault(id => id.Equals(k, StringComparison.OrdinalIgnoreCase)) ?? k] = code;
+        foreach ((string rawKey, JsonNode? rawVal) in obj)
+        {
+            if (string.IsNullOrWhiteSpace(rawKey)) continue;
+            string key = ResolveModernActionKey(rawKey);
+            bool hasExisting = migrated.TryGetPropertyValue(key, out JsonNode? existingNode) && existingNode is JsonArray;
+            if (!hasExisting && rawVal is not JsonArray && !TryGetInt(rawVal, out _) && rawVal is not null) continue;
+            List<int> slots = new(MaxBindingsPerDevice);
+            if (hasExisting) CollectValidCodes(existingNode, slots, isCtrl);
+            CollectValidCodes(rawVal, slots, isCtrl);
+            JsonArray arr = new();
+            foreach (int code in slots) arr.Add(JsonValue.Create(code));
+            migrated[key] = arr;
+        }
         return migrated;
     }
 
-    private static bool IsValidBindingCode(int c) => c == 0 || c is > 0 and <= 511 || c is >= 1001 and <= 1005;
+    private static void CollectValidCodes(JsonNode? source, List<int> dest, bool isCtrl)
+    {
+        if (TryGetInt(source, out int scalar))
+        {
+            if (IsValidSlotCode(scalar, isCtrl) && !dest.Contains(scalar) && dest.Count < MaxBindingsPerDevice) dest.Add(scalar);
+            return;
+        }
+        if (source is not JsonArray arr) return;
+        foreach (JsonNode? entry in arr)
+            if (TryGetInt(entry, out int code) && IsValidSlotCode(code, isCtrl) && !dest.Contains(code) && dest.Count < MaxBindingsPerDevice) dest.Add(code);
+    }
+
+    private static string ResolveModernActionKey(string key) =>
+        LegacyActionRemap.TryGetValue(key, out string? remapped) ? remapped : ModernActionIds.FirstOrDefault(id => id.Equals(key, StringComparison.OrdinalIgnoreCase)) ?? key;
+
+    private static bool IsValidSlotCode(int c, bool isCtrl) => isCtrl ? c is >= 2001 and <= 2032 : IsValidBindingCode(c);
+    private static bool IsValidBindingCode(int c) => c is >= 4 and <= 511 || c is >= 1001 and <= 1007;
 
     internal static string WriteHistoryBackup(string resolvedDataDir, string prefix, string rawContent)
     {
@@ -225,8 +288,7 @@ static class SettingsMigrator
 
     internal static bool TryFindProperty(JsonObject obj, string name, out JsonNode? value)
     {
-        foreach ((string key, JsonNode? val) in obj)
-            if (string.Equals(key, name, StringComparison.OrdinalIgnoreCase)) { value = val; return true; }
+        foreach ((string key, JsonNode? val) in obj) if (string.Equals(key, name, StringComparison.OrdinalIgnoreCase)) { value = val; return true; }
         value = null;
         return false;
     }

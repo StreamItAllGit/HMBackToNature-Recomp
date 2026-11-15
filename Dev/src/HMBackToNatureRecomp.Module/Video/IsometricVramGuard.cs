@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Module.Video.IsometricVramGuard
-// @purpose: Validates 0x0E 5-table sprite banks, guards PS1 1024x512 VRAM sprite/display slots, and detects 480i interlace mode for isometric/farm rendering.
+// @purpose: Validates 0x0E 5-table sprite banks, guards PS1 1024x512 VRAM sprite/display slots, detects 480i interlace mode, and gates widescreen projection for 4:3 default presentation.
 // @depends-on: System.Buffers.Binary, reStation.Contracts, reStation.Core.Cpu, reStation.Core.Gpu
 // @exports: VramRect, SpriteBank0EHeader, VramSpriteSlotRecord, GpuInterlaceState, IsometricVramGuard
 
@@ -56,9 +56,10 @@ public readonly record struct GpuInterlaceState(
 
 /// <summary>
 /// Enforces clean-room bounds on HMBTN <c>0x0E</c> 5-table VRAM sprite packages, protects active display buffers
-/// inside PS1 <c>1024x512</c> VRAM, and tracks <c>480i</c> interlace transitions cleanly.
+/// inside PS1 <c>1024x512</c> VRAM, tracks <c>480i</c> interlace transitions, and enforces the v0.2.0 <c>4:3</c>
+/// pillarbox default via <see cref="IRecompWidescreenProvider"/> (deferring indoor-clamped 16:9 isometric guards to v0.3.0).
 /// </summary>
-public sealed class IsometricVramGuard
+public sealed class IsometricVramGuard : IRecompWidescreenProvider
 {
     /// <summary>Magic type identifier for HMBTN 5-table sprite banks (<c>0x0E</c>).</summary>
     public const uint SpriteBank0EMagic = 0x0EU;
@@ -251,6 +252,14 @@ public sealed class IsometricVramGuard
 
     /// <summary>Releases a tracked VRAM sprite slot by index.</summary>
     public bool ReleaseSpriteSlot(int slotIndex) => _spriteSlots.Remove(slotIndex);
+
+    /// <summary>
+    /// Gets whether dynamic true 16:9 widescreen geometry patching is enabled in the current release track (<c>false</c> in v0.2.0; 4:3 pillarbox default).
+    /// </summary>
+    public static bool IsTrueWidescreenSupportedInCurrentRelease => false;
+
+    /// <inheritdoc />
+    public bool IsActiveTrueWidescreenSupported(IReStationCpu cpu) => IsTrueWidescreenSupportedInCurrentRelease;
 
     private bool OverlapsProtectedDisplayRegion(VramRect rect)
     {
