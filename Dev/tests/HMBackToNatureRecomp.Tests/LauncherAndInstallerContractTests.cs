@@ -1,250 +1,227 @@
 // @module: HMBackToNatureRecomp.Tests.LauncherAndInstallerContractTests
-// @purpose: Verifies Launcher CLI parsing, exit codes, containment checks, and 4-pillar Installer AllowAutoStart=false contracts.
-// @depends-on: Xunit, Foundation.Installer, HMBackToNatureRecomp.Launcher, HMBackToNatureRecomp.Installer
+// @purpose: Verifies v0.2.0 Launcher/Installer fail-closed containment, visible-by-default --test-mode normalization, Foundation v0.4.1 wizard bitmap capture, and SDK pin integrity.
+// @depends-on: xunit, Foundation.Core, Foundation.Installer, HMBackToNatureRecomp.Launcher, HMBackToNatureRecomp.Installer
 // @exports: LauncherAndInstallerContractTests
 
+using System.Diagnostics;
+using System.Drawing;
+using System.IO.Compression;
+using System.Text.Json;
 using Foundation.Core;
 using Foundation.Installer;
 using HMBackToNatureRecomp.Installer;
 using HMBackToNatureRecomp.Launcher;
+using Xunit;
 using InstallerProgram = HMBackToNatureRecomp.Installer.Program;
 using LauncherProgram = HMBackToNatureRecomp.Launcher.Program;
-using Xunit;
 
 namespace HMBackToNatureRecomp.Tests;
 
 public sealed class LauncherAndInstallerContractTests : IDisposable
 {
-    private readonly string _tempRoot = Path.Combine(Path.GetTempPath(), $"hmbtn-host-{Guid.NewGuid():N}");
+    private readonly string _tempRoot = Path.Combine(Path.GetTempPath(), "hmbtn_host_tests_" + Guid.NewGuid().ToString("N"));
 
     public LauncherAndInstallerContractTests() => Directory.CreateDirectory(_tempRoot);
 
     public void Dispose()
     {
-        LauncherProgram.BaseDirectoryOverrideForTests = null;
-        LauncherExecutionHost.LaunchSeamForTests = null;
-        if (Directory.Exists(_tempRoot))
-            Directory.Delete(_tempRoot, recursive: true);
-    }
-
-    [Fact]
-    public void LauncherCliParser_ParsesAllSupportedFlagsAndPositionalTargets()
-    {
-        bool ok = LauncherCliParser.TryParse(
-        [
-            "--engine-dir", "engine",
-            "--engines-root=engines",
-            "--reengine-dir", "reengine",
-            "--module", "module.recomp.json",
-            "--disc", "disc.cue",
-            "--preload-media", "data/rom",
-            "--data-dir", "data",
-            "--config", "data/settings.json",
-            "--log-dir", "logs",
-            "--input-script", "script.json",
-            "--visible-test",
-            "--test-mode",
-            "--headless"
-        ], out LauncherCliOptions opts, out string? error);
-
-        Assert.True(ok, error);
-        Assert.Equal("engine", opts.EngineDir);
-        Assert.Equal("engines", opts.EnginesRootDir);
-        Assert.Equal("reengine", opts.ReEngineDir);
-        Assert.Equal("module.recomp.json", opts.ModulePath);
-        Assert.Equal("disc.cue", opts.DiscPath);
-        Assert.Equal("data/rom", opts.PreloadMediaDir);
-        Assert.Equal("data", opts.DataDir);
-        Assert.Equal("script.json", opts.InputScriptPath);
-        Assert.True(opts.VisibleTest && opts.TestMode && opts.Headless);
-    }
-
-    [Theory]
-    [InlineData("--unknown-flag")]
-    [InlineData("--engine-dir")]
-    [InlineData("--disc=")]
-    public void LauncherCliParser_RejectsUnknownFlagsAndMissingValues(params string[] args)
-    {
-        bool ok = LauncherCliParser.TryParse(args, out _, out string? error);
-        Assert.False(ok);
-        Assert.False(string.IsNullOrWhiteSpace(error));
-    }
-
-    [Fact]
-    public void Launcher_ExitCodes_HelpVersionBadArgsAndCancelMatchContract()
-    {
-        Assert.Equal(0, LauncherProgram.Run(["--help"]));
-        Assert.Equal(0, LauncherProgram.Run(["--version"]));
-        Assert.Equal(2, LauncherProgram.Run(["--bogus-flag"]));
-
-        using var cts = new CancellationTokenSource();
-        cts.Cancel();
-        Assert.Equal(130, LauncherProgram.Run(["--test-mode"], cts.Token));
-    }
-
-    [Theory]
-    [InlineData("--engine-dir")]
-    [InlineData("--engines-root")]
-    [InlineData("--reengine-dir")]
-    [InlineData("--data-dir")]
-    public void LauncherContainment_BlocksHostProgramsAndEscapesUnderTestMode(string flag)
-    {
-        string escapedDir = Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\", "Programs", "reEngine");
-        LauncherProgram.BaseDirectoryOverrideForTests = _tempRoot;
-
-        int exit = LauncherProgram.Run(["--test-mode", flag, escapedDir]);
-        Assert.Equal(3, exit);
-    }
-
-    [Fact]
-    public void Launcher_ReturnsExitCode4WhenMediaMissingAndZeroViaLaunchSeam()
-    {
-        string moduleJson = Path.Combine(_tempRoot, "module.recomp.json");
-        File.WriteAllText(moduleJson, """
+        try
         {
-          "schemaVersion": 1,
-          "moduleId": "hmbacktonature-recomp",
-          "title": "Harvest Moon: Back to Nature",
-          "displayName": "Harvest Moon: Back to Nature (SLUS-01115)",
-          "platformId": "ps1",
-          "version": "0.1.1",
-          "engineId": "reStation",
-          "engineVersion": "0.1.5",
-          "compatibleEngineTrack": "0.1.x",
-          "preloadRomDir": "data/rom",
-          "entryAssembly": "HMBackToNatureRecomp.recomp.dll",
-          "moduleTypeName": "HMBackToNatureRecomp.Module.HMBackToNatureGameModule"
+            LauncherLoggerAndRunner.LaunchSeamForTests = null;
         }
-        """);
-
-        LauncherProgram.BaseDirectoryOverrideForTests = _tempRoot;
-        Assert.Equal(4, LauncherProgram.Run(["--test-mode", "--verify", "--module", moduleJson]));
-
-        IReadOnlyList<string>? capturedArgs = null;
-        LauncherExecutionHost.LaunchSeamForTests = (_, args, _) => { capturedArgs = args; return 0; };
-        int exit = LauncherProgram.Run(["--test-mode", "--visible-test", "--module", moduleJson]);
-
-        Assert.Equal(0, exit);
-        Assert.NotNull(capturedArgs);
-        Assert.Contains("--visible-test", capturedArgs!);
-        Assert.True(File.Exists(Path.Combine(_tempRoot, "data", "rom", ".keep")));
+        finally
+        {
+            if (Directory.Exists(_tempRoot))
+                Directory.Delete(_tempRoot, recursive: true);
+        }
     }
 
     [Fact]
-    public void InstallerDescriptor_EnforcesZeroAutoStartAndCanonicalMetadata()
+    public void LauncherCli_ParsesValidFlagsRejectsUnknownAndBlocksTestModeEscapes()
+    {
+        LauncherCliOptions parsed = LauncherCliAndContainment.ParseArgs(
+        [
+            "--test-mode", "--data-dir", _tempRoot, "--backend", "opengl", "--scale", "4",
+            "--fps-mode", "lockedCap", "--execution-tier", "aotWithJitFallback", "--jit-bringup", "--dump-ui-preview"
+        ]);
+        Assert.True(parsed.TestMode);
+        Assert.True(parsed.OpenSettings);
+        Assert.True(parsed.JitBringup);
+        Assert.Equal("aotWithJitFallback", parsed.ExecutionTierMode);
+
+        Assert.Equal(2, LauncherProgram.Run(["--unknown-invalid-switch"], _tempRoot));
+        Assert.Equal(3, LauncherProgram.Run(["--test-mode"], _tempRoot));
+
+        string outsideDir = Path.Combine(Path.GetTempPath(), "hmbtn_outside_" + Guid.NewGuid().ToString("N"));
+        Assert.Equal(3, LauncherProgram.Run(["--test-mode", "--data-dir", _tempRoot, "--log-dir", outsideDir], _tempRoot));
+        Assert.Equal(0, LauncherProgram.Run(["--version"], _tempRoot));
+        Assert.Equal(0, LauncherProgram.Run(["--help"], _tempRoot));
+    }
+
+    [Fact]
+    public void Launcher_NormalizesTestModeToVisibleTestByDefaultAndOmitsWhenHeadless()
+    {
+        string modulePath = Path.Combine(_tempRoot, "app", "HMBackToNatureRecomp.recomp");
+        Directory.CreateDirectory(Path.GetDirectoryName(modulePath)!);
+
+        // 1. Bare --test-mode (without --headless) -> forwards --visible-test (visible-by-default)
+        string[] visibleRaw = ["--test-mode", "--data-dir", _tempRoot, "--frames", "30"];
+        LauncherCliOptions visibleCli = LauncherCliAndContainment.ParseArgs(visibleRaw);
+        var visibleSandbox = new SandboxEnvironment("hmbacktonature-recomp", visibleRaw);
+        Assert.True(visibleSandbox.EffectiveVisibleTest);
+
+        string[] visibleForwarded = LauncherContainmentAndModule.BuildEffectiveForwardedArgs(visibleCli, visibleSandbox, modulePath, null);
+        Assert.Contains("--test-mode", visibleForwarded);
+        Assert.Contains("--visible-test", visibleForwarded);
+        Assert.DoesNotContain("--headless", visibleForwarded);
+
+        // 2. --test-mode --headless (or explicit --visible-test + --headless) -> keeps --headless, OMITS --visible-test
+        string[] headlessRaw = ["--test-mode", "--visible-test", "--headless", "--data-dir", _tempRoot, "--frames", "30"];
+        LauncherCliOptions headlessCli = LauncherCliAndContainment.ParseArgs(headlessRaw);
+        var headlessSandbox = new SandboxEnvironment("hmbacktonature-recomp", headlessRaw);
+        Assert.False(headlessSandbox.EffectiveVisibleTest);
+
+        string[] headlessForwarded = LauncherContainmentAndModule.BuildEffectiveForwardedArgs(headlessCli, headlessSandbox, modulePath, null);
+        Assert.Contains("--test-mode", headlessForwarded);
+        Assert.Contains("--headless", headlessForwarded);
+        Assert.DoesNotContain("--visible-test", headlessForwarded);
+    }
+
+    [Fact]
+    public void LauncherExecutionHost_LaunchesViaSeamWithNormalizedVisibleTestArgs()
+    {
+        string appDir = Path.Combine(_tempRoot, "app");
+        string dataDir = Path.Combine(_tempRoot, "data");
+        string engineDir = Path.Combine(_tempRoot, "reStation");
+        Directory.CreateDirectory(appDir);
+        Directory.CreateDirectory(dataDir);
+        Directory.CreateDirectory(engineDir);
+        string repoRoot = ArchitectureAndHygieneTests.FindRepoRoot();
+        string recompPath = Path.Combine(appDir, "HMBackToNatureRecomp.recomp");
+        using (ZipArchive zip = ZipFile.Open(recompPath, ZipArchiveMode.Create))
+        {
+            zip.CreateEntryFromFile(Path.Combine(repoRoot, "Dev", "module.recomp.json"), "module.recomp.json");
+            zip.CreateEntryFromFile(Path.Combine(repoRoot, "Dev", "src", "HMBackToNatureRecomp.Module", "Manifests", "aot-recipe.json"), "aot-recipe.json");
+        }
+        File.WriteAllText(Path.Combine(engineDir, "reStation.Player.exe"), "stub");
+
+        ProcessStartInfo? capturedPsi = null;
+        LauncherLoggerAndRunner.LaunchSeamForTests = psi => { capturedPsi = psi; return 0; };
+        try
+        {
+            int rc = LauncherProgram.Run(
+                ["--test-mode", "--data-dir", dataDir, "--engine-dir", engineDir, "--frames", "10"],
+                _tempRoot);
+
+            Assert.Equal(0, rc);
+            Assert.NotNull(capturedPsi);
+            Assert.Contains("--test-mode", capturedPsi!.ArgumentList);
+            Assert.Contains("--visible-test", capturedPsi.ArgumentList);
+            Assert.DoesNotContain("--headless", capturedPsi.ArgumentList);
+            Assert.False(capturedPsi.CreateNoWindow);
+        }
+        finally
+        {
+            LauncherLoggerAndRunner.LaunchSeamForTests = null;
+        }
+    }
+
+    [Fact]
+    public void InstallerArgsAndContainment_EnforcesDescriptorSandboxAndTrampolineFlags()
     {
         InstallerAppDescriptor desc = InstallerProgram.CreateDescriptor();
         Assert.Equal("HMBackToNatureRecomp", desc.ProductName);
-        Assert.Equal("Stream", desc.Publisher);
-        Assert.Equal("0.1.1", desc.Version);
-        Assert.Equal("HMBackToNatureRecomp.exe", desc.MainExecutableRelativePath);
+        Assert.Equal("Harvest Moon: Back to Nature Recompiled", desc.DisplayName);
+        Assert.Equal("StreamItAll", desc.Publisher);
+        Assert.Equal("0.2.0", desc.Version);
         Assert.False(desc.AllowAutoStart);
-        Assert.True(desc.DisplayName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0);
-        Assert.DoesNotContain(":", desc.DisplayName, StringComparison.Ordinal);
+
+        HostCliOptions host = InstallerArgsAndContainment.ExtractHostArgs(
+            ["--test-mode", "--data-dir", _tempRoot, "--install-dir", Path.Combine(_tempRoot, "app")]);
+        Assert.True(host.TestMode);
+        Assert.False(host.Headless);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            InstallerArgsAndContainment.ValidateContainmentSync(desc, ["--test-mode"], typeof(InstallerProgram).Assembly));
+
+        string escapeDir = Path.Combine(Path.GetTempPath(), "hmbtn_escape_" + Guid.NewGuid().ToString("N"));
+        Assert.Throws<InvalidOperationException>(() =>
+            InstallerArgsAndContainment.ValidateContainmentSync(
+                desc,
+                ["--test-mode", "--data-dir", _tempRoot, "--install-dir", escapeDir],
+                typeof(InstallerProgram).Assembly));
+
+        // --visible-test must NOT cause in-place trampoline bypass when --uninstall is passed
+        Assert.False(InstallerTrampolineHelper.TryHandleInPlaceUninstallTrampoline(desc, ["--visible-test"], typeof(InstallerProgram).Assembly, out _));
     }
 
     [Fact]
-    public void Launcher_ForwardsRenderTimingAndDumpUiPreviewFlagsToPlayer()
+    public void InstallerWizard_RendersNonEmptyPreviewBitmapAndAcceptsVisibleTestMode()
     {
-        string moduleJson = Path.Combine(_tempRoot, "module.recomp.json");
-        File.WriteAllText(moduleJson, """{"schemaVersion":1,"moduleId":"hmbacktonature-recomp","title":"Harvest Moon","displayName":"Harvest Moon","platformId":"ps1","version":"0.1.1","engineId":"reStation","engineVersion":"0.1.5","compatibleEngineTrack":"0.1.x","preloadRomDir":"data/rom","entryAssembly":"HMBackToNatureRecomp.recomp.dll","moduleTypeName":"HMBackToNatureRecomp.Module.HMBackToNatureGameModule"}""");
-        string shotPath = Path.Combine(_tempRoot, "logs", "shot.png");
+        RunOnStaThread(() =>
+        {
+            InstallerAppDescriptor desc = InstallerProgram.CreateDescriptor();
+            string dataDir = Path.Combine(_tempRoot, "wiz_data");
+            string installDir = Path.Combine(dataDir, "installed");
+            string logDir = Path.Combine(dataDir, "logs");
+            Directory.CreateDirectory(dataDir);
+            Directory.CreateDirectory(logDir);
 
-        IReadOnlyList<string>? capturedArgs = null;
-        LauncherProgram.BaseDirectoryOverrideForTests = _tempRoot;
-        LauncherExecutionHost.LaunchSeamForTests = (_, args, _) => { capturedArgs = args; return 0; };
+            var ctx = new InstallerSandboxContext(dataDir, null, logDir, true, true, false, desc.EnvPrefix, installDir, false, dataDir);
+            Assert.True(ctx.EffectiveVisibleTest);
 
-        int exit = LauncherProgram.Run(
-        [
-            "--test-mode", "--visible-test", "--module", moduleJson,
-            "--backend", "opengl", "--scale", "4", "--fps-mode", "enhanced",
-            "--frames", "120", "--dump-screenshot", shotPath, "--dump-ui-preview"
-        ]);
-
-        Assert.Equal(0, exit);
-        Assert.NotNull(capturedArgs);
-        Assert.Contains("--backend", capturedArgs!);
-        Assert.Contains("opengl", capturedArgs!);
-        Assert.Contains("--scale", capturedArgs!);
-        Assert.Contains("4", capturedArgs!);
-        Assert.Contains("--fps-mode", capturedArgs!);
-        Assert.Contains("enhanced", capturedArgs!);
-        Assert.Contains("--frames", capturedArgs!);
-        Assert.Contains("120", capturedArgs!);
-        Assert.Contains("--dump-screenshot", capturedArgs!);
-        Assert.Contains(Path.GetFullPath(shotPath), capturedArgs!);
-        Assert.Contains("--open-settings", capturedArgs!);
-        Assert.DoesNotContain("--dump-ui-preview", capturedArgs!);
-
-        int defaultPreviewExit = LauncherProgram.Run(["--test-mode", "--dump-ui-preview", "--module", moduleJson]);
-        Assert.Equal(0, defaultPreviewExit);
-        Assert.Contains("--open-settings", capturedArgs!);
-        Assert.Contains("60", capturedArgs!);
+            using InstallerWizardForm wizard = InstallerProgram.CreateConfiguredWizard(
+                desc, ctx, installDir, null, "lightweight", null, false, 0, null, autoRunVisibleTest: true);
+            wizard.CreateControl();
+            using Bitmap bmp = wizard.CaptureWizardPreviewBitmap();
+            Assert.True(bmp.Width >= 600);
+            Assert.True(bmp.Height >= 400);
+        });
     }
 
     [Fact]
-    public void Launcher_DiscoversNestedPreloadMediaFromDataRomAndRunsVerify()
+    public void SdkManifestPinsCurrentVersionsAndRepoContainsZeroNestedSetupExecutables()
     {
-        string moduleJson = Path.Combine(_tempRoot, "module.recomp.json");
-        File.WriteAllText(moduleJson, """{"schemaVersion":1,"moduleId":"hmbacktonature-recomp","title":"Harvest Moon","displayName":"Harvest Moon","platformId":"ps1","version":"0.1.1","engineId":"reStation","engineVersion":"0.1.5","compatibleEngineTrack":"0.1.x","preloadRomDir":"data/rom","entryAssembly":"HMBackToNatureRecomp.recomp.dll","moduleTypeName":"HMBackToNatureRecomp.Module.HMBackToNatureGameModule"}""");
+        string repoRoot = FindRepoRoot();
+        string sdkManifestPath = Path.Combine(repoRoot, "Dev", "lib", "sdk-manifest.json");
+        Assert.True(File.Exists(sdkManifestPath), $"Missing {sdkManifestPath}");
 
-        string subRomDir = Path.Combine(_tempRoot, "data", "rom", "Harvest Moon - Back to Nature (USA)");
-        Directory.CreateDirectory(subRomDir);
-        string binFile = Path.Combine(subRomDir, "disc.bin");
-        string cueFile = Path.Combine(subRomDir, "disc.cue");
-        File.WriteAllBytes(binFile, [0x00]);
-        File.WriteAllText(cueFile, "FILE \"disc.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
+        using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(sdkManifestPath));
+        JsonElement sdks = doc.RootElement.GetProperty("sdks");
+        Assert.Equal("0.4.1", sdks.GetProperty("Foundation").GetProperty("version").GetString());
+        Assert.Equal("0.2.0", sdks.GetProperty("reEngine").GetProperty("version").GetString());
+        Assert.Equal("0.2.2", sdks.GetProperty("reStation").GetProperty("version").GetString());
 
-        IReadOnlyList<string>? capturedArgs = null;
-        LauncherProgram.BaseDirectoryOverrideForTests = _tempRoot;
-        LauncherExecutionHost.LaunchSeamForTests = (_, args, _) => { capturedArgs = args; return 0; };
-
-        int exit = LauncherProgram.Run(["--test-mode", "--verify", "--module", moduleJson]);
-        Assert.Equal(0, exit);
-        Assert.NotNull(capturedArgs);
-        int idx = capturedArgs!.ToList().IndexOf("--preload-media");
-        Assert.True(idx >= 0 && idx + 1 < capturedArgs!.Count);
-        Assert.Equal(Path.GetFullPath(cueFile), capturedArgs![idx + 1]);
+        string[] forbiddenDirs = [Path.Combine(repoRoot, "Dev", "lib"), Path.Combine(repoRoot, "Dev", "assets")];
+        foreach (string dir in forbiddenDirs)
+        {
+            var nestedSetups = Directory.EnumerateFiles(dir, "*Setup*.exe", SearchOption.AllDirectories).ToList();
+            Assert.Empty(nestedSetups);
+        }
     }
 
-    [Fact]
-    public void InstallerArgsAndContainment_NormalizesDirAndEqualsFlagsAndRejectsUnknowns()
+    private static void RunOnStaThread(Action action)
     {
-        Assert.True(InstallerArgsAndContainment.TryParseAndNormalize(
-            ["--dir=target-app", "--data-dir", "data", "--silent", "--visible-test", "--test-mode"],
-            out ParsedInstallerCli cli,
-            out string? err), err);
-
-        Assert.Equal("target-app", cli.InstallDir);
-        Assert.Contains("--install-dir", cli.NormalizedArgs);
-        Assert.True(cli.Silent && cli.VisibleTest && cli.TestMode);
-
-        Assert.False(InstallerArgsAndContainment.TryParseAndNormalize(["--dir"], out _, out _));
-        Assert.False(InstallerArgsAndContainment.TryParseAndNormalize(["--nope"], out _, out _));
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try { action(); }
+            catch (Exception ex) { failure = ex; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        if (failure is not null)
+            throw new InvalidOperationException("STA UI test action failed.", failure);
     }
 
-    [Fact]
-    public void InstallerArgsAndContainment_BlocksEscapingInstallAndDataDirectories()
+    private static string FindRepoRoot()
     {
-        string sandboxRoot = Path.Combine(_tempRoot, "Sandbox");
-        Directory.CreateDirectory(sandboxRoot);
-        string appBase = Path.Combine(sandboxRoot, "stage");
-        Directory.CreateDirectory(appBase);
-
-        Assert.True(InstallerArgsAndContainment.TryParseAndNormalize(
-            ["--test-mode", "--dir", Path.Combine(_tempRoot, "escaped-dir")],
-            out ParsedInstallerCli escapedCli,
-            out _));
-
-        Assert.False(InstallerArgsAndContainment.TryValidateContainment(escapedCli, appBase, out string? msg));
-        Assert.Contains("blocked", msg!, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void Installer_ReturnsExitCode2OnParseErrorAndZeroOnHelpAndVersion()
-    {
-        Assert.Equal(2, InstallerProgram.Run(["--bogus-installer-flag"]));
-        Assert.Equal(0, InstallerProgram.Run(["--help"]));
-        Assert.Equal(0, InstallerProgram.Run(["--version"]));
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "AGENTS.md")) && Directory.Exists(Path.Combine(dir.FullName, "Dev")))
+                return dir.FullName;
+        }
+        throw new DirectoryNotFoundException("Unable to locate HMBackToNature-Recomp repository root.");
     }
 }

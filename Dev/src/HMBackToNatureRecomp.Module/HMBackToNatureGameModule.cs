@@ -18,11 +18,11 @@ using reStation.Core.Saves;
 namespace HMBackToNatureRecomp.Module;
 
 /// <summary>
-/// Clean-room <see cref="IRecompGameModule"/> and <see cref="IModuleInputProfileProvider"/> entrypoint wiring
-/// all 14 lifted <c>SLUS-01115</c> modules, A_FILE partition validation, dual-slot overlay tracking,
-/// VRAM/SPU guards, sub-tick camera smoothing, and Modern PC controls into <c>reStation</c>.
+/// Clean-room <see cref="IRecompGameModule"/>, <see cref="IModuleInputProfileProvider"/>, <see cref="INativeGameActionHook"/>,
+/// and <see cref="IRecompWidescreenProvider"/> entrypoint wiring clean-room <c>aot-recipe.json</c> runtime AOT discovery,
+/// A_FILE partition validation, dual-slot overlay tracking, VRAM/SPU guards, sub-tick camera smoothing, and Schema B controls.
 /// </summary>
-public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputProfileProvider, IDisposable
+public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputProfileProvider, INativeGameActionHook, IRecompWidescreenProvider, IDisposable
 {
     private static readonly IReadOnlyList<RecompPatchDescriptor> s_timingPatches =
     [
@@ -44,6 +44,7 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
 
     private readonly ReStationModuleManifest _manifest;
     private readonly Action<uint, uint> _overlayRamWriteHandler;
+    private readonly Slus01115NativeActionHook _nativeActionHook = new();
     private IReStationHost? _host;
     private PsxCpu? _attachedBusCpu;
 
@@ -93,30 +94,60 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
     /// <summary>Gets the active sub-tick frame smoothing hook once initialized.</summary>
     public Slus01115SubTickHook? SubTickHook { get; private set; }
 
+    /// <summary>Gets the Schema B context-aware native input action hook.</summary>
+    public Slus01115NativeActionHook NativeActionHook => _nativeActionHook;
+
     /// <inheritdoc />
     public bool IsGameplayContextActive(IReStationCpu cpu)
         => Slus01115InputProfile.Instance.IsGameplayContextActive(cpu);
 
     /// <inheritdoc />
-    public Task InitializeAsync(IRecompHost host, CancellationToken ct = default)
+    public bool IsActiveTrueWidescreenSupported(IReStationCpu cpu)
+        => VramGuard.IsActiveTrueWidescreenSupported(cpu);
+
+    /// <inheritdoc />
+    public void ApplyNativeActions(
+        IReStationCpuEx cpu, ReadOnlySpan<string> activeActions, ReadOnlySpan<string> pressedActions,
+        (float MoveX, float MoveY, float LookX, float LookY) axes, bool gameplayActive, out bool releaseMouseCapture)
+        => _nativeActionHook.ApplyNativeActions(cpu, activeActions, pressedActions, axes, gameplayActive, out releaseMouseCapture);
+
+    /// <inheritdoc />
+    public void ApplyNativeActions(
+        IReStationCpuEx cpu, ReadOnlySpan<string> activeActions, ReadOnlySpan<string> pressedActions,
+        in NativeGameActionContext context, bool gameplayActive, out bool releaseMouseCapture)
+        => _nativeActionHook.ApplyNativeActions(cpu, activeActions, pressedActions, in context, gameplayActive, out releaseMouseCapture);
+
+    /// <inheritdoc />
+    public async Task InitializeAsync(IRecompHost host, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(host);
 
         DetachOverlayBusHook();
+        _nativeActionHook.Reset();
 
         _host = host as IReStationHost
             ?? throw new ArgumentException($"{nameof(HMBackToNatureGameModule)} requires an {nameof(IReStationHost)} implementation.", nameof(host));
 
-        foreach (IRecompModule liftedModule in Array.Empty<IRecompModule>()) // Replaced by runtime AOT cache helper in Wave 2
+        AotRecipeSpec? effectiveRecipe = Slus01115MediaAndAotHelper.TryLoadAdjacentAotRecipe(_manifest);
+        _ = Slus01115MediaAndAotHelper.RegisterCompanionAotModules(_host, effectiveRecipe);
+
+        if (!string.IsNullOrWhiteSpace(_host.GameDataDirectory))
         {
-            _host.RegisterModule(liftedModule);
+            _ = await Slus01115MediaAndAotHelper.EnsureBootMediaStagedAsync(
+                _host,
+                _manifest,
+                _manifest.DefaultBootExecutable,
+                ct).ConfigureAwait(false);
+            LoadPartitionTableIfPresent(_host.GameDataDirectory);
         }
 
-        LoadPartitionTableIfPresent(_host.GameDataDirectory);
-
         SubTickHook?.Dispose();
-        SubTickHook = new Slus01115SubTickHook(_host as IReStationHostEx, VramGuard, OverlayTracker);
+        SubTickHook = new Slus01115SubTickHook(
+            _host as IReStationHostEx,
+            VramGuard,
+            OverlayTracker,
+            pendingPadOverrideProvider: _nativeActionHook.ConsumePendingPadOverride);
         SubTickHook.AttachCpu(_host.Cpu);
         _host.SetFramePatch(SubTickHook);
 
@@ -126,15 +157,16 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
             psxCpu.Bus.OnRamWriteRange += _overlayRamWriteHandler;
         }
 
-        string bootPath = Path.Combine(
-            _host.GameDataDirectory,
-            _manifest.DefaultBootExecutable.Replace('/', Path.DirectorySeparatorChar));
-        if (File.Exists(bootPath))
+        if (!string.IsNullOrWhiteSpace(_host.GameDataDirectory))
         {
-            _ = _host.LoadExecutable(_manifest.DefaultBootExecutable, Slus01115ModuleConstants.SlusExeId);
+            string bootPath = Path.Combine(
+                _host.GameDataDirectory,
+                _manifest.DefaultBootExecutable.Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(bootPath))
+            {
+                _ = _host.LoadExecutable(_manifest.DefaultBootExecutable, Slus01115ModuleConstants.SlusExeId);
+            }
         }
-
-        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
@@ -192,6 +224,7 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
             OverlayTracker.Reset();
         }
 
+        _nativeActionHook.Reset();
         SubTickHook?.Reset();
         VramGuard.UpdateFromCpu(psxCpu);
         SoundbankInspector.Reset();
@@ -202,6 +235,7 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
     public void Dispose()
     {
         DetachOverlayBusHook();
+        _nativeActionHook.Reset();
         SubTickHook?.Dispose();
         SubTickHook = null;
     }

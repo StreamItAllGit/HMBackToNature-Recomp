@@ -15,7 +15,7 @@ internal static class InstallerTrampolineHelper
 
     private static readonly string[] SkipTrampolineFlags =
     [
-        "--help", "-h", "/?", "help", "--version", "-v", "--verify", "--dry-run", "--visible-test"
+        "--help", "-h", "/?", "help", "--version", "-v", "--verify", "--dry-run"
     ];
 
     private static readonly char[] ForbiddenShellChars = ['"', '&', '|', '<', '>', '^', '\r', '\n'];

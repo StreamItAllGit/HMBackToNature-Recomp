@@ -7,16 +7,16 @@
   "containerTier": "Tier A (6-Folder)",
   "ecosystemTier": "Tier3_Standalone",
   "appArchetype": "RECOMP",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "activeMilestone": "0.2.0",
   "goalMajorVersion": "1.0.0",
   "stateChangedDate": "2026-11-15",
-  "lastVersionDate": "2026-11-14",
+  "lastVersionDate": "2026-11-15",
   "productionSubpath": null,
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 5,
-  "completedTaskCount": 8,
+  "openTaskCount": 1,
+  "completedTaskCount": 12,
   "openReportCount": 0,
   "gates": {
     "isGate0ScopePassed": true,
@@ -25,6 +25,6 @@
     "isInspecterVerified": false,
     "isTessaSynced": false
   },
-  "notes": "Shipped v0.1.1 (R2 Title Boot); v0.2.0 Design Locked (@dean Gate 1 PASS) incorporating deferred v0.1.2 items, clean-room <dataDir>\\cache\\ AOT + resident PsyQ .text lifting, 15-row/21-ID Schema B native controls, !gameplay PRESS START bridge, controllerDpadMode/isometricMoveMode, 4:3 pillarbox default, and git-filter-repo hygiene.",
-  "updatedAtUtc": "2026-11-15T08:54:35.000Z"
+  "notes": "Wave 3 v0.2.0 build & 65/65 tests complete (Foundation v0.4.1, reEngine v0.2.0, reStation v0.2.2, zero *.g.cs / local <dataDir>\\cache\\ AOT, Schema B 21-ID controls, visible-by-default --test-mode, Zero-PII); awaiting Wave 4 @dean Gate 2, @inspecter Sandbox verification, and Wave 5 @tessa / git-filter-repo release.",
+  "updatedAtUtc": "2026-11-15T19:35:00.000Z"
 }

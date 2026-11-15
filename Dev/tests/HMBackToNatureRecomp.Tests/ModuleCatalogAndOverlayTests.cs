@@ -1,12 +1,11 @@
 // @module: HMBackToNatureRecomp.Tests.ModuleCatalogAndOverlayTests
-// @purpose: Verifies the 14 lifted modules (2,575 funcs), dual-slot .text SHA-256 verification, 56-byte overlap guard, and OVLY RSTX save-states.
-// @depends-on: Xunit, reStation.Contracts, reStation.Core, HMBackToNatureRecomp.Generated, HMBackToNatureRecomp.Module
+// @purpose: Verifies the 14 clean-room lifted modules (3,810 entry points), dual-slot .text SHA-256 verification, 56-byte overlap guard, and OVLY RSTX save-states.
+// @depends-on: Xunit, reStation.Contracts, reStation.Core, HMBackToNatureRecomp.Module
 // @exports: ModuleCatalogAndOverlayTests
 
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Foundation.Retro;
-using HMBackToNatureRecomp.Generated;
 using HMBackToNatureRecomp.Module;
 using HMBackToNatureRecomp.Module.Contracts;
 using HMBackToNatureRecomp.Module.Overlays;
@@ -69,58 +68,52 @@ public sealed class ModuleCatalogAndOverlayTests : IDisposable
     }
 
     [Fact]
-    public void Catalog_ExposesAll14ModulesWithExactFunctionSum2575()
+    public void Catalog_AotRecipeDeclaresAll14CleanRoomModulesAnd3810UniqueEntryPoints()
     {
-        IReadOnlyList<IRecompModule> all = HMBackToNatureModuleCatalog.CreateAllModules();
-        IReadOnlyList<IOverlayRecompModule> overlays = HMBackToNatureModuleCatalog.CreateOverlayModules();
+        ReStationModuleManifest manifest = Slus01115ModuleConstants.CreateDefaultManifest();
+        AotRecipeSpec? recipe = HMBackToNatureRecomp.Module.Hooks.Slus01115MediaAndAotHelper.TryLoadAdjacentAotRecipe(manifest);
 
-        Assert.Equal(14, HMBackToNatureModuleCatalog.ModuleCount);
-        Assert.Equal(13, HMBackToNatureModuleCatalog.OverlayCount);
-        Assert.Equal(14, all.Count);
-        Assert.Equal(13, overlays.Count);
-        Assert.Equal(0, all[0].ExeId);
-        Assert.Equal(2_575, all.Sum(m => HMBackToNatureModuleCatalog.GetLiftedFunctionCount(m.ExeId)));
+        Assert.NotNull(recipe);
+        Assert.Equal(14, Slus01115ModuleConstants.TotalLiftedModules);
+        Assert.Equal(13, Slus01115ModuleConstants.OverlaySlotACount + Slus01115ModuleConstants.OverlaySlotBCount);
+        Assert.Equal(14, recipe!.Executables.Count);
+        Assert.Equal(3810, recipe.EntryAddresses.Count);
+        Assert.Equal(3810, recipe.EntryAddresses.Distinct().Count());
+        Assert.Equal(2_575, Slus01115ModuleConstants.Binaries.Sum(b => b.FunctionCount));
     }
 
     [Fact]
-    public void Catalog_PrimaryAndOverlayMetadataMatchModuleConstants()
+    public void Catalog_PrimaryAndOverlayMetadataMatchModuleConstantsAndAotRecipe()
     {
-        IReadOnlyList<IRecompModule> all = HMBackToNatureModuleCatalog.CreateAllModules();
-        foreach (IRecompModule mod in all)
-        {
-            Slus01115BinarySpec? spec = Slus01115ModuleConstants.TryGetBinaryByExeId(mod.ExeId);
-            Assert.NotNull(spec);
-            Assert.Equal(spec!.PartName, mod.ExeName);
-            Assert.Equal(spec.TextStartAddress, mod.TextStart);
-            Assert.Equal(spec.TextEndAddress, mod.TextEnd);
+        ReStationModuleManifest manifest = Slus01115ModuleConstants.CreateDefaultManifest();
+        AotRecipeSpec recipe = HMBackToNatureRecomp.Module.Hooks.Slus01115MediaAndAotHelper.TryLoadAdjacentAotRecipe(manifest)!;
 
-            if (spec.IsOverlay)
-            {
-                IOverlayRecompModule ovl = Assert.IsAssignableFrom<IOverlayRecompModule>(mod);
-                Assert.Equal(spec.TextStartAddress, ovl.LoadRamAddress);
-                Assert.Equal((int)spec.TextSizeBytes, ovl.ContentSizeBytes);
-                Assert.Equal(spec.TextSha256Hex, ovl.ContentSha256Hex);
-            }
-            else
-            {
-                Assert.False(mod is IOverlayRecompModule);
-            }
+        Assert.Equal(14, Slus01115ModuleConstants.Binaries.Count);
+        foreach (Slus01115BinarySpec spec in Slus01115ModuleConstants.Binaries)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(spec.PartName));
+            Assert.False(string.IsNullOrWhiteSpace(spec.TextSha256Hex));
+            Assert.True(spec.TextEndAddress > spec.TextStartAddress);
+            Assert.Contains(recipe.Executables, exe => exe.LoadAddress == spec.SlotBaseRamAddress);
         }
     }
 
     [Fact]
-    public void Catalog_TryCreateModule_ResolvesByIdAndNameAndRejectsUnknown()
+    public void Catalog_TryGetBinaryByExeId_ResolvesByIdAndRejectsUnknown()
     {
-        IRecompModule? part11 = HMBackToNatureModuleCatalog.TryCreateModule(Slus01115ModuleConstants.CorePart11ExeId);
+        Slus01115BinarySpec? part11 = Slus01115ModuleConstants.TryGetBinaryByExeId(Slus01115ModuleConstants.CorePart11ExeId);
         Assert.NotNull(part11);
-        Assert.Equal("OVL_part11_id06.EXE", part11!.ExeName);
+        Assert.Equal("OVL_part11_id06.EXE", part11!.PartName);
+        Assert.Equal("Slot A", part11.Slot);
 
-        IRecompModule? byName = HMBackToNatureModuleCatalog.TryCreateModule("ovl_part15_id10.exe");
-        Assert.NotNull(byName);
-        Assert.Equal(4, byName!.ExeId);
+        Slus01115BinarySpec? part15 = Slus01115ModuleConstants.Binaries.FirstOrDefault(
+            b => string.Equals(b.PartName, "ovl_part15_id10.exe", StringComparison.OrdinalIgnoreCase));
+        Assert.NotNull(part15);
+        Assert.Equal(4, part15!.ExeId);
+        Assert.Equal("Slot B", part15.Slot);
 
-        Assert.Null(HMBackToNatureModuleCatalog.TryCreateModule(99));
-        Assert.Null(HMBackToNatureModuleCatalog.TryCreateModule("MISSING.EXE"));
+        Assert.Null(Slus01115ModuleConstants.TryGetBinaryByExeId(99));
+        Assert.DoesNotContain(Slus01115ModuleConstants.Binaries, b => b.PartName == "MISSING.EXE");
     }
 
     [Fact]
@@ -215,11 +208,14 @@ public sealed class ModuleCatalogAndOverlayTests : IDisposable
         using var module = new HMBackToNatureGameModule();
 
         await module.InitializeAsync(host);
-        Assert.Equal(14, host.RegisteredModules.Count);
+        Assert.Empty(host.RegisteredModules);
         Assert.NotNull(host.ActivePatch);
         Assert.Same(module.SubTickHook, host.ActivePatch);
         Assert.Equal("Harvest Moon Modern PC", module.ProfileDisplayName);
-        Assert.Equal(16, module.ModernActions.Count);
+        Assert.Equal(21, module.ModernActions.Count);
+        Assert.IsAssignableFrom<INativeGameActionHook>(module);
+        Assert.IsAssignableFrom<IRecompWidescreenProvider>(module);
+        Assert.False(module.IsActiveTrueWidescreenSupported(cpu));
 
         cpu.Write32(Slus01115ModuleConstants.ActiveOverlayIdAddr, 0x02U);
         await module.StepFrameAsync();

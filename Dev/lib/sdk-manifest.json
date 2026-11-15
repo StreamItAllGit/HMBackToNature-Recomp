@@ -4,7 +4,7 @@
   "targetVersion": "0.2.0",
   "sdks": {
     "Foundation": {
-      "version": "0.4.0",
+      "version": "0.4.1",
       "manifest": "Foundation\\sdk-manifest.json",
       "files": [
         "Foundation.Core.deps.json",

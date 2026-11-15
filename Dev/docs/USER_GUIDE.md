@@ -1,18 +1,17 @@
-# HMBackToNature-Recomp — User Guide (`v0.1.1`)
+# HMBackToNature-Recomp — User Guide (`v0.2.0`)
 
-**Version:** `0.1.1` (`2026-11-14` · `R2` Verified Playable Boot) | **Target Retail Disc:** North American *Harvest Moon: Back to Nature* (`SLUS-01115`) | **Engine Stack:** `reEngine v0.1.3` + `reStation v0.1.5` (`0.1.x` track)
+**Version:** `0.2.0` (`2026-11-15` · Clean-Room `.recomp`, Local AOT & `Schema B` Controls) | **Target Retail Disc:** North American *Harvest Moon: Back to Nature* (`SLUS-01115`) | **Engine Stack:** `reEngine v0.2.0` + `reStation v0.2.2` (`0.2.x` track)
 
 > [!NOTE]
-> `HMBackToNature-Recomp v0.1.1` boots cleanly through the `SLUS-01115` PlayStation Title Screen in `OpenGL 3.3 Core` (`1,200` frames verified), validates your retail disc against built-in SHA-256 checksums, and includes the 3-tier `"Harvest Moon Modern PC"` keyboard/mouse/gamepad control profile. Gameplay follows a strict **100% Pure Simulation + Presentation Modernization** policy: stamina, clock speed, rucksack capacity, item pricing, RNG, and unshipped co-op remain untouched. Japanese *For Girl* (`SLPS-03059`) is out of scope for `v1.0.0`.
+> `HMBackToNature-Recomp v0.2.0` ships a 100% clean-room `.recomp` package (zero bundled `*.g.cs` or retail binaries), compiles native AOT assemblies locally into `<dataDir>\cache\` after verifying your retail `SLUS-01115` disc, defaults to authentic `4:3` framing, and provides the `21`-action `Schema B` `"Harvest Moon Modern PC"` control mapping. Gameplay follows a strict **100% Pure Simulation + Presentation Modernization** policy: stamina, clock speed, rucksack capacity, item pricing, RNG, and unshipped co-op remain untouched. Japanese *For Girl* (`SLPS-03059`) is out of scope for `v1.0.0`.
 
-## 1. Milestone Trajectory (`v0.1.1` $\rightarrow$ `v2.0.0`)
+## 1. Milestone Trajectory (`v0.1.0` $\rightarrow$ `v2.0.0`)
 
 | Milestone | Status | User-Visible Outcome |
 | :--- | :---: | :--- |
 | `v0.1.0` | Done | Clean-room project layout, module manifest, custom icon suite, and BYO-disc SHA-256 verification baseline. |
-| `v0.1.1` | **Current (`R2`)** | Verified `SLUS-01115` Title Screen boot, `2,575` statically lifted game functions, Dual-Slot `A_FILE` overlays, Part 9 / XA audio, `"Harvest Moon Modern PC"` 16-action controls, thin `HMBackToNatureRecomp.exe` launcher, and signed setup executable. |
-| `v0.1.2` | Planned Next | Cold-boot frame pacing and interpreter warmup optimization plus `F1 -> Keybinds` helper copy spacing polish. |
-| `v0.2.0` | Planned | Collectible RyuJIT overlay compilation (eliminating interpreter boot/swap stalls), `--jit-bringup` diagnostics, and `"RSTX"` `"OVLY"` QuickSave state continuity. |
+| `v0.1.1` | Done | First verified `SLUS-01115` Title Screen boot, Dual-Slot `A_FILE` overlays, Part 9 / XA audio, thin launcher, and signed setup executable. |
+| `v0.2.0` | **Current (`R2 -> R3`)** | Clean-room zero-`*.g.cs` package with local `<dataDir>\cache\` AOT + collectible RyuJIT overlays, resident PsyQ `.text` VBlank fix, `21`-action `Schema B` controls (`"PRESS START"` bridge, `cropGrid`, `quickActions`), `4:3` default, and `--jit-bringup` diagnostics. |
 | `v0.3.0` | Planned | Smart Isometric `16:9` / `21:9` widescreen (outdoor expansion, compact `<= 320 px` room framing, `4:3` HUD lock), `60–240+ Hz` sub-tick smoothing, `Vulkan` / `ParallelCpu` backends, and `<dataDir>\hdpacks\` texture overrides. |
 | `v0.4.0` | Planned | `100%` pure static `R3` parity across all overlays, DualShock analog & rumble, dual-slot `BASLUS-01115` `.mcr` memory cards, and Year-3 credits parity. |
 | `v1.0.0` | Planned | Going Gold: `10`-fixture tri-backend certification (`opengl`, `vulkan`, `parallelCpu`) and full playthrough verification. |
@@ -20,28 +19,29 @@
 
 ## 2. Installation & First-Time Setup
 
-1. Download and run **`HMBackToNatureRecomp-Setup-v0.1.1-win-x64.exe`**.
-   - Default install target: `<INSTALL_ROOT>\HMBackToNature-Recomp` (use `--install-dir <path>` or `--dir <path>` to choose another folder).
-   - **Automatic Engine Bootstrap:** The installer embeds `reEngine-Setup-v0.1.3-win-x64.exe` and `reStation-Setup-v0.1.5-win-x64.exe` (`AllowAutoStart = false`, zero background daemons) so `reEngine` and `reStation` are configured automatically when missing.
+1. Download and run **`HMBackToNatureRecomp-Setup-v0.2.0-win-x64.exe`**.
+   - Default install target: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNature-Recomp` (use `--install-dir <path>` or `--dir <path>` to choose another folder, `--profile lightweight|full`, or `--reengine-dir <path>`).
+   - **Zero-Daemon Ecosystem Install:** Uses `AllowAutoStart = false` (zero background services) and links cleanly against `reEngine v0.2.0` + `reStation v0.2.2`.
    - **Data Safety on Upgrade / Uninstall:** Your `data\rom\` retail disc folder and `saves\` memory cards/quick-saves are preserved automatically across upgrades and standard `--uninstall` runs unless `--purge-data` is explicitly passed.
 2. Supply your own legally dumped North American **`SLUS-01115`** disc image inside **`data\rom\`** (details below).
 3. Verify media integrity once from PowerShell or Command Prompt:
    ```powershell
    .\HMBackToNatureRecomp.exe --verify
    ```
-4. Double-click **`Harvest Moon - Back to Nature`** on your Desktop / Start Menu (or run `.\HMBackToNatureRecomp.exe`) to launch.
+4. Double-click **`Harvest Moon - Back to Nature`** on your Desktop / Start Menu (or run `.\HMBackToNatureRecomp.exe`) to launch. On first launch, `reStation` builds `<dataDir>\cache\HMBackToNatureRecomp.Generated.dll` locally from your verified disc + clean-room `aot-recipe.json`.
 
-### Installer CLI Options (`HMBackToNatureRecomp-Setup-v0.1.1-win-x64.exe`)
+### Installer CLI Options (`HMBackToNatureRecomp-Setup-v0.2.0-win-x64.exe`)
 - `--install-dir <path>` / `--dir <path>`: Override destination installation folder.
+- `--profile <lightweight|full>`: Choose installer dependency profile.
 - `--silent`: Non-interactive installation or upgrade.
 - `--verify`: Validate installed files and checksums without modifying user data.
 - `--uninstall` *(optional `--purge-data`)*: Remove program binaries (`data\rom\` and `saves\` kept unless `--purge-data` is set).
-- `--dry-run`, `--data-dir <path>`, `--log-dir <path>`, `--config <path>`, `--reengine-dir <path>`, `--skip-bootstrap`, `-h|--help`, `-v|--version`.
+- `--dry-run`, `--data-dir <path>`, `--log-dir <path>`, `--config <path>`, `--reengine-dir <path>`, `--engines-root <path>`, `--skip-bootstrap`, `-h|--help`, `-v|--version`.
 
 ## 3. Bring-Your-Own Retail Disc (`data\rom\`) & File Verification
 
 Place a clean Redump-verified North American *Harvest Moon: Back to Nature* (`SLUS-01115`, single-track Mode 2/2352) disc image inside **`data\rom\`**:
-- **Installed production:** `<INSTALL_ROOT>\HMBackToNature-Recomp\data\rom\`
+- **Installed production:** `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNature-Recomp\data\rom\`
 - **Portable builds:** `.\data\rom\` next to `HMBackToNatureRecomp.exe`
 
 **Recursive Auto-Discovery:** `HMBackToNatureRecomp.exe` scans `data\rom\` and any nested subfolders (for example `data\rom\SLUS-01115\`) automatically in `.cue > .chd > .iso > .bin > .img` priority — no `--disc` argument is required once your image is placed there. You may also point explicitly at an external file or folder with `--disc <path>` or `--preload-media <path>`.
@@ -70,39 +70,40 @@ Press **`F1`** during gameplay to open the slide-over **Settings & Keybinds** dr
 2. **`perGameController`:** Per-game traditional PlayStation pad mapping overrides.
 3. **`globalController`:** Inherits your shared `reEngine` / `reStation` controller profile across games.
 
-### Default `"Harvest Moon Modern PC"` Mapping (`16` Rebindable Actions)
+### Default `"Harvest Moon Modern PC"` `Schema B` Mapping (`15` Rows / `21` Atomic Actions)
 
-| Action Label | Default Key / Mouse | Free-Roam Pad | Menu Pad | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| `Tool / Action` | `Left Click` (`1001`) | `Square` | `Cross` | Context-switches automatically in menus |
-| `Interact/Talk` | `Space` (`44`) | `Cross` | `Cross` | Inspect objects, talk, pick up items |
-| `Run / Cancel` | `Right Click` (`1002`) | `Circle` | `Circle` | Hold to sprint or cancel menus |
-| `Whistle Horse` | `R` (`21`) | `Triangle` | `Triangle` | Call horse or cancel/confirm special prompts |
-| `Tool Prev` | `Q` (`20`) | `L1` | `L1` | Cycle equipped tool backward |
-| `Tool Next` | `E` (`8`) | `R1` | `R1` | Cycle equipped tool forward |
-| `Dog Whistle` | `Z` (`29`) | `L2` | `L2` | Call dog (or open quick tool actions with modifiers) |
-| `Show Map` | `C` (`6`) | `R2` | `R2` | Open rucksack / quick-look screen |
-| `Move Up` | `W` (`26`) | `D-Pad Up` | `D-Pad Up` | Move / highlight up |
-| `Move Down` | `S` (`22`) | `D-Pad Down` | `D-Pad Down` | Move / highlight down |
-| `Move Left` | `A` (`4`) | `D-Pad Left` | `D-Pad Left` | Move / highlight left |
-| `Move Right` | `D` (`7`) | `D-Pad Right` | `D-Pad Right` | Move / highlight right |
-| `Status Menu` | `Enter` (`40`) | `Start` | `Start` | Pause / Diary / Status menu |
-| `Farm Map` | `Tab` (`43`) | `Select` | `Select` | Full Mineral Town / Farm overview map |
-| `Quick Save` | `F5` (`62`) | Host Save | Host Save | Instant `"RST1"` + `"RSTX"` + `"OVLY"` state save |
-| `Quick Load` | `F9` (`66`) | Host Load | Host Load | Instant host state restore |
+`settings.json` (`schemaVersion: 2`, `isWidescreen16By9: false` `4:3` pillarbox default) also exposes `isometricMoveMode` (`"cropGrid"` aligns `W/S/A/D` `45°` to tilled crop rows; `"screenSpace"` uses cardinal directions) and `controllerDpadMode` (`"quickActions"`, `"dpadWalkStickRun"`, or `"stickWalkDpadRun"`).
+
+| Row | `Schema B` `actionId`(s) | KBM `[1st, 2nd, 3rd]` | Controller `[1st, 2nd, 3rd]` | Native PS1 Action |
+| :---: | :--- | :--- | :--- | :--- |
+| `1` | `moveUp`, `moveDown`, `moveLeft`, `moveRight` | `W/S/A/D`, `Arrows` | `Left Stick`, `D-Pad*` | `8`-way isometric / crop-grid movement |
+| `2` | `primaryAttack` | `Left Click` (`1001`), `C` | `X (West)`, `RT (R2)` | `Square` (Use / Charge Tool; `LClick` confirms Title) |
+| `3` | `interact` | `E`, `Space`, `Right Click` (`1002`) | `A (South)` | `Cross` (Talk, check, pick up, ship) |
+| `4` | `useItem` | `Q`, `F` | `B (East)` | Pocket / pull held rucksack item (`R1` / `Circle`) |
+| `5` | `secondaryAction` | `R`, `X`, `Mouse4` (`1006`) | `LT (L2)` | Eat / secondary action / put away |
+| `6` | `sprint` | `LShift`, `LAlt` | `L3 (LS Click)` | Run / walk toggle parity |
+| `7` | `cyclePrev`, `cycleNext` | `Wheel Up`/`[`/`1`, `Wheel Down`/`]`/`2` | `LB (L1)`, `RB (R1)` | Cycle tools / bag slots |
+| `8` | `callMount` | `H` | `D-Pad Up*` | Whistle horse (`L2`) |
+| `9` | `callCompanion` | `G` | `D-Pad Down*` | Whistle dog (`L1`) |
+| `10` | `inventory` | `Tab`, `I`, `B` | `Y (North)` | Rucksack / Inventory (`Triangle`) |
+| `11` | `journal` | `J`, `K` | `R3`, `D-Pad Right*` | Status & Farm Earnings (`Start`) |
+| `12` | `map` | `M`, `N` | `View`, `Touchpad`, `D-Pad Left*` | Town & Farm Map (`Select`) |
+| `13` | `pause` | `Esc`, `P` | `Menu / Start` | Pause / System menu |
+| `14` | `menuConfirm`, `menuCancel` | `E`/`Enter`/`Space`, `Esc`/`RClick`/`Backspace` | `A`/`Menu`, `B` | Menu & Title `"PRESS START"` confirm / cancel |
+| `15` | `quickSave`, `quickLoad` | `F5`, `F9` | Unbound | `"RST1"`+`"RSTX"` (`"OVLY"`) Quick Save / Load |
 
 ### Runtime Hotkeys
-- **`F1`**: Toggle Settings & Keybinds slide-over drawer (click any row to capture a new key or mouse button).
-- **`F3`**: Toggle live performance / frame-pacing HUD overlay.
+- **`F1`**: Toggle Settings & Keybinds slide-over drawer (click any row to capture a key, mouse button `1001..1007`, or gamepad button `2001..2032`).
+- **`F3`**: Toggle compact live performance / frame-pacing HUD strip.
 - **`F5` / `F9`**: Quick Save and Quick Load host state snapshots (`RST1+RSTX`).
 
 ## 5. Launcher Command-Line Reference (`HMBackToNatureRecomp.exe`)
 
 Common flags for advanced users and shortcuts:
-- **Media & Engine Discovery:** `--disc <path>`, `--preload-media <path>`, `--verify`, `--module <path>`, `--engine-dir <path>`, `--engines-root <path>`, `--reengine-dir <path>`, `--install-reengine`
+- **Media & Engine Discovery:** `--disc <path>`, `--preload-media <path>`, `--verify`, `--module <path>`, `--engine-dir <path>`, `--engines-root <path>`, `--reengine-dir <path>`, `--suite-dir <path>`, `--profile <lightweight|full|json>`, `--execution-tier <mode>`, `--jit-bringup`, `--force-zero-rwx`
 - **User Storage Paths:** `--data-dir <path>`, `--config <path>`, `--log-dir <path>`
-- **Display & Performance:** `--backend <opengl|software>`, `--scale <1..8>`, `--fps-mode <lockedCap|unlocked>`, `--target-fps <hz>`, `--vsync`, `--no-vsync`, `--show-fps`
-- **Automation & Diagnostics:** `--input-script <path>`, `--fixture <id>`, `--dump-screenshot <path>`, `--frames <n>`, `--wait`, `--headless`, `--open-settings`, `--enable-logs`, `-h|--help`, `--version`
+- **Display & Performance:** `--backend <opengl|vulkan|parallelCpu|software>`, `--scale <1..8>`, `--fps-mode <original|enhanced|lockedCap|unlocked>`, `--target-fps <hz>`, `--vsync`, `--no-vsync`, `--show-fps`
+- **Automation & Diagnostics:** `--input-script <path>`, `--fixture <id>`, `--dump-screenshot <path>`, `--frames <n>`, `--wait`, `--test-mode` *(visible foreground default)*, `--visible-test`, `--headless`, `--open-settings`, `--dump-ui-preview`, `--enable-logs`, `-h|--help`, `--version`
 
 ### Launcher Exit Codes
 - `0` — Clean exit, `--verify` pass, `--help`, or `--version`
@@ -110,13 +111,14 @@ Common flags for advanced users and shortcuts:
 - `2` — Invalid command-line arguments
 - `3` — Isolated data directory containment check failed
 - `4` — Missing `reEngine` / `reStation` runtime, module assembly, or missing/mismatched `SLUS-01115` disc media
+- `5` — `--jit-bringup` fail-fast assert telemetry exit (`0x800129E8`)
 - `130` — Cancelled by user (`Ctrl+C` / `SIGINT`)
 
-## 6. Known Notes (`v0.1.1`) & Troubleshooting
+## 6. Known Notes (`v0.2.0`) & Troubleshooting
 
-- **Slow Title Screen Warmup on CPU:** Because `v0.1.1` runs on the baseline MIPS interpreter ahead of `v0.2.0` collectible RyuJIT compilation, first-time Title Screen boots can pause briefly between bursts (`v0.1.2` tunes boot frame pacing).
+- **First-Launch Local AOT Cache Build:** On the very first boot after verifying your disc, `reStation` compiles `<dataDir>\cache\HMBackToNatureRecomp.Generated.dll` locally from clean-room `aot-recipe.json`. Subsequent launches reuse the cached assembly automatically.
 - **Disc Verification Failed (Exit `4`):** Confirm your image is the North American Redump `SLUS-01115` release (European `SLES` and Japanese `SLPS` variants have different SHA-256 digests and are unsupported). Ensure `.cue` + `.bin` stay together in the same folder inside `data\rom\`.
-- **Missing Engine Runtime (Exit `4`):** Run `HMBackToNatureRecomp-Setup-v0.1.1-win-x64.exe` again without `--skip-bootstrap`, or point `--engine-dir` to an existing `reStation v0.1.5+` install.
+- **Missing Engine Runtime (Exit `4`):** Run `HMBackToNatureRecomp-Setup-v0.2.0-win-x64.exe` again without `--skip-bootstrap`, or point `--engine-dir` / `--reengine-dir` to an existing `reStation v0.2.x` install.
 - **Corrupt User Settings:** Delete or restore your previous timestamped `.bak.json` backup from `data\config_history\`.
 
 ## 7. License & Legal

@@ -55,12 +55,12 @@ internal static class Program
         }
         catch (InvalidOperationException ex) { Console.Error.WriteLine(ex.Message); return 3; }
 
-        using var log = new LauncherLogSession(sandbox.LogDirectory, options.EnableLogs || options.TestMode);
+        using var log = new LauncherLogSession(sandbox.LogDirectory, options.EnableLogs || sandbox.TestMode || sandbox.VisibleTest);
         if (options.AutoStartIgnored)
             log.Warn("CLI", "--autostart ignored because AllowAutoStart is false.");
 
         CrashBundleService.RegisterGlobalHandlers(sandbox.LogDirectory, "hmbacktonature-recomp", LauncherCliAndContainment.ProductVersion, () => log.RecentLines);
-        log.Info("BOOT", $"HMBackToNatureRecomp v{LauncherCliAndContainment.ProductVersion} testMode={options.TestMode} headless={options.Headless} verify={options.VerifyOnly}");
+        log.Info("BOOT", $"HMBackToNatureRecomp v{LauncherCliAndContainment.ProductVersion} testMode={sandbox.TestMode} headless={sandbox.Headless} visibleTest={sandbox.EffectiveVisibleTest} verify={options.VerifyOnly}");
 
         try
         {
@@ -105,7 +105,7 @@ internal static class Program
             }
 
             string[] forwarded = LauncherContainmentAndModule.BuildEffectiveForwardedArgs(options, sandbox, modulePath, preloadMedia);
-            return LauncherLoggerAndRunner.LaunchPlayer(playerExe, forwarded, baseDir, options, log);
+            return LauncherLoggerAndRunner.LaunchPlayer(playerExe, forwarded, baseDir, options, log, sandbox.Headless);
         }
         catch (OperationCanceledException)
         {

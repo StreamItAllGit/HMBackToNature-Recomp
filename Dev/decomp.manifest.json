@@ -7,7 +7,12 @@
   "serialOrHash": "SLUS-01115",
   "abiProfile": "ps1-psyq-mipsel",
   "currentDecompTier": "D4",
-  "goalDecompTier": "D4",
+  "goalDecompTier": "D5",
+  "platformId": "ps1",
+  "decompSchemaVersion": "1.0.0",
+  "targetDecompTier": "D4",
+  "executionTierMode": "aotWithJitFallback",
+  "aotRecipe": "src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json",
   "currentRecompTier": "R2",
   "goalRecompTier": "R3",
   "workspaceFile": "HMBackToNature-Recomp.code-workspace",
@@ -174,7 +179,7 @@
       "verifiedAtUtc": null
     }
   },
-  "updatedAtUtc": "2026-11-14T21:58:59.410Z",
+  "updatedAtUtc": "2026-11-15T19:20:00Z",
   "manifestType": "decomp-track",
   "researchAxis": "decomp",
   "currentStudyTier": "S4",

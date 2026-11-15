@@ -120,7 +120,7 @@
             <summary>Optional secondary directory picker (e.g., --reengine-dir or --suite-dir).</summary>
         </member>
         <member name="P:Foundation.Installer.InstallerThemeOptions.AllowLegacyMigration">
-            <summary>Whether the wizard offers opt-in migration from legacy flat <INSTALL_ROOT>\ installations.</summary>
+            <summary>Whether the wizard offers opt-in migration from legacy flat &lt;PROGRAMS_ROOT&gt;\ installations.</summary>
         </member>
         <member name="T:Foundation.Installer.InstallerWizardControls">
             <summary>

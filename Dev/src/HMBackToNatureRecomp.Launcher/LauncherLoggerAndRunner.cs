@@ -84,16 +84,17 @@ internal static class LauncherLoggerAndRunner
         return null;
     }
 
-    internal static int LaunchPlayer(string playerExe, string[] forwardedArgs, string workingDir, LauncherCliOptions options, LauncherLogSession log)
+    internal static int LaunchPlayer(string playerExe, string[] forwardedArgs, string workingDir, LauncherCliOptions options, LauncherLogSession log, bool? headlessOverride = null)
     {
-        var psi = new ProcessStartInfo { FileName = playerExe, WorkingDirectory = Directory.Exists(workingDir) ? workingDir : Path.GetDirectoryName(playerExe) ?? AppContext.BaseDirectory, UseShellExecute = false };
+        bool headless = headlessOverride ?? options.Headless;
+        var psi = new ProcessStartInfo { FileName = playerExe, WorkingDirectory = Directory.Exists(workingDir) ? workingDir : Path.GetDirectoryName(playerExe) ?? AppContext.BaseDirectory, UseShellExecute = false, CreateNoWindow = headless };
         foreach (string arg in forwardedArgs) psi.ArgumentList.Add(arg);
 
         log.Info("LAUNCH", $"Starting '{playerExe}' ({forwardedArgs.Length} args).");
         if (LaunchSeamForTests is { } seam) return seam(psi);
 
         using Process proc = Process.Start(psi) ?? throw new InvalidOperationException($"Failed to launch '{playerExe}'.");
-        bool shouldWait = options.WaitForExit || options.TestMode || options.Headless || options.VisibleTest ||
+        bool shouldWait = options.WaitForExit || options.TestMode || headless || options.VisibleTest ||
                           options.VerifyOnly || !string.IsNullOrWhiteSpace(options.FixturePath) || !string.IsNullOrWhiteSpace(options.InputScriptPath);
         if (!shouldWait) return 0;
         proc.WaitForExit();

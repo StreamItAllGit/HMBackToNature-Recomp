@@ -48,14 +48,31 @@ public sealed class ArchitectureAndHygieneTests
     [Fact]
     public void RepositoryTree_ContainsZeroPiiOrProhibitedReferences()
     {
-        string userProfileToken = "C:" + "\\Users\\" + "ja" + "nov";
+        string cUsersWin = "C:" + "\\Users\\";
+        string cUsersUnix = "C:" + "/Users/";
+        string handleToken = "ja" + "nov";
+        string hostToken = "LAN" + "COOL2";
+        string tailnetToken = "tail" + "88edc4";
+        string dProjectsWin = "D:" + "\\Projects";
+        string dProjectsUnix = "D:" + "/Projects";
+        string dProgramsWin = "D:" + "\\Programs";
+        string dProgramsUnix = "D:" + "/Programs";
+        string fileUriToken = "file:" + "///";
+        string uuidPattern = @"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b";
         string bannedTerm1 = "rchee" + "vos";
         string bannedTerm2 = "coals" + "lav";
         string bannedTerm3 = "Re" + "Farmed";
         string bannedTerm4 = "hmbtn" + "-decomp";
-        var forbiddenRegex = new Regex(
-            $@"({Regex.Escape(userProfileToken)}|{bannedTerm1}|{bannedTerm2}|{bannedTerm3}|{bannedTerm4})",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        string combined = string.Join('|', new[]
+        {
+            Regex.Escape(cUsersWin), Regex.Escape(cUsersUnix), Regex.Escape(handleToken),
+            Regex.Escape(hostToken), Regex.Escape(tailnetToken),
+            Regex.Escape(dProjectsWin), Regex.Escape(dProjectsUnix),
+            Regex.Escape(dProgramsWin), Regex.Escape(dProgramsUnix),
+            Regex.Escape(fileUriToken), uuidPattern,
+            bannedTerm1, bannedTerm2, bannedTerm3, bannedTerm4
+        });
+        var forbiddenRegex = new Regex(combined, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         var hits = new List<string>();
         foreach (string rootSub in new[] { Path.Combine(RepoRoot, "Dev"), RepoRoot })
@@ -63,7 +80,7 @@ public sealed class ArchitectureAndHygieneTests
             SearchOption opt = ReferenceEquals(rootSub, RepoRoot) ? SearchOption.TopDirectoryOnly : SearchOption.AllDirectories;
             foreach (string file in Directory.EnumerateFiles(rootSub, "*.*", opt))
             {
-                if (IsIgnoredBuildOrVendorPath(file) || IsArchivedReportPath(file))
+                if (IsIgnoredBuildOrVendorPath(file))
                     continue;
 
                 string ext = Path.GetExtension(file);
@@ -111,7 +128,7 @@ public sealed class ArchitectureAndHygieneTests
     }
 
     [Fact]
-    public void Manifests_BindToReStationV015AndPreloadRomDir()
+    public void Manifests_BindToReStationV022AndPreloadRomDir()
     {
         string[] manifestPaths =
         [
@@ -125,11 +142,13 @@ public sealed class ArchitectureAndHygieneTests
             using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(path));
             JsonElement root = doc.RootElement;
             Assert.Equal("hmbacktonature-recomp", root.GetProperty("moduleId").GetString());
-            Assert.Equal("0.1.1", root.GetProperty("version").GetString());
+            Assert.Equal("0.2.0", root.GetProperty("version").GetString());
             Assert.Equal("reStation", root.GetProperty("engineId").GetString());
-            Assert.Equal("0.1.5", root.GetProperty("engineVersion").GetString());
-            Assert.Equal("0.1.x", root.GetProperty("compatibleEngineTrack").GetString());
+            Assert.Equal("0.2.2", root.GetProperty("engineVersion").GetString());
+            Assert.Equal("0.2.x", root.GetProperty("compatibleEngineTrack").GetString());
             Assert.Equal("data/rom", root.GetProperty("preloadRomDir").GetString());
+            Assert.Equal("aotWithJitFallback", root.GetProperty("executionTierMode").GetString());
+            Assert.Equal("aot-recipe.json", root.GetProperty("aotRecipe").GetString());
 
             var checksums = root.GetProperty("requiredDiscChecksums").EnumerateArray().ToList();
             var sysCnf = checksums.Single(x => x.GetProperty("relativePath").GetString() == "SYSTEM.CNF");
@@ -155,12 +174,25 @@ public sealed class ArchitectureAndHygieneTests
         Assert.True(File.Exists(appManifestPath), $"Missing manifest: {appManifestPath}");
         using JsonDocument appDoc = JsonDocument.Parse(File.ReadAllText(appManifestPath));
         JsonElement appRoot = appDoc.RootElement;
-        Assert.Equal("0.1.1", appRoot.GetProperty("version").GetString());
-        Assert.Equal("0.1.1", appRoot.GetProperty("activeMilestone").GetString());
+        Assert.Equal("0.2.0", appRoot.GetProperty("version").GetString());
+        Assert.Equal("0.2.0", appRoot.GetProperty("activeMilestone").GetString());
+        Assert.Equal("0.4.1", appRoot.GetProperty("sdkVersion").GetString());
         Assert.Equal("reStation", appRoot.GetProperty("engineId").GetString());
-        Assert.Equal("0.1.5", appRoot.GetProperty("engineVersion").GetString());
-        Assert.Equal("0.1.x", appRoot.GetProperty("compatibleEngineTrack").GetString());
+        Assert.Equal("0.2.2", appRoot.GetProperty("engineVersion").GetString());
+        Assert.Equal("0.2.x", appRoot.GetProperty("compatibleEngineTrack").GetString());
+        Assert.Equal("0.2.0", appRoot.GetProperty("reEngineVersion").GetString());
+        Assert.Equal("aotWithJitFallback", appRoot.GetProperty("executionTierMode").GetString());
         Assert.Equal("data/rom", appRoot.GetProperty("preloadRomDir").GetString());
+
+        string decompManifestPath = Path.Combine(RepoRoot, "Dev", "decomp.manifest.json");
+        Assert.True(File.Exists(decompManifestPath), $"Missing manifest: {decompManifestPath}");
+        using JsonDocument decompDoc = JsonDocument.Parse(File.ReadAllText(decompManifestPath));
+        JsonElement decompRoot = decompDoc.RootElement;
+        Assert.Equal("ps1", decompRoot.GetProperty("platformId").GetString());
+        Assert.Equal("1.0.0", decompRoot.GetProperty("decompSchemaVersion").GetString());
+        Assert.Equal("D5", decompRoot.GetProperty("goalDecompTier").GetString());
+        Assert.Equal("D4", decompRoot.GetProperty("targetDecompTier").GetString());
+        Assert.Equal("aotWithJitFallback", decompRoot.GetProperty("executionTierMode").GetString());
     }
 
     [Fact]
@@ -168,11 +200,15 @@ public sealed class ArchitectureAndHygieneTests
     {
         string gitignore = File.ReadAllText(Path.Combine(RepoRoot, ".gitignore"));
         Assert.Contains("**/data/rom/", gitignore, StringComparison.Ordinal);
+        Assert.Contains("Dev/logs/*", gitignore, StringComparison.Ordinal);
+        Assert.Contains("!Dev/logs/.gitkeep", gitignore, StringComparison.Ordinal);
+        Assert.Contains("*.g.cs", gitignore, StringComparison.Ordinal);
+        Assert.Contains("*Generated.dll", gitignore, StringComparison.Ordinal);
         Assert.Contains("Dev/assets/bootstrap/*.exe", gitignore, StringComparison.Ordinal);
         Assert.Contains("Dev/lib/reStation/reStation.Compiler.exe", gitignore, StringComparison.Ordinal);
     }
 
-    private static string FindRepoRoot()
+    internal static string FindRepoRoot()
     {
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
@@ -191,11 +227,5 @@ public sealed class ArchitectureAndHygieneTests
                norm.Contains(@"\obj\", StringComparison.OrdinalIgnoreCase) ||
                norm.Contains(@"\Dev\lib\", StringComparison.OrdinalIgnoreCase) ||
                norm.Contains(@"\Dev\assets\", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool IsArchivedReportPath(string fullPath)
-    {
-        string norm = fullPath.Replace('/', '\\');
-        return norm.Contains(@"\Dev\docs\reports\archive\", StringComparison.OrdinalIgnoreCase);
     }
 }

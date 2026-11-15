@@ -81,11 +81,11 @@ public sealed class InputProfileAndControlsTests
     }
 
     [Fact]
-    public void InputProfile_Exports16ActionsWithLabelsAtMost13Characters()
+    public void InputProfile_Exports21SchemaBActionsWithLabelsAtMost13Characters()
     {
         Slus01115InputProfile profile = Slus01115InputProfile.Instance;
         Assert.Equal("Harvest Moon Modern PC", profile.ProfileDisplayName);
-        Assert.Equal(16, profile.ModernActions.Count);
+        Assert.Equal(21, profile.ModernActions.Count);
 
         foreach (GameActionDescriptor action in profile.ModernActions)
         {
@@ -96,38 +96,57 @@ public sealed class InputProfileAndControlsTests
     }
 
     [Fact]
-    public void InputProfile_UsesUniqueActionIdsAndValidSdlOrMouseBindingCodes()
+    public void InputProfile_UsesUniqueActionIdsAndValidSchemaBMultiDeviceBindingCodes()
     {
         Slus01115InputProfile profile = Slus01115InputProfile.Instance;
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        var defaultCodes = new HashSet<int>();
+        string[] expectedIds =
+        [
+            "moveUp", "moveDown", "moveLeft", "moveRight",
+            "primaryAttack", "interact", "useItem", "secondaryAction",
+            "sprint", "cyclePrev", "cycleNext", "callMount", "callCompanion",
+            "inventory", "journal", "map", "pause", "menuConfirm", "menuCancel",
+            "quickSave", "quickLoad"
+        ];
 
         foreach (GameActionDescriptor action in profile.ModernActions)
         {
             Assert.True(ids.Add(action.ActionId), $"Duplicate ActionId '{action.ActionId}'.");
-            Assert.True(defaultCodes.Add(action.DefaultBindingCode), $"Duplicate DefaultBindingCode {action.DefaultBindingCode}.");
-            bool validCode = action.DefaultBindingCode is (>= 4 and <= 511) or (>= 1001 and <= 1005);
-            Assert.True(validCode, $"Action '{action.ActionId}' has invalid binding code {action.DefaultBindingCode}.");
+            Assert.InRange(action.DefaultBindingCodes.Count, 1, GameActionDescriptor.MaxBindingsPerDevice);
+            foreach (int code in action.DefaultBindingCodes)
+            {
+                bool validCode = code is (>= 4 and <= 511) or (>= 1001 and <= 1007);
+                Assert.True(validCode, $"Action '{action.ActionId}' has invalid KBM/mouse code {code}.");
+            }
+            Assert.InRange(action.DefaultControllerCodes.Count, 0, GameActionDescriptor.MaxBindingsPerDevice);
+            foreach (int padCode in action.DefaultControllerCodes)
+                Assert.InRange(padCode, 2001, 2032);
         }
+
+        Assert.Equal(expectedIds.Length, ids.Count);
+        foreach (string id in expectedIds)
+            Assert.Contains(id, ids);
     }
 
     [Fact]
-    public void InputProfile_AssignsWireOrderPsxPadMasksForContextualModernPcControls()
+    public void InputProfile_AssignsSchemaBWireOrderPsxPadMasksAndMouseWheelBindings()
     {
         Dictionary<string, GameActionDescriptor> map = Slus01115InputProfile.Instance.ModernActions
             .ToDictionary(a => a.ActionId, StringComparer.Ordinal);
 
-        Assert.Equal((ushort)0x8000, map["toolAction"].GameplayPadMask);
-        Assert.Equal((ushort)0x4000, map["toolAction"].MenuPadMask);
-        Assert.Equal(1001, map["toolAction"].DefaultBindingCode);
+        Assert.Equal((ushort)0x8000, map["primaryAttack"].GameplayPadMask);
+        Assert.Equal(1001, map["primaryAttack"].DefaultBindingCode);
+        Assert.Equal(new[] { 1001, 6 }, map["primaryAttack"].DefaultBindingCodes);
+        Assert.Equal(new[] { GamepadBindingCode.West, GamepadBindingCode.RT }, map["primaryAttack"].DefaultControllerCodes);
 
-        Assert.Equal((ushort)0x4000, map["interactTalk"].GameplayPadMask);
-        Assert.Equal((ushort)0x4000, map["interactTalk"].MenuPadMask);
+        Assert.Equal((ushort)0x4000, map["interact"].GameplayPadMask);
+        Assert.Equal(new[] { 8, 44, 1002 }, map["interact"].DefaultBindingCodes);
 
-        Assert.Equal((ushort)0x2000, map["runCancel"].GameplayPadMask);
-        Assert.Equal(1002, map["runCancel"].DefaultBindingCode);
+        Assert.Equal((ushort)0x2000, map["sprint"].GameplayPadMask);
+        Assert.Equal((ushort)0x1000, map["inventory"].GameplayPadMask);
+        Assert.Equal(new[] { 1006, 47, 30 }, map["cyclePrev"].DefaultBindingCodes);
+        Assert.Equal(new[] { 1007, 48, 31 }, map["cycleNext"].DefaultBindingCodes);
 
-        Assert.Equal((ushort)0x1000, map["whistleHorse"].GameplayPadMask);
         Assert.True(map["quickSave"].IsQuickSave);
         Assert.Equal(0, map["quickSave"].GameplayPadMask);
         Assert.True(map["quickLoad"].IsQuickLoad);

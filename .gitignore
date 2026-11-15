@@ -5,7 +5,8 @@
 /Releases/
 /Sandbox/
 .agents/
-Dev/logs/
+Dev/logs/*
+!Dev/logs/.gitkeep
 Dev/data/
 Dev/assets/bootstrap/*.exe
 Dev/lib/**/*-Setup-*.exe

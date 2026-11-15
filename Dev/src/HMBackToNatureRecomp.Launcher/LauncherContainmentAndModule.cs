@@ -101,7 +101,7 @@ internal static class LauncherContainmentAndModule
 
     internal static string[] BuildEffectiveForwardedArgs(LauncherCliOptions options, SandboxEnvironment sandbox, string resolvedModulePath, string? preloadMediaPath)
     {
-        var args = new List<string>(options.PlayerForwardedArgs.Length + 10)
+        var args = new List<string>(options.PlayerForwardedArgs.Length + 12)
         {
             "--module", resolvedModulePath, "--data-dir", sandbox.DataDirectory, "--config", sandbox.ConfigFilePath, "--log-dir", sandbox.LogDirectory
         };
@@ -110,7 +110,17 @@ internal static class LauncherContainmentAndModule
             args.Add("--preload-media");
             args.Add(preloadMediaPath);
         }
-        foreach (string item in options.PlayerForwardedArgs) args.Add(item);
+        foreach (string item in options.PlayerForwardedArgs)
+        {
+            if (item.Equals("--test-mode", StringComparison.OrdinalIgnoreCase) ||
+                item.Equals("--headless", StringComparison.OrdinalIgnoreCase) ||
+                item.Equals("--visible-test", StringComparison.OrdinalIgnoreCase))
+                continue;
+            args.Add(item);
+        }
+        if (sandbox.TestMode) args.Add("--test-mode");
+        if (sandbox.Headless) args.Add("--headless");
+        if (sandbox.EffectiveVisibleTest) args.Add("--visible-test");
         return args.ToArray();
     }
 
