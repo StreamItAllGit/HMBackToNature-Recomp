@@ -1,13 +1,17 @@
 // @module: HMBackToNatureRecomp.Module.Hooks.Slus01115SubTickHook
-// @purpose: Implements Option A ISubTickFrameHook for SLUS_011.15 with $gp VSync stride detection, 480i/transition gating, and read-only guest RAM enforcement.
-// @depends-on: System.Diagnostics, reStation.Contracts, HMBackToNatureRecomp.Module.Contracts, HMBackToNatureRecomp.Module.Overlays, HMBackToNatureRecomp.Module.Video
+// @purpose: Implements Option A ISubTickFrameHook for SLUS_011.15 with $gp VSync stride detection, pad override injection, --jit-bringup assert handling, and read-only guest RAM enforcement.
+// @depends-on: System.Diagnostics, System.Reflection, System.Runtime.Loader, reStation.Contracts, reStation.Core.Bringup, reStation.Core.Cpu, HMBackToNatureRecomp.Module.Contracts, HMBackToNatureRecomp.Module.Overlays, HMBackToNatureRecomp.Module.Video
 // @exports: Slus01115SubTickHook
 
 using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.Loader;
 using HMBackToNatureRecomp.Module.Contracts;
 using HMBackToNatureRecomp.Module.Overlays;
 using HMBackToNatureRecomp.Module.Video;
 using reStation.Contracts;
+using reStation.Core.Bringup;
+using reStation.Core.Cpu;
 
 namespace HMBackToNatureRecomp.Module.Hooks;
 
@@ -37,14 +41,20 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
     /// <summary>Resident VSync stride setter (<c>sys_set_vsync_stride</c>).</summary>
     public const uint SysSetVsyncStridePc = 0x80011F2CU;
 
+    /// <summary>Resident retail assert halt stub (<c>break 0x400; jr $ra; li $v0, 1</c>).</summary>
+    public const uint SysAssertFailPc = 0x800129E8U;
+
     /// <summary>Resident <c>HmEngineState.fade_state</c> word (<c>0x8005E384 + 0x40</c>); non-zero indicates active fade transition.</summary>
     public const uint FadeStateAddr = 0x8005E3C4U;
 
     /// <summary>Resident <c>HmCameraIsoState</c> base (<c>0x80061DE8</c>).</summary>
     public const uint CameraIsoStateAddr = Slus01115SubTickRamGuard.CameraIsoStateAddr;
 
+    private static readonly Func<PsxCpu, int, (byte LeftX, byte LeftY, byte RightX, byte RightY)>? s_getControllerAxes = CreateAxesAccessor();
     private readonly IReStationHostEx? _host;
     private readonly Func<long> _timestampProvider;
+    private readonly Func<(ushort OrMask, ushort ClearMask)>? _pendingPadOverrideProvider;
+    private readonly bool _jitBringupFailFast;
     private readonly Slus01115SubTickRamGuard _ramGuard = new();
     private long _lastFrameTicks = -1;
 
@@ -55,7 +65,9 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         DualSlotOverlayTracker? overlayTracker = null,
         uint subTickEntryPc = HmGpuSwapBuffersAndDrawOtPc,
         Func<long>? timestampProvider = null,
-        long? tickFrequency = null)
+        long? tickFrequency = null,
+        Func<(ushort OrMask, ushort ClearMask)>? pendingPadOverrideProvider = null,
+        bool? jitBringupFailFast = null)
     {
         _host = host;
         VramGuard = vramGuard ?? new IsometricVramGuard();
@@ -63,6 +75,8 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         SubTickEntryPc = subTickEntryPc;
         _timestampProvider = timestampProvider ?? Stopwatch.GetTimestamp;
         TickFrequency = Math.Max(1L, tickFrequency ?? Stopwatch.Frequency);
+        _pendingPadOverrideProvider = pendingPadOverrideProvider;
+        _jitBringupFailFast = jitBringupFailFast ?? IsJitBringupActive();
     }
 
     /// <inheritdoc />
@@ -100,6 +114,12 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
 
     /// <summary>Gets the guest address of the most recent blocked RAM write violation.</summary>
     public uint LastViolationGuestAddress => _ramGuard.LastViolationGuestAddress;
+
+    /// <summary>Gets how many times retail assert stub <c>0x800129E8</c> was intercepted.</summary>
+    public long AssertHitCount { get; private set; }
+
+    /// <summary>Gets the return address (<c>$ra</c>) recorded on the most recent intercepted assert stub call.</summary>
+    public uint LastAssertCallerPc { get; private set; }
 
     /// <summary>Reads the active VSync frame-pacing stride byte via <c>cpu.Read8(cpu.R[28])</c> (<c>0($gp)</c> -> <c>0x8005E274</c>).</summary>
     public static byte ReadVSyncStride(IReStationCpu cpu)
@@ -139,6 +159,8 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         LastObservedVSyncStride = 0;
         LastSubFramesPresented = 0;
         LastDisableReason = string.Empty;
+        AssertHitCount = 0;
+        LastAssertCallerPc = 0U;
     }
 
     /// <inheritdoc />
@@ -192,9 +214,19 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
     /// <inheritdoc />
     public bool TryInterceptCall(IReStationCpu cpu, uint canonPc)
     {
-        if (cpu is not IReStationCpuEx cpuEx || cpuEx.InSubTickRender || canonPc != SubTickEntryPc)
+        if (cpu is not IReStationCpuEx cpuEx || cpuEx.InSubTickRender)
+            return false;
+        if (canonPc == SysAssertFailPc)
+            return HandleRetailAssertStub(cpuEx);
+        if (canonPc == HmFrameSyncAndPollPc)
+        {
+            ApplyPendingPadOverride(cpuEx);
+            return false;
+        }
+        if (canonPc != SubTickEntryPc)
             return false;
 
+        ApplyPendingPadOverride(cpuEx);
         _ramGuard.AttachCpu(cpuEx);
         LastSubFramesPresented = 0;
 
@@ -292,65 +324,69 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
 
     private bool IsHostEligible(out string reason)
     {
-        if (_host is null)
-        {
-            reason = "no-host";
-            return false;
-        }
-        if (!_host.IsEnhancedFrameRateEnabled)
-        {
-            reason = "enhanced-fps-disabled";
-            return false;
-        }
-        if (_host.HasPendingCapture)
-        {
-            reason = "capture-pending";
-            return false;
-        }
-        if (_host.IsHeadless && !DeterministicHeadless)
-        {
-            reason = "headless-disabled";
-            return false;
-        }
-        reason = string.Empty;
-        return true;
+        reason = _host is null ? "no-host"
+            : !_host.IsEnhancedFrameRateEnabled ? "enhanced-fps-disabled"
+            : _host.HasPendingCapture ? "capture-pending"
+            : (_host.IsHeadless && !DeterministicHeadless) ? "headless-disabled"
+            : string.Empty;
+        return reason.Length == 0;
     }
 
     private bool IsNonGameplayOrTransition(IReStationCpu cpu, out string reason)
     {
-        if (cpu.Read32(FadeStateAddr) != 0U)
-        {
-            reason = "fade-transition";
-            return true;
-        }
-
+        if (cpu.Read32(FadeStateAddr) != 0U) { reason = "fade-transition"; return true; }
         uint ramOverlayId = cpu.Read32(Slus01115ModuleConstants.ActiveOverlayIdAddr);
-        if (ramOverlayId != 0U && !IsGameplayOverlayId(unchecked((byte)ramOverlayId)))
-        {
-            reason = $"non-gameplay-overlay-0x{ramOverlayId:X2}";
-            return true;
-        }
-
+        if (ramOverlayId != 0U && !IsGameplayOverlayId(unchecked((byte)ramOverlayId))) { reason = $"non-gameplay-overlay-0x{ramOverlayId:X2}"; return true; }
         byte activeOverlayId = OverlayTracker?.ActiveSlotASpec?.OverlayId ?? unchecked((byte)ramOverlayId);
-        if (!IsGameplayOverlayId(activeOverlayId))
-        {
-            reason = $"non-gameplay-overlay-0x{activeOverlayId:X2}";
-            return true;
-        }
-
+        if (!IsGameplayOverlayId(activeOverlayId)) { reason = $"non-gameplay-overlay-0x{activeOverlayId:X2}"; return true; }
         if (cpu.Read32(Slus01115ModuleConstants.DialogueActiveAddr) != 0U ||
             cpu.Read16(Slus01115ModuleConstants.Part11MapUiModalAddr) != 0 ||
             cpu.Read32(Slus01115ModuleConstants.Part11UiMenuModeAddr) != 0U ||
-            cpu.Read32(Slus01115ModuleConstants.Part11UiStateAddr) != 0U)
-        {
-            reason = "modal-or-dialogue";
-            return true;
-        }
-
+            cpu.Read32(Slus01115ModuleConstants.Part11UiStateAddr) != 0U) { reason = "modal-or-dialogue"; return true; }
         reason = string.Empty;
         return false;
     }
 
-    private static bool IsGameplayOverlayId(byte overlayId)
-        => overlayId is 0x02 or 0x06 or (>= 0x0A and <= 0x10);
+    private static bool IsGameplayOverlayId(byte overlayId) => overlayId is 0x02 or 0x06 or (>= 0x0A and <= 0x10);
+
+    private void ApplyPendingPadOverride(IReStationCpuEx cpu)
+    {
+        if (_pendingPadOverrideProvider is null || cpu is not PsxCpu psxCpu) return;
+        (ushort orMask, ushort clearMask) = _pendingPadOverrideProvider();
+        if (orMask == 0 && clearMask == 0) return;
+        ushort cur = psxCpu.GetControllerButtons(0);
+        ushort next = (ushort)((cur & ~clearMask) | orMask);
+        if (next == cur) return;
+        (byte lx, byte ly, byte rx, byte ry) = s_getControllerAxes is not null ? s_getControllerAxes(psxCpu, 0) : ((byte)0x80, (byte)0x80, (byte)0x80, (byte)0x80);
+        psxCpu.SetControllerState(0, next, lx, ly, rx, ry);
+    }
+
+    private bool HandleRetailAssertStub(IReStationCpuEx cpu)
+    {
+        AssertHitCount++;
+        LastAssertCallerPc = cpu.R[31];
+        if (!_jitBringupFailFast) return false;
+        (cpu as PsxCpu)?.Logger?.Error("BRINGUP", $"Fail-fast assert stub 0x{SysAssertFailPc:X8} reached (ra=0x{cpu.R[31]:X8} a0=0x{cpu.R[4]:X8}); unwinding --jit-bringup (exitCode={JitBringupRecorder.SpinWatchdogExitCode}).");
+        cpu.Break(0x400U);
+        cpu.R[2] = 1U;
+        cpu.RequestExit();
+        if (HasCliJitBringupFlag()) Environment.ExitCode = JitBringupRecorder.SpinWatchdogExitCode;
+        return true;
+    }
+
+    private static Func<PsxCpu, int, (byte, byte, byte, byte)>? CreateAxesAccessor()
+    {
+        MethodInfo? mi = typeof(PsxCpu).GetMethod("GetControllerAxes", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, [typeof(int)], null);
+        return mi?.CreateDelegate<Func<PsxCpu, int, (byte, byte, byte, byte)>>();
+    }
+
+    private static bool HasCliJitBringupFlag() => Environment.GetCommandLineArgs().Any(a => string.Equals(a, "--jit-bringup", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsJitBringupActive()
+    {
+        if (HasCliJitBringupFlag()) return true;
+        AssemblyLoadContext? alc = AssemblyLoadContext.GetLoadContext(typeof(Slus01115SubTickHook).Assembly);
+        PropertyInfo? prop = alc?.GetType().GetProperty("JitBringupEnabled", BindingFlags.Instance | BindingFlags.Public);
+        return prop?.GetValue(alc) is true;
+    }
 }
