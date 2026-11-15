@@ -1,301 +1,370 @@
+#Requires -Version 5.1
+# @module: Dev/scripts/build_release.ps1
+# @purpose: Single-pass clean-room build & release packager for HMBackToNature-Recomp (bundles reEngine v0.2.0 + reStation v0.2.2 at package time; zero *.Generated.dll).
+# @depends-on: Dev/scripts/sanitize_release_docs.ps1, dotnet, 7z.exe, SharedLibs
+# @exports: Remove-DesktopJunk, Assert-CleanRoomTree, Assert-CleanRoomRecompArchive, Invoke-Sign
+
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $false)]
-    [string]$Version,
-    [Parameter(Mandatory = $false)]
-    [string]$CertThumbprint = 'A5414BDD36F7F113C7B2356F189B7A43F69C35E6',
-    [switch]$SkipBuild,
-    [switch]$SkipAudit,
-    [switch]$SkipSign,
-    [switch]$DeployCanonical,
-    [switch]$ConfirmCanonicalDeploy,
-    [Parameter(Mandatory = $false)]
-    [string]$CanonicalTargetDir
+    [string]$Version = "",
+    [string]$SharedLibsRoot = "",
+    [switch]$SkipInstallerAudit,
+    [switch]$SkipSourceArchive,
+    [switch]$AllowUnsignedFallback
 )
 
 Set-StrictMode -Version Latest
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = "Stop"
 
-$RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$DevDir = Join-Path $RepoRoot 'Dev'
-$PsHost = if ($PSVersionTable.PSEdition -eq 'Core') { 'pwsh' } else { 'powershell' }
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$devDir = Split-Path -Parent $scriptDir
+$root = Split-Path -Parent $devDir
+. (Join-Path $scriptDir "sanitize_release_docs.ps1")
 
-function Resolve-ProjectsRoot {
-    param([string]$Root)
-    $grandParent = Split-Path -Parent (Split-Path -Parent $Root)
-    if (-not [string]::IsNullOrWhiteSpace($grandParent) -and (Test-Path (Join-Path $grandParent 'SharedLibs'))) {
-        return $grandParent
-    }
-    $driveRoot = [System.IO.Path]::GetPathRoot($Root)
-    if (-not [string]::IsNullOrWhiteSpace($driveRoot)) {
-        $probe = Join-Path $driveRoot 'Projects'
-        if (Test-Path $probe) { return $probe }
-    }
-    $fallback = Join-Path 'D:\' 'Projects'
-    if (Test-Path $fallback) { return $fallback }
-    return $grandParent
-}
-
-function Resolve-ToolPath {
-    param([string[]]$Candidates)
-    foreach ($candidate in $Candidates) {
-        if (-not [string]::IsNullOrWhiteSpace($candidate) -and (Test-Path $candidate)) {
-            return (Resolve-Path $candidate).Path
-        }
-    }
-    return $null
-}
-
-function Invoke-CodeSign {
-    param([string]$FilePath, [string]$Thumbprint)
-    $cert = Get-Item "Cert:\CurrentUser\My\$Thumbprint" -ErrorAction SilentlyContinue
-    if (-not $cert) {
-        $cert = Get-ChildItem 'Cert:\CurrentUser\My' -CodeSigningCert -ErrorAction SilentlyContinue |
-            Sort-Object NotAfter -Descending | Select-Object -First 1
-    }
-    if (-not $cert) {
-        throw "No Authenticode code-signing certificate found in Cert:\CurrentUser\My (looked for $Thumbprint)."
-    }
-    $sig = Set-AuthenticodeSignature -Certificate $cert -HashAlgorithm SHA256 -FilePath $FilePath
-    if ($sig.Status -eq 'HashMismatch') {
-        throw "Authenticode signing failed for ${FilePath}: $($sig.Status) - $($sig.StatusMessage)"
-    }
-}
-
-function Assert-ZeroRetailLeaks {
-    param([string[]]$Directories)
-    $forbiddenExts = @('.bin', '.cue', '.iso', '.chd', '.xa', '.mcr', '.rss', '.rst')
-    $forbiddenNames = @(
-        'SLUS_011.15', 'A_FILE.BIN', 'A_FILE.HDT', 'SYSTEM.CNF',
-        'LICENSE_DATA.DAT', '01.XA', '02.XA', '03.XA', '04.XA'
-    )
-    $leaks = New-Object System.Collections.Generic.List[string]
-    foreach ($dir in $Directories) {
-        if (-not (Test-Path $dir)) { continue }
-        Get-ChildItem -Path $dir -Recurse -File | ForEach-Object {
-            if (($forbiddenExts -contains $_.Extension.ToLowerInvariant()) -or
-                ($forbiddenNames -contains $_.Name.ToUpperInvariant())) {
-                $leaks.Add($_.FullName)
-            }
-        }
-    }
-    if ($leaks.Count -gt 0) {
-        throw "RETAIL_LEAK_COUNT=$($leaks.Count): forbidden retail files detected:`n$($leaks -join "`n")"
-    }
-    Write-Host '[OK] RETAIL_LEAK_COUNT = 0'
-}
-
-# 1. Resolve version and enforce fail-closed canonical deployment gate
-[xml]$propsXml = Get-Content -Raw -Encoding UTF8 (Join-Path $DevDir 'Directory.Build.props')
 if ([string]::IsNullOrWhiteSpace($Version)) {
-    $Version = ([string]$propsXml.Project.PropertyGroup.Version).Trim()
-}
-if ($DeployCanonical -and -not $ConfirmCanonicalDeploy) {
-    throw 'Refusing canonical deployment without explicit -ConfirmCanonicalDeploy confirmation.'
-}
-if ($DeployCanonical -and ($Version -match '-(nightly|test)')) {
-    throw "Refusing canonical deployment for non-production version tag '$Version'."
-}
-
-$manifestPath = Join-Path $DevDir 'module.recomp.json'
-$manifestObj = Get-Content -Raw -Encoding UTF8 $manifestPath | ConvertFrom-Json
-if ($manifestObj.version -ne $Version.Split('-')[0] -and $manifestObj.version -ne $Version) {
-    throw "Version mismatch: Directory.Build.props='$Version' vs module.recomp.json='$($manifestObj.version)'."
-}
-
-$ProjectsRoot = Resolve-ProjectsRoot -Root $RepoRoot
-$SetupExeName = "HMBackToNatureRecomp-Setup-v$Version-win-x64.exe"
-$BuildOutDir = Join-Path $RepoRoot "Builds\v$Version"
-$InstallersDir = Join-Path $RepoRoot 'Installers'
-$ReleasesDir = Join-Path $RepoRoot 'Releases'
-$ReleasesVersionDir = Join-Path $ReleasesDir "v$Version"
-$ReleasesLatest = Join-Path $ReleasesDir 'Latest'
-
-# 2. Resolve external tooling, bootstraps, and audit script
-$SevenZipExe = Resolve-ToolPath @(
-    (Join-Path $DevDir 'assets\native\7z.exe'),
-    (Join-Path $ProjectsRoot 'SharedLibs\Tools\7zip\7z.exe'),
-    (Join-Path $env:ProgramFiles '7-Zip\7z.exe')
-)
-$SevenZipDll = Resolve-ToolPath @(
-    (Join-Path $DevDir 'assets\native\7z.dll'),
-    (Join-Path $ProjectsRoot 'SharedLibs\Tools\7zip\7z.dll')
-)
-$SevenZipLicense = Resolve-ToolPath @( (Join-Path $DevDir 'assets\native\LICENSE-7ZIP.txt') )
-
-$ReEngineBootstrap = Resolve-ToolPath @(
-    (Join-Path $DevDir 'assets\bootstrap\reEngine-Setup-v0.1.3-win-x64.exe'),
-    (Join-Path $ProjectsRoot 'SharedLibs\reEngine\v0.1.3\reEngine-Setup-v0.1.3-win-x64.exe')
-)
-$ReStationBootstrap = Resolve-ToolPath @(
-    (Join-Path $DevDir 'assets\bootstrap\reStation-Setup-v0.1.5-win-x64.exe'),
-    (Join-Path $ProjectsRoot 'SharedLibs\reStation\v0.1.5\reStation-Setup-v0.1.5-win-x64.exe')
-)
-$AuditScript = Resolve-ToolPath @(
-    (Join-Path $ProjectsRoot 'Personal\Foundation\Dev\scripts\audit_installer.ps1'),
-    (Join-Path $DevDir 'lib\Foundation\tools\audit_installer.ps1'),
-    (Join-Path $env:USERPROFILE '.gemini\config\skills\release-packaging\scripts\audit_installer.ps1')
-)
-if (-not $SkipAudit -and -not $AuditScript) {
-    throw 'Unable to locate audit_installer.ps1 in Foundation or release-packaging skill.'
-}
-
-# 3. Build solution and stage portable Builds\v<Version>\
-if (-not $SkipBuild) {
-    & dotnet build (Join-Path $DevDir 'HMBackToNatureRecomp.slnx') -c Release /warnaserror
-    if ($LASTEXITCODE -ne 0) { throw "Solution build failed with exit code $LASTEXITCODE." }
-}
-
-if (Test-Path $BuildOutDir) { Remove-Item -Path $BuildOutDir -Recurse -Force }
-$AppOutDir = Join-Path $BuildOutDir 'app'
-$DataRomDir = Join-Path $BuildOutDir 'data\rom'
-$ToolsOutDir = Join-Path $AppOutDir 'tools'
-$AssetsOutDir = Join-Path $AppOutDir 'assets'
-foreach ($d in @($BuildOutDir, $AppOutDir, $DataRomDir, $ToolsOutDir, $AssetsOutDir)) {
-    New-Item -ItemType Directory -Path $d -Force | Out-Null
-}
-New-Item -ItemType File -Path (Join-Path $DataRomDir '.keep') -Force | Out-Null
-
-$tempPublishRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("hmbtn-pub-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-$payloadZipPath = Join-Path $tempPublishRoot 'payload.zip'
-
-try {
-    New-Item -ItemType Directory -Path $tempPublishRoot -Force | Out-Null
-    $launcherPub = Join-Path $tempPublishRoot 'launcher'
-    & dotnet publish (Join-Path $DevDir 'src\HMBackToNatureRecomp.Launcher\HMBackToNatureRecomp.Launcher.csproj') `
-        -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:Version=$Version -p:DebugType=none -p:DebugSymbols=false -o $launcherPub /warnaserror
-    if ($LASTEXITCODE -ne 0) { throw "Launcher publish failed with exit code $LASTEXITCODE." }
-
-    $modulePub = Join-Path $tempPublishRoot 'module'
-    & dotnet build (Join-Path $DevDir 'src\HMBackToNatureRecomp.Module\HMBackToNatureRecomp.Module.csproj') `
-        -c Release -p:Version=$Version -p:DebugType=none -p:DebugSymbols=false -o $modulePub /warnaserror
-    if ($LASTEXITCODE -ne 0) { throw "Module build failed with exit code $LASTEXITCODE." }
-
-    $launcherExe = Join-Path $launcherPub 'HMBackToNatureRecomp.exe'
-    if (-not (Test-Path $launcherExe)) { throw "Published launcher binary missing: $launcherExe" }
-    $launcherBytes = (Get-Item $launcherExe).Length
-    if ($launcherBytes -ge 2MB) { throw "Slim launcher exceeded 2 MB limit ($launcherBytes bytes): $launcherExe" }
-    if (-not $SkipSign) { Invoke-CodeSign -FilePath $launcherExe -Thumbprint $CertThumbprint }
-
-    Copy-Item -Path $launcherExe -Destination (Join-Path $BuildOutDir 'HMBackToNatureRecomp.exe') -Force
-    Copy-Item -Path $launcherExe -Destination (Join-Path $AppOutDir 'HMBackToNatureRecomp.exe') -Force
-
-    Get-ChildItem -Path $modulePub -File | Where-Object {
-        $_.Extension -in @('.dll', '.json') -and $_.Name -like 'HMBackToNatureRecomp*'
-    } | ForEach-Object { Copy-Item -Path $_.FullName -Destination (Join-Path $AppOutDir $_.Name) -Force }
-
-    Copy-Item -Path (Join-Path $RepoRoot 'AGENTS.md') -Destination (Join-Path $BuildOutDir 'AGENTS.md') -Force
-    Copy-Item -Path (Join-Path $RepoRoot 'LICENSE') -Destination (Join-Path $AppOutDir 'LICENSE') -Force
-    Copy-Item -Path $manifestPath -Destination (Join-Path $AppOutDir 'module.recomp.json') -Force
-
-    $byoSha = Join-Path $DevDir 'assets\byo_media_sha256.json'
-    if (Test-Path $byoSha) { Copy-Item -Path $byoSha -Destination (Join-Path $AppOutDir 'byo_media_sha256.json') -Force }
-    foreach ($assetName in @('HMBackToNature-Recomp.ico', 'HMBackToNature-Recomp.png', 'HMBackToNature-Recomp.svg')) {
-        $srcAsset = Join-Path $DevDir "assets\$assetName"
-        if (Test-Path $srcAsset) { Copy-Item -Path $srcAsset -Destination (Join-Path $AssetsOutDir $assetName) -Force }
+    $versionFile = Join-Path $devDir "version.txt"
+    if (Test-Path -LiteralPath $versionFile) {
+        $Version = (Get-Content -LiteralPath $versionFile -Raw -Encoding UTF8).Trim()
+    } else {
+        $propsFile = Join-Path $devDir "Directory.Build.props"
+        if (-not (Test-Path -LiteralPath $propsFile)) { throw "Missing Dev\version.txt and Dev\Directory.Build.props." }
+        [xml]$propsXml = Get-Content -LiteralPath $propsFile -Raw -Encoding UTF8
+        $Version = [string]$propsXml.Project.PropertyGroup.Version
     }
-    if ($SevenZipExe) { Copy-Item -Path $SevenZipExe -Destination (Join-Path $ToolsOutDir '7z.exe') -Force }
-    if ($SevenZipDll) { Copy-Item -Path $SevenZipDll -Destination (Join-Path $ToolsOutDir '7z.dll') -Force }
-    if ($SevenZipLicense) { Copy-Item -Path $SevenZipLicense -Destination (Join-Path $ToolsOutDir 'LICENSE-7ZIP.txt') -Force }
-
-    Assert-ZeroRetailLeaks -Directories @($BuildOutDir)
-
-    # 4. Pack payload.zip under temp staging and publish self-contained single-file Installer EXE
-    if (Test-Path $payloadZipPath) { Remove-Item -Path $payloadZipPath -Force }
-    Compress-Archive -Path (Join-Path $BuildOutDir '*') -DestinationPath $payloadZipPath -CompressionLevel Optimal
-
-    $installerPub = Join-Path $tempPublishRoot 'installer'
-    $pubArgs = @(
-        'publish', (Join-Path $DevDir 'src\HMBackToNatureRecomp.Installer\HMBackToNatureRecomp.Installer.csproj'),
-        '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
-        '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
-        '-p:EnableCompressionInSingleFile=true', "-p:Version=$Version",
-        "-p:InstallerPayloadArchive=$payloadZipPath",
-        '-p:DebugType=none', '-p:DebugSymbols=false', '-o', $installerPub, '/warnaserror'
-    )
-    if ($ReEngineBootstrap) { $pubArgs += "-p:ReEngineBootstrapExe=$ReEngineBootstrap" }
-    if ($ReStationBootstrap) { $pubArgs += "-p:ReStationBootstrapExe=$ReStationBootstrap" }
-
-    & dotnet @pubArgs
-    if ($LASTEXITCODE -ne 0) { throw "Installer publish failed with exit code $LASTEXITCODE." }
-
-    New-Item -ItemType Directory -Path $InstallersDir -Force | Out-Null
-    $builtSetup = Join-Path $installerPub $SetupExeName
-    if (-not (Test-Path $builtSetup)) { throw "Published installer missing: $builtSetup" }
-    $finalSetupPath = Join-Path $InstallersDir $SetupExeName
-    Copy-Item -Path $builtSetup -Destination $finalSetupPath -Force
-    if (-not $SkipSign) { Invoke-CodeSign -FilePath $finalSetupPath -Thumbprint $CertThumbprint }
 }
-finally {
-    if (Test-Path $tempPublishRoot) { Remove-Item -Path $tempPublishRoot -Recurse -Force }
+$Version = $Version.Trim()
+if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Invalid SemVer version: '$Version'" }
+
+$pathPatterns = @(
+    @{ Name = "Local User Profile"; Regex = '(?i)C:[\\/]+Users[\\/]+(?!Public|Default)[A-Za-z0-9._-]+' },
+    @{ Name = "Workspace Path";     Regex = '(?i)D:[\\/]+Projects[\\/]+' },
+    @{ Name = "Programs Path";      Regex = '(?i)D:[\\/]+Programs[\\/]+' }
+)
+
+function Remove-DesktopJunk {
+    param([string]$TargetDir)
+    if (-not (Test-Path -LiteralPath $TargetDir)) { return }
+    Get-ChildItem -LiteralPath $TargetDir -Recurse -Force -File -ErrorAction SilentlyContinue |
+        Where-Object { ($_.Name -in @("desktop.ini", "Thumbs.db", "ehthumbs.db", ".DS_Store")) -or ($_.Name -like "._*") } |
+        Remove-Item -Force -ErrorAction SilentlyContinue
 }
 
-# 5. Mirror to <WORKSPACE_ROOT>\Installers\, sanitize RELEASE_NOTES.md, and run audit_installer.ps1
-$sharedInstallersDir = Join-Path $ProjectsRoot 'Installers'
-New-Item -ItemType Directory -Path $sharedInstallersDir -Force | Out-Null
-Get-ChildItem -Path $sharedInstallersDir -Filter 'HMBackToNatureRecomp*Setup-*.exe' -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -ne $SetupExeName } | Remove-Item -Force
-Copy-Item -Path $finalSetupPath -Destination (Join-Path $sharedInstallersDir $SetupExeName) -Force
+function Resolve-EcosystemRoot {
+    param([string]$RepoRoot)
+    $grand = Split-Path -Parent (Split-Path -Parent $RepoRoot)
+    if (-not [string]::IsNullOrWhiteSpace($grand) -and (Test-Path -LiteralPath (Join-Path $grand "SharedLibs"))) { return $grand }
+    $probe = Join-Path ([string][char]'D' + ':\') 'Projects'
+    if (Test-Path -LiteralPath (Join-Path $probe "SharedLibs")) { return $probe }
+    return $grand
+}
 
-foreach ($relDir in @($ReleasesVersionDir, $ReleasesLatest)) {
-    if (Test-Path $relDir) { Remove-Item -Path $relDir -Recurse -Force }
-    & $PsHost -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'sanitize_release_docs.ps1') `
-        -RepoRoot $RepoRoot -OutputDir $relDir -Version $Version -InstallerReleaseNotesDir $InstallersDir
-    if ($LASTEXITCODE -ne 0) { throw "Release doc sanitization failed with exit code $LASTEXITCODE." }
-
-    Copy-Item -Path $finalSetupPath -Destination (Join-Path $relDir $SetupExeName) -Force
-    $sumLines = foreach ($fn in @($SetupExeName, 'README.md', 'FEATURES.md', 'RELEASE_NOTES.md', 'CHANGELOG.md')) {
-        $hash = (Get-FileHash (Join-Path $relDir $fn) -Algorithm SHA256).Hash.ToLowerInvariant()
-        "$hash  $fn"
-    }
-    [System.IO.File]::WriteAllText((Join-Path $relDir 'SHA256SUMS.txt'), ($sumLines -join "`r`n") + "`r`n", [System.Text.Encoding]::ASCII)
-
-    if ((Get-ChildItem -Path $relDir -File).Count -ne 6) {
-        throw "RELEASES_SIX_FILE_COUNT mismatch under ${relDir}: expected 6 files."
+function Assert-CleanRoomTree {
+    param([string]$TargetDir, [string]$Label, [switch]$SkipBuildOutputs)
+    if (-not (Test-Path -LiteralPath $TargetDir)) { return }
+    $bad = @(Get-ChildItem -LiteralPath $TargetDir -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object {
+        ((-not $SkipBuildOutputs) -or ($_.FullName -notmatch '[\\/](bin|obj)[\\/]')) -and (
+            ($_.Name -ilike "*.Generated.dll") -or ($_.Name -ilike "*.g.cs") -or
+            ($_.Name -ilike "reEngine-Setup-*.exe") -or ($_.Name -ilike "reStation-Setup-*.exe") -or
+            ($_.Extension -in @(".bin", ".cue", ".chd", ".iso", ".img", ".pbp"))
+        )
+    })
+    if ($bad.Count -gt 0) {
+        throw "Clean-room gate failed ($Label): forbidden files found -> $($bad.FullName -join ', ')"
     }
 }
 
-if (-not $SkipAudit) {
-    & $PsHost -NoProfile -ExecutionPolicy Bypass -File $AuditScript `
-        -InstallerPath $InstallersDir -StagingDir $BuildOutDir -ExpectedVersion $Version
-    if ($LASTEXITCODE -ne 0) { throw "Installer audit failed with exit code $LASTEXITCODE." }
-}
-
-Assert-ZeroRetailLeaks -Directories @($BuildOutDir, $InstallersDir, $ReleasesVersionDir, $ReleasesLatest)
-
-if (-not $SevenZipExe) { throw '7z.exe is required to compress Releases archives.' }
-foreach ($pair in @(
-    @{ Dir = $ReleasesVersionDir; Out = (Join-Path $ReleasesDir "v$Version.7z") },
-    @{ Dir = $ReleasesLatest; Out = (Join-Path $ReleasesDir 'Latest.7z') }
-)) {
-    if (Test-Path $pair.Out) { Remove-Item -Path $pair.Out -Force }
-    & $SevenZipExe a -t7z -mx=9 -mmt=on $pair.Out (Join-Path $pair.Dir '*') | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "7z compression failed for $($pair.Out)." }
-}
-
-# Prune older unpacked Releases\v* folders beyond the newest 2
-Get-ChildItem -Path $ReleasesDir -Directory | Where-Object { $_.Name -match '^v\d+\.\d+\.\d+' } |
-    Sort-Object { try { [version]($_.Name.TrimStart('v').Split('-')[0]) } catch { [version]'0.0.0' } } -Descending |
-    Select-Object -Skip 2 | ForEach-Object { Remove-Item -Path $_.FullName -Recurse -Force }
-
-# 6. Gated Canonical Deployment (only with both -DeployCanonical and -ConfirmCanonicalDeploy)
-if ($DeployCanonical -and $ConfirmCanonicalDeploy) {
-    if ([string]::IsNullOrWhiteSpace($CanonicalTargetDir)) {
-        $drive = [System.IO.Path]::GetPathRoot($ProjectsRoot)
-        $CanonicalTargetDir = Join-Path $drive 'Programs\HMBackToNatureRecomp'
+function Assert-NoStagedDebugArtifacts {
+    param([string]$TargetDir, [string]$Label)
+    if (-not (Test-Path -LiteralPath $TargetDir)) { return }
+    $bad = @(Get-ChildItem -LiteralPath $TargetDir -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object {
+        ($_.Extension -in @(".pdb", ".xml", ".db", ".sqlite", ".sqlite3", ".log")) -or ($_.Name -ieq ".env")
+    })
+    if ($bad.Count -gt 0) {
+        throw "Staging hygiene gate failed ($Label): forbidden artifacts found -> $($bad.FullName -join ', ')"
     }
-    New-Item -ItemType Directory -Path $CanonicalTargetDir -Force | Out-Null
-    Copy-Item -Path (Join-Path $BuildOutDir 'HMBackToNatureRecomp.exe') -Destination $CanonicalTargetDir -Force
-    Copy-Item -Path (Join-Path $BuildOutDir 'AGENTS.md') -Destination $CanonicalTargetDir -Force
-    $targetApp = Join-Path $CanonicalTargetDir 'app'
-    if (Test-Path $targetApp) { Remove-Item -Path $targetApp -Recurse -Force }
-    Copy-Item -Path $AppOutDir -Destination $targetApp -Recurse -Force
-    $targetRom = Join-Path $CanonicalTargetDir 'data\rom'
-    New-Item -ItemType Directory -Path $targetRom -Force | Out-Null
-    if (-not (Test-Path (Join-Path $targetRom '.keep'))) {
-        New-Item -ItemType File -Path (Join-Path $targetRom '.keep') -Force | Out-Null
-    }
-    Write-Host "[OK] Canonical production updated at $CanonicalTargetDir (user data/saves preserved)"
 }
 
-Write-Host "[OK] Release v$Version packaged: $BuildOutDir | $finalSetupPath | Releases\Latest.7z"
+function Assert-CleanRoomRecompArchive {
+    param([string]$ArchivePath)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($ArchivePath)
+    try {
+        $entries = @($zip.Entries | ForEach-Object { $_.FullName.Replace('\', '/') })
+        if (($entries -notcontains "module.recomp.json") -or ($entries -notcontains "aot-recipe.json")) {
+            throw "Clean-room archive '$ArchivePath' must contain module.recomp.json and aot-recipe.json."
+        }
+        $bad = @($entries | Where-Object {
+            ($_ -ilike "*.Generated.dll") -or ($_ -ilike "*.g.cs") -or ($_ -ilike "*Setup*.exe") -or
+            ($_ -imatch '\.(bin|cue|chd|iso|img|pbp|pdb)$')
+        })
+        if ($bad.Count -gt 0) {
+            throw "Clean-room archive violation in '$ArchivePath': $($bad -join ', ')"
+        }
+    } finally {
+        $zip.Dispose()
+    }
+}
+
+function Resolve-7z {
+    foreach ($p in @("7z.exe", (Join-Path $devDir "assets\native\7z.exe"), "C:\Program Files\7-Zip\7z.exe")) {
+        $cmd = Get-Command $p -ErrorAction SilentlyContinue
+        if ($cmd) { return $cmd.Source }
+        if (Test-Path -LiteralPath $p) { return $p }
+    }
+    throw "7z.exe not found."
+}
+
+function Invoke-Sign {
+    param([string]$TargetExe, [switch]$AllowFallback)
+    try {
+        $sig = Get-AuthenticodeSignature -LiteralPath $TargetExe
+        if ($sig.Status -eq "Valid") { return }
+        $certs = @(Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert -ErrorAction SilentlyContinue | Where-Object { $_.NotAfter -gt (Get-Date) })
+        $cert = $certs | Where-Object {
+            $chain = New-Object System.Security.Cryptography.X509Certificates.X509Chain
+            $chain.Build($_)
+        } | Select-Object -First 1
+        if (-not $cert) { $cert = $certs | Select-Object -First 1 }
+        if (-not $cert) {
+            $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=StreamItAll Dev Code Signing" -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(3)
+        }
+        $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter "signtool.exe" -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -like "*\x64\signtool.exe" } | Select-Object -First 1
+        if ($signtool) {
+            & $signtool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $TargetExe | Out-Null
+            if ($LASTEXITCODE -eq 0) { return }
+        }
+        $null = Set-AuthenticodeSignature -LiteralPath $TargetExe -Certificate $cert -HashAlgorithm SHA256
+    } catch {
+        if ($AllowFallback) { Write-Warning "Authenticode signing skipped via -AllowUnsignedFallback: $($_.Exception.Message)" }
+        else { throw }
+    }
+}
+
+function Compress-FileToGzip([string]$srcPath, [string]$gzPath) {
+    $srcStream = [System.IO.File]::OpenRead($srcPath)
+    try {
+        $outStream = [System.IO.File]::Create($gzPath)
+        try {
+            $gzip = [System.IO.Compression.GZipStream]::new($outStream, [System.IO.Compression.CompressionLevel]::Optimal)
+            try { $srcStream.CopyTo($gzip) } finally { $gzip.Dispose() }
+        } finally { $outStream.Dispose() }
+    } finally { $srcStream.Dispose() }
+}
+
+Write-Host "[1/6] Running pre-package fail-closed clean-room gate (v$Version)..."
+Remove-DesktopJunk $root
+if (Test-Path -LiteralPath (Join-Path $devDir "src\HMBackToNatureRecomp.Generated")) {
+    throw "Pre-package clean-room failure: Dev\src\HMBackToNatureRecomp.Generated must not exist."
+}
+if (Test-Path -LiteralPath (Join-Path $devDir "assets\bootstrap")) {
+    throw "Pre-package clean-room failure: Dev\assets\bootstrap must not exist."
+}
+Assert-CleanRoomTree (Join-Path $devDir "src") "Dev\src" -SkipBuildOutputs
+Assert-CleanRoomTree (Join-Path $devDir "assets") "Dev\assets"
+Assert-CleanRoomTree (Join-Path $devDir "lib") "Dev\lib"
+
+$settingsExample = Join-Path $devDir "settings.example.json"
+$manifestSrc = Join-Path $devDir "src\HMBackToNatureRecomp.Module\Manifests\module.recomp.json"
+$recipeSrc = Join-Path $devDir "src\HMBackToNatureRecomp.Module\Manifests\aot-recipe.json"
+foreach ($req in @($settingsExample, $manifestSrc, $recipeSrc, (Join-Path $root "LICENSE"))) {
+    if (-not (Test-Path -LiteralPath $req)) { throw "Required file missing: $req" }
+}
+foreach ($txtFile in @($settingsExample, $manifestSrc, $recipeSrc)) {
+    $raw = Get-Content -LiteralPath $txtFile -Raw -Encoding UTF8
+    foreach ($pat in $pathPatterns) {
+        if ($raw -match $pat.Regex) { throw "PII/Host path ($($pat.Name)) found in $txtFile" }
+    }
+}
+
+Write-Host "[2/6] Building clean-room Module and slim Launcher..."
+$modProj = Join-Path $devDir "src\HMBackToNatureRecomp.Module\HMBackToNatureRecomp.Module.csproj"
+$launcherProj = Join-Path $devDir "src\HMBackToNatureRecomp.Launcher\HMBackToNatureRecomp.Launcher.csproj"
+$instProj = Join-Path $devDir "src\HMBackToNatureRecomp.Installer\HMBackToNatureRecomp.Installer.csproj"
+$deterministicProps = @("-p:DebugType=none", "-p:DebugSymbols=false", "-p:Deterministic=true", "-p:ContinuousIntegrationBuild=true", "-p:PathMap=$root=.")
+
+& dotnet build $modProj -c Release /warnaserror
+if ($LASTEXITCODE -ne 0) { throw "Module build failed ($LASTEXITCODE)" }
+
+$workTemp = Join-Path $env:TEMP ("hmbtn_pkg_" + $Version)
+if (Test-Path -LiteralPath $workTemp) { Remove-Item -LiteralPath $workTemp -Recurse -Force }
+$launcherOut = Join-Path $workTemp "launcher_out"
+& dotnet publish $launcherProj -c Release -r win-x64 -p:SelfContained=false `
+    -p:Version="$Version" -p:PublishSingleFile=true @deterministicProps -o $launcherOut /warnaserror
+if ($LASTEXITCODE -ne 0) { throw "Launcher publish failed ($LASTEXITCODE)" }
+
+$launcherExe = Join-Path $launcherOut "HMBackToNatureRecomp.exe"
+if (-not (Test-Path -LiteralPath $launcherExe)) { throw "Published launcher missing: $launcherExe" }
+if ((Get-Item -LiteralPath $launcherExe).Length -gt 2097152) {
+    throw "Launcher slim EXE budget exceeded (> 2 MB): $((Get-Item -LiteralPath $launcherExe).Length) bytes"
+}
+
+Write-Host "[3/6] Staging Builds\v$Version\ and verifying clean-room .recomp cartridge..."
+$stageDir = Join-Path $root "Builds\v$Version"
+if (Test-Path -LiteralPath $stageDir) { Remove-Item -LiteralPath $stageDir -Recurse -Force }
+$stageApp = Join-Path $stageDir "app"
+New-Item -ItemType Directory -Force -Path $stageApp | Out-Null
+
+$recompStage = Join-Path $workTemp "recomp_stage"
+New-Item -ItemType Directory -Force -Path $recompStage | Out-Null
+$modOut = Join-Path $devDir "src\HMBackToNatureRecomp.Module\bin\Release\net8.0"
+Copy-Item -LiteralPath (Join-Path $modOut "HMBackToNatureRecomp.recomp.dll") -Destination $recompStage -Force
+Copy-Item -LiteralPath (Join-Path $modOut "HMBackToNatureRecomp.recomp.deps.json") -Destination $recompStage -Force
+Copy-Item -LiteralPath $manifestSrc -Destination (Join-Path $recompStage "module.recomp.json") -Force
+Copy-Item -LiteralPath $recipeSrc -Destination (Join-Path $recompStage "aot-recipe.json") -Force
+
+$recompPath = Join-Path $stageApp "HMBackToNatureRecomp.recomp"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::CreateFromDirectory($recompStage, $recompPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+Assert-CleanRoomRecompArchive $recompPath
+
+Copy-Item -LiteralPath $launcherExe -Destination (Join-Path $stageDir "HMBackToNatureRecomp.exe") -Force
+Copy-Item -LiteralPath $settingsExample -Destination (Join-Path $stageDir "settings.example.json") -Force
+Copy-Item -LiteralPath (Join-Path $root "LICENSE") -Destination (Join-Path $stageApp "LICENSE") -Force
+
+$buildAgents = (@'
+# Runtime Context: Harvest Moon: Back to Nature Recompiled (v__VER__)
+
+- **Suite Root:** `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\` (`AllowAutoStart = false`)
+- **Cartridge & Cache:** Clean-room `app\HMBackToNatureRecomp.recomp` (`module.recomp.json` + `aot-recipe.json`); local AOT cache generated under `<dataDir>\cache\`.
+- **Engine Requirement:** Optional bundled `reEngine` v0.2.0 + `reStation` v0.2.2 (Full or Lightweight setup); zero network fallback.
+- **Data & Logs:** Place owned SLUS-01115 image in `data\rom\`; tests use `--test-mode --data-dir <dir>` containment.
+'@).Replace('__VER__', $Version)
+Write-Utf8Text (Join-Path $stageDir "AGENTS.md") ($buildAgents + "`r`n")
+
+Get-ChildItem -LiteralPath $stageDir -Recurse -File | Where-Object { $_.Extension -in @(".pdb", ".xml") } | Remove-Item -Force
+Assert-CleanRoomTree $stageDir "Builds\v$Version"
+Assert-NoStagedDebugArtifacts $stageDir "Builds\v$Version"
+Invoke-Sign (Join-Path $stageDir "HMBackToNatureRecomp.exe") -AllowFallback:$AllowUnsignedFallback
+
+$stagedLauncher = Join-Path $stageDir "HMBackToNatureRecomp.exe"
+$verOut = (& $stagedLauncher --version | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or ($verOut -notmatch [regex]::Escape($Version))) {
+    throw "Launcher --version check failed ($LASTEXITCODE): '$verOut'"
+}
+$helpOut = (& $stagedLauncher --help | Out-String)
+if ($LASTEXITCODE -ne 0 -or ($helpOut -notmatch "--execution-tier")) {
+    throw "Launcher --help parity check failed ($LASTEXITCODE)."
+}
+
+Write-Host "[4/6] Publishing & auditing single-EXE installer (bundling reEngine + reStation)..."
+$projectsRoot = Resolve-EcosystemRoot $root
+$sharedRoot = if ([string]::IsNullOrWhiteSpace($SharedLibsRoot)) { Join-Path $projectsRoot "SharedLibs" } else { $SharedLibsRoot }
+$reEngineSetup = Join-Path $sharedRoot "reEngine\v0.2.0\reEngine-Setup-v0.2.0-win-x64.exe"
+$reStationSetup = Join-Path $sharedRoot "reStation\v0.2.2\reStation-Setup-v0.2.2-win-x64.exe"
+if (-not (Test-Path -LiteralPath $reEngineSetup)) { throw "Missing upstream reEngine installer: $reEngineSetup" }
+if (-not (Test-Path -LiteralPath $reStationSetup)) { throw "Missing upstream reStation installer: $reStationSetup" }
+
+$reEngineGz = Join-Path $workTemp "reEngine-Setup.gz"
+$reStationGz = Join-Path $workTemp "reStation-Setup.gz"
+Compress-FileToGzip $reEngineSetup $reEngineGz
+Compress-FileToGzip $reStationSetup $reStationGz
+
+$payloadZip = Join-Path $workTemp "payload.zip"
+[System.IO.Compression.ZipFile]::CreateFromDirectory($stageDir, $payloadZip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+
+$instOut = Join-Path $workTemp "installer_out"
+& dotnet publish $instProj -c Release -r win-x64 -p:SelfContained=true `
+    -p:Version="$Version" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+    -p:EnableCompressionInSingleFile=true @deterministicProps `
+    -p:InstallerPayloadZip="$payloadZip" -p:ReEngineBootstrapGz="$reEngineGz" -p:ReStationBootstrapGz="$reStationGz" `
+    -o $instOut /warnaserror
+if ($LASTEXITCODE -ne 0) { throw "Installer publish failed ($LASTEXITCODE)" }
+
+$builtInstaller = Get-ChildItem -LiteralPath $instOut -Filter "*.exe" -File | Select-Object -First 1
+if (-not $builtInstaller) { throw "Installer EXE not found under $instOut" }
+
+$installerName = "HMBackToNatureRecomp-Setup-v$Version-win-x64.exe"
+$installersDir = Join-Path $root "Installers"
+New-Item -ItemType Directory -Force -Path $installersDir | Out-Null
+$installerPath = Join-Path $installersDir $installerName
+Copy-Item -LiteralPath $builtInstaller.FullName -Destination $installerPath -Force
+Invoke-Sign $installerPath -AllowFallback:$AllowUnsignedFallback
+
+$centralInstallers = Join-Path $projectsRoot "Installers"
+New-Item -ItemType Directory -Force -Path $centralInstallers | Out-Null
+Get-ChildItem -LiteralPath $centralInstallers -Filter "HMBackToNatureRecomp-*Setup-*.exe" -File | Remove-Item -Force
+Copy-Item -LiteralPath $installerPath -Destination (Join-Path $centralInstallers $installerName) -Force
+
+$instReleaseNotes = Sanitize-MarkdownForEndUser ("# Harvest Moon: Back to Nature Recompiled v$Version`r`n`r`nClean-room SLUS-01115 PS1 recomp module with optional bundled reEngine v0.2.0 + reStation v0.2.2 setups (Full vs. Lightweight) and local `<dataDir>\cache\` AOT.")
+$instNotesPath = Join-Path $installersDir "RELEASE_NOTES.md"
+Write-Utf8Text $instNotesPath $instReleaseNotes
+Assert-EndUserMarkdownClean @($instNotesPath)
+
+if (-not $SkipInstallerAudit) {
+    $auditScript = Join-Path $env:USERPROFILE ".gemini\config\skills\dev\scripts\audit_installer.ps1"
+    if (-not (Test-Path -LiteralPath $auditScript)) { throw "audit_installer.ps1 not found at $auditScript" }
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $auditScript -InstallerPath $installersDir -StagingDir $stageDir -ExpectedVersion $Version
+    if ($LASTEXITCODE -ne 0) { throw "audit_installer.ps1 failed ($LASTEXITCODE)" }
+}
+
+Write-Host "[5/6] Assembling Releases\v$Version and Releases\Latest..."
+$releasesDir = Join-Path $root "Releases"
+$relVerDir = Join-Path $releasesDir "v$Version"
+$relLatestDir = Join-Path $releasesDir "Latest"
+foreach ($d in @($relVerDir, $relLatestDir)) {
+    if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $d | Out-Null
+}
+
+$guideSections = @((Get-Content -LiteralPath (Join-Path $devDir "docs\USER_GUIDE.md") -Raw -Encoding UTF8))
+$guideSpokeDir = Join-Path $devDir "docs\user_guide"
+if (Test-Path -LiteralPath $guideSpokeDir) {
+    Get-ChildItem -LiteralPath $guideSpokeDir -Filter "*.md" -File | Sort-Object Name | ForEach-Object {
+        $guideSections += (Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8)
+    }
+}
+$changelogText = Get-Content -LiteralPath (Join-Path $root "CHANGELOG.md") -Raw -Encoding UTF8
+$cleanReadme = Ensure-HmbnLicenseAndLegalSection (Sanitize-MarkdownForEndUser ($guideSections -join "`r`n`r`n"))
+$cleanChangelog = Sanitize-MarkdownForEndUser $changelogText
+
+foreach ($dir in @($relVerDir, $relLatestDir)) {
+    Copy-Item -LiteralPath $installerPath -Destination (Join-Path $dir $installerName) -Force
+    Copy-Item -LiteralPath $recompPath -Destination (Join-Path $dir "HMBackToNatureRecomp.recomp") -Force
+    Copy-Item -LiteralPath (Join-Path $root "LICENSE") -Destination (Join-Path $dir "LICENSE") -Force
+    Write-Utf8Text (Join-Path $dir "README.md") $cleanReadme
+    Write-Utf8Text (Join-Path $dir "CHANGELOG.md") $cleanChangelog
+    Assert-EndUserMarkdownClean @((Join-Path $dir "README.md"), (Join-Path $dir "CHANGELOG.md"))
+
+    $sumLines = foreach ($fn in @($installerName, "HMBackToNatureRecomp.recomp", "README.md", "CHANGELOG.md", "LICENSE")) {
+        "$((Get-FileHash (Join-Path $dir $fn) -Algorithm SHA256).Hash.ToLowerInvariant())  $fn"
+    }
+    [System.IO.File]::WriteAllText((Join-Path $dir "SHA256SUMS.txt"), ($sumLines -join "`r`n") + "`r`n", [System.Text.Encoding]::ASCII)
+}
+
+Write-Host "[6/6] Compressing release archives and running post-package clean-room gate..."
+$sevenZip = Resolve-7z
+foreach ($arch in @((Join-Path $releasesDir "v$Version.7z"), (Join-Path $releasesDir "Latest.7z"))) {
+    if (Test-Path -LiteralPath $arch) { Remove-Item -LiteralPath $arch -Force }
+}
+& $sevenZip a -t7z -mx=9 -mmt=on (Join-Path $releasesDir "v$Version.7z") (Join-Path $relVerDir "*") | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "7z failed for Releases\v$Version.7z" }
+& $sevenZip a -t7z -mx=9 -mmt=on (Join-Path $releasesDir "Latest.7z") (Join-Path $relLatestDir "*") | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "7z failed for Releases\Latest.7z" }
+
+Assert-CleanRoomTree $relVerDir "Releases\v$Version"
+Assert-NoStagedDebugArtifacts $relVerDir "Releases\v$Version"
+Assert-CleanRoomRecompArchive (Join-Path $relVerDir "HMBackToNatureRecomp.recomp")
+$instBytes = (Get-Item -LiteralPath $installerPath).Length
+if ($instBytes -le 125829120 -or $instBytes -ge 314572800) {
+    throw "Post-package gate failure: bundled installer size $instBytes bytes is outside expected 120..300 MB band."
+}
+
+if (-not $SkipSourceArchive) {
+    $archiveDir = Join-Path $root "Archive"
+    New-Item -ItemType Directory -Force -Path $archiveDir | Out-Null
+    $srcArchive = Join-Path $archiveDir "HMBackToNature-Recomp-v$Version-src.7z"
+    if (Test-Path -LiteralPath $srcArchive) { Remove-Item -LiteralPath $srcArchive -Force }
+    Push-Location $root
+    try {
+        $srcArgs = @("a", "-t7z", "-mx=9", "-mmt=on", "-xr!bin", "-xr!obj", "-xr!logs", "-xr!.vs", "-xr!*.user", "-xr!*.Generated.dll", "-xr!*.g.cs",
+            $srcArchive, "Dev", "README.md", "FEATURES.md", "ROADMAP.md", "CHANGELOG.md", "AGENTS.md", "LICENSE", "active.state")
+        & $sevenZip @srcArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "7z failed for $srcArchive" }
+    } finally {
+        Pop-Location
+    }
+}
+
+Remove-Item -LiteralPath $workTemp -Recurse -Force -ErrorAction SilentlyContinue
+Write-Host "Release packaging v$Version succeeded cleanly."

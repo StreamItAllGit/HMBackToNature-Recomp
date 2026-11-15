@@ -1,184 +1,147 @@
 // @module: HMBackToNatureRecomp.Launcher.Program
-// @purpose: Entry point for HMBackToNatureRecomp launcher with embedded assembly resolution and exit contract.
-// @depends-on: Foundation.Core, Foundation.Launcher, reEngine.Core
+// @purpose: Slim offline Harvest Moon: Back to Nature Recompiled v0.2.0 launcher resolving clean-room .recomp cartridge and side-by-side reStation 0.2.x runtime.
+// @depends-on: System.Reflection, System.Runtime.InteropServices, Foundation.Core, reStation.Contracts
 // @exports: Program
 
 using System.Reflection;
-using System.Runtime.CompilerServices;
-using System.Runtime.Loader;
+using System.Runtime.InteropServices;
 using Foundation.Core;
+using HMBackToNatureRecomp.Launcher.Manifests;
+using HMBackToNatureRecomp.Launcher.Settings;
+using reStation.Contracts;
 
 namespace HMBackToNatureRecomp.Launcher;
 
 internal static class Program
 {
-    private static readonly object ResolverLock = new();
-    private static bool _resolverRegistered;
+    private const string EmbeddedPrefix = "HMBackToNatureRecomp.Launcher.Assemblies.";
+    private const int AttachParentProcess = -1;
 
-    internal static string? BaseDirectoryOverrideForTests { get; set; }
+    static Program() => AppDomain.CurrentDomain.AssemblyResolve += ResolveEmbeddedAssembly;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AttachConsole(int dwProcessId);
 
     [STAThread]
-    internal static int Main(string[] args)
+    private static int Main(string[] args)
     {
-        EnsureEmbeddedAssemblyResolver();
-        return Run(args, CancellationToken.None);
+        if (args.Length > 0 && !Console.IsOutputRedirected && !Console.IsErrorRedirected && OperatingSystem.IsWindows())
+        {
+            try { _ = AttachConsole(AttachParentProcess); } catch (EntryPointNotFoundException) { }
+        }
+        try { return Run(args); }
+        finally { Console.Out.Flush(); Console.Error.Flush(); }
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    internal static int Run(string[] args, CancellationToken externalCt = default)
+    internal static int Run(string[] args, CancellationToken ct) =>
+        ct.IsCancellationRequested ? 130 : Run(args, baseDirOverride: null);
+
+    internal static int Run(string[] args, string? baseDirOverride = null)
     {
-        EnsureEmbeddedAssemblyResolver();
-        if (!LauncherCliParser.TryParse(args, out var options, out var parseError))
-        {
-            Console.Error.WriteLine(parseError);
-            return 2;
-        }
+        args ??= Array.Empty<string>();
+        LauncherCliOptions options;
+        try { options = LauncherCliAndContainment.ParseArgs(args); }
+        catch (ArgumentException ex) { Console.Error.WriteLine($"Launcher argument error: {ex.Message}"); return 2; }
 
-        if (options.ShowHelp)
-        {
-            LauncherHelpText.PrintHelp();
-            return 0;
-        }
+        if (options.ShowHelp) { Console.WriteLine(LauncherHelpText.Usage); return 0; }
+        if (options.ShowVersion) { Console.WriteLine($"HMBackToNatureRecomp {LauncherCliAndContainment.ProductVersion}"); return 0; }
 
-        if (options.ShowVersion)
+        string baseDir = string.IsNullOrWhiteSpace(baseDirOverride) ? AppContext.BaseDirectory : Path.GetFullPath(baseDirOverride);
+        SandboxEnvironment sandbox;
+        try
         {
-            LauncherHelpText.PrintVersion();
-            return 0;
+            sandbox = new SandboxEnvironment("hmbacktonature-recomp", args, baseDir, "settings.json");
+            LauncherCliAndContainment.EnforceSandboxContainment(options, sandbox);
         }
+        catch (InvalidOperationException ex) { Console.Error.WriteLine(ex.Message); return 3; }
 
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(externalCt);
-        ConsoleCancelEventHandler? cancelHandler = (_, e) =>
-        {
-            e.Cancel = true;
-            cts.Cancel();
-        };
-        Console.CancelKeyPress += cancelHandler;
+        using var log = new LauncherLogSession(sandbox.LogDirectory, options.EnableLogs || options.TestMode);
+        if (options.AutoStartIgnored)
+            log.Warn("CLI", "--autostart ignored because AllowAutoStart is false.");
+
+        CrashBundleService.RegisterGlobalHandlers(sandbox.LogDirectory, "hmbacktonature-recomp", LauncherCliAndContainment.ProductVersion, () => log.RecentLines);
+        log.Info("BOOT", $"HMBackToNatureRecomp v{LauncherCliAndContainment.ProductVersion} testMode={options.TestMode} headless={options.Headless} verify={options.VerifyOnly}");
 
         try
         {
-            return ExecuteCoreAsync(args, options, cts.Token).GetAwaiter().GetResult();
+            if (!options.VerifyOnly)
+            {
+                string fullDataDir = Path.GetFullPath(sandbox.DataDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (Path.GetFullPath(sandbox.ConfigFilePath).StartsWith(fullDataDir, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { SettingsMigrator.MigrateAllIfNeeded(sandbox.DataDirectory, sandbox.ConfigFilePath, m => log.Info("MIGRATE", m), m => log.Warn("MIGRATE", m)); }
+                    catch (Exception mex) when (mex is IOException or UnauthorizedAccessException or InvalidOperationException) { log.Warn("MIGRATE", mex.Message); }
+                }
+                try { DiscManifestMigrator.MigrateIfNeeded(sandbox.DataDirectory, m => log.Info("MIGRATE", m), m => log.Warn("MIGRATE", m)); }
+                catch (Exception dex) when (dex is IOException or UnauthorizedAccessException or InvalidOperationException) { log.Warn("MIGRATE", dex.Message); }
+                LauncherContainmentAndModule.TryRunOptInLegacyMigration(sandbox.DataDirectory, options, log);
+            }
+
+            string modulePath = LauncherContainmentAndModule.ResolveModulePackagePath(baseDir, options.ModulePath);
+            ReStationModuleManifest manifest = LauncherContainmentAndModule.ValidateCleanRoomAndLoadManifest(modulePath, baseDir, sandbox, options, log);
+
+            string? preloadMedia = LauncherContainmentAndModule.SelectPrimaryPreloadMediaFile(sandbox.DataDirectory, baseDir, modulePath);
+            LauncherContainmentAndModule.ValidateByoMediaAvailability(options, sandbox, preloadMedia);
+
+            string? playerExe = LauncherLoggerAndRunner.ResolvePlayerExecutable(baseDir, options, manifest, out string engineDiag);
+            if (playerExe is null)
+            {
+                if (LauncherLoggerAndRunner.LaunchSeamForTests is not null &&
+                    string.IsNullOrWhiteSpace(options.EngineDir) && string.IsNullOrWhiteSpace(options.EnginesRootDir) &&
+                    string.IsNullOrWhiteSpace(options.ReEngineDir) && string.IsNullOrWhiteSpace(options.SuiteDir))
+                {
+                    playerExe = Path.Combine(baseDir, "reStation.Player.exe");
+                    log.Warn("ENGINE", $"LaunchSeamForTests active without on-disk engine; using synthetic target '{playerExe}'.");
+                }
+                else
+                {
+                    LauncherLoggerAndRunner.ReportMissingEngine(options, engineDiag, log);
+                    return 4;
+                }
+            }
+            else
+            {
+                log.Info("ENGINE", engineDiag);
+            }
+
+            string[] forwarded = LauncherContainmentAndModule.BuildEffectiveForwardedArgs(options, sandbox, modulePath, preloadMedia);
+            return LauncherLoggerAndRunner.LaunchPlayer(playerExe, forwarded, baseDir, options, log);
         }
-        catch (SandboxContainmentException ex)
+        catch (OperationCanceledException)
         {
+            Console.Error.WriteLine("Launch canceled.");
+            return 130;
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("Sandbox Violation", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("Containment Violation", StringComparison.OrdinalIgnoreCase))
+        {
+            log.Error("SANDBOX", ex.Message);
             Console.Error.WriteLine(ex.Message);
             return 3;
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or InvalidDataException)
         {
-            return 130;
+            log.Error("PACKAGE", ex.Message);
+            Console.Error.WriteLine(ex.Message);
+            return 4;
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Unhandled launcher failure: {ex.Message}");
+            log.Error("FATAL", $"{ex.GetType().Name}: {ex.Message}");
+            CrashBundleService.TryWriteCrashBundle(sandbox.LogDirectory, "hmbacktonature-recomp", LauncherCliAndContainment.ProductVersion, ex, log.RecentLines);
+            Console.Error.WriteLine(ex.Message);
             return 1;
         }
-        finally
-        {
-            Console.CancelKeyPress -= cancelHandler;
-        }
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static async Task<int> ExecuteCoreAsync(string[] rawArgs, LauncherCliOptions options, CancellationToken ct)
+    private static Assembly? ResolveEmbeddedAssembly(object? sender, ResolveEventArgs args)
     {
-        ct.ThrowIfCancellationRequested();
-        var baseDir = Path.GetFullPath(BaseDirectoryOverrideForTests ?? AppContext.BaseDirectory);
-
-        if (LauncherExecutionHost.LaunchSeamForTests is null && BaseDirectoryOverrideForTests is null)
-        {
-            var trampolineTarget = LauncherExecutionHost.TryResolveTrampolineTarget(baseDir);
-            if (!string.IsNullOrWhiteSpace(trampolineTarget))
-            {
-                return LauncherExecutionHost.RunTrampoline(trampolineTarget, rawArgs, ct);
-            }
-        }
-
-        var sandbox = new SandboxEnvironment(
-            LauncherHelpText.AppId,
-            rawArgs,
-            baseDir,
-            defaultConfigFileName: "settings.json");
-
-        LauncherContainmentGuard.EnforceSandboxContainment(sandbox, options, baseDir);
-
-        Directory.CreateDirectory(sandbox.DataDirectory);
-        Directory.CreateDirectory(sandbox.LogDirectory);
-
-        var recentLogs = new List<string>(32);
-        CrashBundleService.RegisterGlobalHandlers(
-            sandbox.LogDirectory,
-            LauncherHelpText.AppId,
-            LauncherHelpText.GetProductVersion(),
-            () => recentLogs);
-
-        var sink = new CappedSharedLogSink(Path.Combine(sandbox.LogDirectory, "launcher.log"));
-        void Log(string line)
-        {
-            sink.AppendLine(line);
-            lock (recentLogs)
-            {
-                if (recentLogs.Count >= 32) recentLogs.RemoveAt(0);
-                recentLogs.Add(line);
-            }
-        }
-
-        LauncherMediaResolver.EnsureDataRomSkeleton(sandbox.DataDirectory, Log);
-        LauncherContainmentGuard.TryInvokeMergedMigrators(sandbox.DataDirectory, sandbox.ConfigFilePath, Log);
-
-        if (!LauncherMediaResolver.TryResolveModuleAndMedia(options, sandbox, baseDir, out var media, out var missingError) ||
-            media is null)
-        {
-            Log($"[ERROR] {missingError}");
-            Console.Error.WriteLine(missingError);
-            return 4;
-        }
-
-        try
-        {
-            return await LauncherExecutionHost.ExecutePlayerAsync(options, sandbox, media, sink, baseDir, ct)
-                .ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            return 130;
-        }
-        catch (Exception ex) when (ex is not SandboxContainmentException)
-        {
-            Log($"[FATAL] {ex}");
-            CrashBundleService.TryWriteCrashBundle(
-                sandbox.LogDirectory,
-                LauncherHelpText.AppId,
-                LauncherHelpText.GetProductVersion(),
-                ex,
-                recentLogs);
-            throw;
-        }
-    }
-
-    private static void EnsureEmbeddedAssemblyResolver()
-    {
-        if (_resolverRegistered) return;
-        lock (ResolverLock)
-        {
-            if (_resolverRegistered) return;
-            AssemblyLoadContext.Default.Resolving += ResolveEmbeddedAssembly;
-            _resolverRegistered = true;
-        }
-    }
-
-    private static Assembly? ResolveEmbeddedAssembly(AssemblyLoadContext context, AssemblyName assemblyName)
-    {
-        var simpleName = assemblyName.Name;
+        string? simpleName = new AssemblyName(args.Name).Name;
         if (string.IsNullOrWhiteSpace(simpleName)) return null;
-
-        var resourceName = $"{simpleName}.dll";
-        using var stream = typeof(Program).Assembly.GetManifestResourceStream(resourceName);
-        if (stream is not null)
-        {
-            return context.LoadFromStream(stream);
-        }
-
-        var localDll = Path.Combine(AppContext.BaseDirectory, resourceName);
-        return File.Exists(localDll) ? context.LoadFromAssemblyPath(localDll) : null;
+        string resourceName = $"{EmbeddedPrefix}{simpleName}.dll";
+        using Stream? stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName);
+        if (stream is null) return null;
+        using var ms = new MemoryStream();
+        stream.CopyTo(ms);
+        return Assembly.Load(ms.ToArray());
     }
 }

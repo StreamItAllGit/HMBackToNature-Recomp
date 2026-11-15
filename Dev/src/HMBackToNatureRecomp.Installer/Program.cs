@@ -1,208 +1,224 @@
 // @module: HMBackToNatureRecomp.Installer.Program
-// @purpose: Entry point for the 4-pillar HMBackToNature-Recomp Setup executable.
-// @depends-on: Foundation.Core, Foundation.Installer
+// @purpose: 4-pillar Windows Setup/Upgrade/Uninstall host for Harvest Moon: Back to Nature Recompiled v0.2.0 (optional bundled reEngine v0.2.0 + reStation v0.2.2 with smart auto-default).
+// @depends-on: System.Drawing, System.Reflection, System.Windows.Forms, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap
 // @exports: Program
 
+using System.Drawing;
 using System.Reflection;
+using System.Windows.Forms;
 using Foundation.Core;
 using Foundation.Installer;
+using reEngine.Core.Bootstrap;
 
 namespace HMBackToNatureRecomp.Installer;
 
 internal static class Program
 {
-    internal const string PayloadResourceName = "HMBackToNatureRecomp.Installer.Embedded.payload.zip";
+    private const string WindowIconResource = "HMBackToNatureRecomp.Installer.Assets.HMBackToNature-Recomp.ico";
+    private const string HeaderLogoResource = "HMBackToNatureRecomp.Installer.Assets.HMBackToNature-Recomp.png";
 
     [STAThread]
-    internal static int Main(string[] args) => Run(args);
+    private static int Main(string[] args) => Run(args);
 
-    internal static InstallerAppDescriptor CreateDescriptor() => new(
-        ProductName: "HMBackToNatureRecomp",
-        DisplayName: "Harvest Moon - Back to Nature",
-        Publisher: "Stream",
-        Version: GetProductVersion(),
-        MainExecutableRelativePath: "HMBackToNatureRecomp.exe",
-        Subtitle: "Clean-Room Module (SLUS-01115) for reStation",
-        EmbeddedPayloadResourceName: PayloadResourceName,
-        BrandAccentHex: "#5CB85C",
-        AllowAutoStart: false);
-
-    internal static int Run(string[] rawArgs)
+    internal static int Run(string[] args)
     {
-        if (!InstallerArgsAndContainment.TryParseAndNormalize(rawArgs, out var cli, out var parseError))
+        args ??= Array.Empty<string>();
+        string[] strippedArgs = InstallerTrampolineHelper.StripTrampolineArgs(args, out int? waitPid);
+        InstallerTrampolineHelper.WaitForParentExit(waitPid);
+
+        InstallerAppDescriptor descriptor = CreateDescriptor();
+        string[] cleanArgs = InstallerTrampolineHelper.SanitizeArgs(strippedArgs);
+        if (InstallerArgsAndContainment.HasUnknownOrMalformedFlags(cleanArgs))
         {
-            Console.Error.WriteLine(parseError);
+            Console.Error.WriteLine("Setup argument error: unrecognized or malformed flag.");
             return 2;
         }
+        if (InstallerTrampolineHelper.TryHandleInPlaceUninstallTrampoline(descriptor, cleanArgs, typeof(Program).Assembly, out int trampolineExit))
+            return trampolineExit;
 
-        var baseDir = Path.GetFullPath(AppContext.BaseDirectory);
-        if (!InstallerArgsAndContainment.TryValidateContainment(cli, baseDir, out var containmentError))
+        HostCliOptions host = InstallerArgsAndContainment.ExtractHostArgs(cleanArgs);
+        if (!string.IsNullOrWhiteSpace(host.DumpUiPreviewPath)) return RunUiPreviewDump(descriptor, host);
+
+        InstallerCliOptions cli;
+        try { cli = InstallerEngine.ParseCliArgs(host.ForwardedArgs, descriptor); }
+        catch (Exception ex) { Console.Error.WriteLine($"Setup argument error: {ex.Message}"); return 2; }
+
+        var ctx = new InstallerSandboxContext(cli.DataDir, cli.ConfigPath, cli.LogDir, cli.TestMode, cli.DryRun, cli.Headless,
+            descriptor.EnvPrefix, cli.InstallDir, cli.VisibleTest, cli.SandboxRoot);
+        try { InstallerArgsAndContainment.ValidateContainmentSync(ctx, host); }
+        catch (InvalidOperationException ex) { Console.Error.WriteLine(ex.Message); return 3; }
+
+        string effectiveInstallDir = InstallerArgsAndContainment.ResolveEffectiveInstallDir(host, ctx, descriptor);
+        string effectiveDataDir = InstallerArgsAndContainment.ResolveEffectiveDataDir(host, ctx, effectiveInstallDir);
+
+        SuiteBootstrapPlan plan = InstallerBootstrapHelper.InspectSuiteForProfile(host, ctx, effectiveInstallDir);
+        string selectedProfile = InstallerBootstrapHelper.ResolveEffectiveProfile(host, plan);
+        ctx.WriteLog("PROFILE", $"Selected profile='{selectedProfile}' (explicit={host.HasExplicitProfile}; {plan.Summary})");
+
+        string? secondaryDir = !string.IsNullOrWhiteSpace(host.ReEngineDir) ? Path.GetFullPath(host.ReEngineDir)
+            : (!string.IsNullOrWhiteSpace(host.SuiteDir) || !ctx.TestMode ? plan.TargetReEngineDir : null);
+        bool showShowcase = host.VisibleTest && !host.Silent && !host.Headless && !host.Uninstall && OperatingSystem.IsWindows();
+        bool interactiveGui = !host.Silent && !host.Headless && !host.TestMode && !host.DryRun && !host.VerifyOnly
+            && !host.Uninstall && !host.VisibleTest && !host.ShowHelp && !host.ShowVersion
+            && string.IsNullOrWhiteSpace(cli.InstallDir) && OperatingSystem.IsWindows();
+
+        int exitCode;
+        if (showShowcase || interactiveGui)
         {
-            Console.Error.WriteLine(containmentError);
-            return 3;
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+            using InstallerWizardForm wizard = CreateConfiguredWizard(descriptor, ctx, effectiveInstallDir, cli.PayloadPath,
+                selectedProfile, secondaryDir, host.MigrateLegacy, showShowcase ? 3000 : 0, host);
+            Application.Run(wizard);
+            exitCode = wizard.ExitCode;
         }
-
-        var descriptor = CreateDescriptor();
-        var sandboxAncestor = InstallerArgsAndContainment.FindAncestorNamed(baseDir, "Sandbox");
-        var fallbackInstall = !string.IsNullOrWhiteSpace(cli.DataDir)
-            ? Path.Combine(Path.GetFullPath(cli.DataDir), "app")
-            : sandboxAncestor is not null
-                ? Path.Combine(sandboxAncestor, "app")
-                : Path.Combine(baseDir, "sandbox-install");
-
-        var sandboxCtx = new InstallerSandboxContext(
-            cliDataDir: cli.DataDir,
-            cliConfigPath: cli.ConfigPath,
-            cliLogDir: cli.LogDir,
-            testMode: cli.TestMode,
-            dryRun: cli.DryRun,
-            headless: cli.Headless,
-            envPrefix: descriptor.EnvPrefix,
-            fallbackTestInstallDir: fallbackInstall,
-            visibleTest: cli.VisibleTest);
-
-        if (cli.VisibleTest && !cli.Silent)
+        else
         {
-            var previewEngine = new InstallerEngine(descriptor, sandboxCtx, typeof(Program).Assembly);
-            return InstallerTrampolineHelper.RunVisiblePreview(previewEngine, sandboxCtx, cli, baseDir);
+            bool runInstall = !host.Uninstall && !host.VerifyOnly && !host.DryRun && !host.ShowHelp && !host.ShowVersion;
+            if (runInstall)
+            {
+                BundleRuntimeResult boot = InstallerRuntimeBundleHelper.EnsureBundledRuntimesIfFullAsync(
+                    host, ctx, effectiveInstallDir, selectedProfile, secondaryDir, null, CancellationToken.None).GetAwaiter().GetResult();
+                if (!boot.Success) { ctx.WriteLog("ERROR", boot.Message); Console.Error.WriteLine(boot.Message); return 1; }
+                if (boot.EffectiveReEngineDir is not null) secondaryDir = boot.EffectiveReEngineDir;
+            }
+            string[] cliArgs = (!host.HasExplicitProfile && runInstall) ? [.. host.ForwardedArgs, "--profile", selectedProfile] : host.ForwardedArgs;
+            exitCode = StandardInstallerHost.Run(descriptor, cliArgs, typeof(Program).Assembly);
+            if (exitCode == 0 && runInstall && !host.VisibleTest)
+            {
+                InstallerBootstrapHelper.EnsureInstalledPreloadRomDir(effectiveInstallDir);
+                InstallerLegacyMigrationHelper.PersistInstallProfileSettings(effectiveDataDir, effectiveInstallDir, selectedProfile, secondaryDir, host.SuiteDir, ctx);
+                if (host.MigrateLegacy) InstallerLegacyMigrationHelper.TryMigrateLegacyInstall(effectiveDataDir, effectiveInstallDir, host, ctx);
+            }
         }
+        if (host.Uninstall && exitCode == 0) InstallerTrampolineHelper.ScheduleSelfDeleteIfInTrampolineTemp(Environment.ProcessPath);
+        return exitCode;
+    }
 
-        var hostArgs = BuildContainmentAlignedHostArgs(cli, sandboxCtx);
-        if (cli.ShowHelp || cli.ShowVersion || cli.Verify || cli.DryRun || cli.Uninstall)
+    internal static InstallerAppDescriptor CreateDescriptor() => new(
+        ProductName: "HMBackToNatureRecomp", DisplayName: "Harvest Moon: Back to Nature Recompiled", Publisher: "StreamItAll",
+        Version: InstallerArgsAndContainment.ProductVersion, MainExecutableRelativePath: "HMBackToNatureRecomp.exe",
+        Subtitle: "Clean-Room PC Setup — Optional reEngine + reStation 0.2.x",
+        EmbeddedPayloadResourceName: "HMBackToNatureRecomp.Installer.Embedded.payload.zip", BrandAccentHex: "#5CB85C",
+        AllowAutoStart: false, StudioName: ReEnginePackagingConstants.StudioName, SuiteName: ReEnginePackagingConstants.SuiteName,
+        UmbrellaSubpath: InstallerArgsAndContainment.UmbrellaSubpath, DefaultProfile: ReEnginePackagingConstants.DefaultInstallProfile);
+
+    internal static InstallerThemeOptions CreateThemeOptions(
+        InstallerAppDescriptor? descriptor = null, InstallerSandboxContext? ctx = null,
+        string? initialSecondaryDir = null, bool allowLegacyMigration = false)
+    {
+        InstallerAppDescriptor desc = descriptor ?? CreateDescriptor();
+        string? effectiveSec = !string.IsNullOrWhiteSpace(initialSecondaryDir) ? initialSecondaryDir
+            : (ctx?.ConfigOverride?.ReEngineInstallDir ?? ctx?.ConfigOverride?.SuiteInstallDir);
+        if (effectiveSec is null && ctx is null) effectiveSec = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir();
+
+        return new InstallerThemeOptions
         {
-            return StandardInstallerHost.Run(descriptor, hostArgs, typeof(Program).Assembly);
+            AppId = "hmbacktonature-recomp", DisplayName = desc.DisplayName, Version = desc.Version,
+            Subtitle = desc.EffectiveSubtitle, ExecutableFileName = desc.MainExecutableRelativePath,
+            BrandAccentHex = "#5CB85C", WindowIconResource = WindowIconResource, HeaderLogoResource = HeaderLogoResource,
+            DefaultInstallDir = desc.CanonicalDefaultInstallDir, AllowAutoStart = false, BootstrapSharedSuiteDaemon = false,
+            StudioName = ReEnginePackagingConstants.StudioName, SuiteName = ReEnginePackagingConstants.SuiteName,
+            UmbrellaSubpath = InstallerArgsAndContainment.UmbrellaSubpath, DefaultProfileId = ReEnginePackagingConstants.DefaultInstallProfile,
+            AvailableProfiles = [
+                new InstallerProfileOption("lightweight", InstallerProfileKind.Lightweight, "Lightweight", "Clean-room module + launcher only.", true),
+                new InstallerProfileOption("full", InstallerProfileKind.Full, "Full", "Installs/upgrades bundled reEngine + reStation 0.2.x + module.", false)
+            ],
+            SecondaryPathPicker = string.IsNullOrWhiteSpace(effectiveSec) ? null
+                : new SecondaryPathPickerOptions("--reengine-dir", "Companion reEngine Directory:", effectiveSec, null, "Path to reEngine v0.2.x root."),
+            AllowLegacyMigration = allowLegacyMigration || (ctx?.ConfigOverride?.MigrateLegacy ?? false)
+        };
+    }
+
+    internal static InstallerWizardForm CreateConfiguredWizard(
+        InstallerAppDescriptor descriptor, InstallerSandboxContext ctx, string? initialInstallDir = null,
+        string? externalPayloadPath = null, string? initialProfileId = null, string? initialSecondaryDir = null,
+        bool initialMigrateLegacy = false, int showShowcaseAutoCloseMs = 0, HostCliOptions? host = null)
+    {
+        InstallerThemeOptions theme = CreateThemeOptions(descriptor, ctx, initialSecondaryDir, initialMigrateLegacy);
+        var sbxArgs = new List<string>();
+        if (ctx.TestMode) sbxArgs.Add("--test-mode");
+        string? sbxRoot = !string.IsNullOrWhiteSpace(ctx.DataDirectory) ? ctx.DataDirectory : ctx.SandboxRoot;
+        if (!string.IsNullOrWhiteSpace(sbxRoot)) { sbxArgs.Add("--data-dir"); sbxArgs.Add(sbxRoot); }
+
+        var coreEngine = new InstallerEngineCore(theme, new SandboxEnvironment("hmbacktonature-recomp", sbxArgs));
+        string effectiveProfile = initialProfileId ?? ctx.ConfigOverride?.InstallProfile ?? descriptor.DefaultProfile;
+        InstallerWizardForm? wizardRef = null;
+        Task<FoundationInstallResult> RunWizardInstallAsync(CancellationToken ct, Action<int, string> reportProgress)
+        {
+            string targetDir = string.IsNullOrWhiteSpace(wizardRef!.InstallDirTextBox.Text)
+                ? coreEngine.ResolveTargetInstallDir(initialInstallDir) : Path.GetFullPath(wizardRef.InstallDirTextBox.Text.Trim());
+            string chosenProfile = wizardRef.SelectedProfileId, chosenSec = wizardRef.SecondaryInstallDir;
+            bool createShortcuts = wizardRef.ShortcutsCheckBox.Checked, doMigrate = wizardRef.MigrateLegacyChecked;
+            HostCliOptions effectiveHost = host ?? InstallerArgsAndContainment.ExtractHostArgs([]);
+            IProgress<(int Pct, string Msg)> uiStep = new Progress<(int Pct, string Msg)>(p => reportProgress(p.Pct, p.Msg));
+            IProgress<string> uiMsg = new Progress<string>(msg => reportProgress(78, msg));
+            return Task.Run(async () =>
+            {
+                BundleRuntimeResult boot = await InstallerRuntimeBundleHelper.EnsureBundledRuntimesIfFullAsync(
+                    effectiveHost, ctx, targetDir, chosenProfile, chosenSec, (p, m) => uiStep.Report((p, m)), ct).ConfigureAwait(false);
+                if (!boot.Success) return new FoundationInstallResult(false, targetDir, string.Empty, 0, boot.Message, false);
+                uiStep.Report((60, "Installing Harvest Moon: Back to Nature Recompiled game module..."));
+                InstallerOperationResult op = await new InstallerEngine(descriptor, ctx, typeof(Program).Assembly)
+                    .InstallAsync(targetDir, createShortcuts, false, externalPayloadPath, ct, uiMsg).ConfigureAwait(false);
+                if (!op.Success) return new FoundationInstallResult(false, op.InstallDirectory, op.PayloadSha256, op.FileCount, op.Message, false);
+                string dataDir = InstallerArgsAndContainment.ResolveEffectiveDataDir(effectiveHost, ctx, op.InstallDirectory);
+                InstallerBootstrapHelper.EnsureInstalledPreloadRomDir(op.InstallDirectory);
+                InstallerLegacyMigrationHelper.PersistInstallProfileSettings(dataDir, op.InstallDirectory, chosenProfile, boot.EffectiveReEngineDir ?? chosenSec, effectiveHost.SuiteDir, ctx);
+                if (doMigrate) InstallerLegacyMigrationHelper.TryMigrateLegacyInstall(dataDir, op.InstallDirectory, effectiveHost, ctx);
+                uiStep.Report((100, op.Message));
+                return new FoundationInstallResult(true, op.InstallDirectory, op.PayloadSha256, op.FileCount, op.Message, false);
+            }, ct);
         }
+        wizardRef = new InstallerWizardForm(coreEngine, false, initialInstallDir, RunWizardInstallAsync,
+            showShowcaseAutoCloseMs, effectiveProfile, initialSecondaryDir, initialMigrateLegacy);
+        ApplyBrandAssets(wizardRef, typeof(Program).Assembly);
+        wizardRef.LightweightProfileRadioButton.Text = "Lightweight (Module Only)";
+        wizardRef.FullProfileRadioButton.Text = "Full (Bundle reEngine + reStation)";
+        wizardRef.OptionsPanel.PerformLayout();
+        wizardRef.FullProfileRadioButton.Left = wizardRef.LightweightProfileRadioButton.Right + 16;
+        return wizardRef;
+    }
 
-        var dataDir = sandboxCtx.DataDirectory ?? Path.Combine(baseDir, "data");
-        var logDir = sandboxCtx.LogDirectory ?? Path.Combine(baseDir, "logs");
-        Directory.CreateDirectory(dataDir);
-        Directory.CreateDirectory(logDir);
-        var sink = new CappedSharedLogSink(Path.Combine(logDir, "installer.log"));
-
+    private static void ApplyBrandAssets(InstallerWizardForm wizard, Assembly assembly)
+    {
         try
         {
-            if (!cli.SkipBootstrap)
-            {
-                var bootstrapOk = InstallerBootstrapHelper
-                    .EnsureDependenciesInstalledAsync(cli, sandboxCtx, sink, CancellationToken.None)
-                    .GetAwaiter()
-                    .GetResult();
-                if (!bootstrapOk)
-                {
-                    sink.AppendLine("[WARN] Embedded dependency bootstrap returned non-zero; continuing with setup host.");
-                }
-            }
-
-            var exitCode = StandardInstallerHost.Run(descriptor, hostArgs, typeof(Program).Assembly);
-            if (exitCode == 0)
-            {
-                var installTarget = ResolvePostInstallDirectory(descriptor, sandboxCtx, cli, fallbackInstall);
-                InstallerTrampolineHelper.EnsurePostInstallRomSkeleton(installTarget, sink);
-            }
-
-            return exitCode;
+            using Stream? iconStream = assembly.GetManifestResourceStream(WindowIconResource);
+            if (iconStream is not null) wizard.Icon = new Icon(iconStream);
+            using Stream? logoStream = assembly.GetManifestResourceStream(HeaderLogoResource);
+            if (logoStream is not null && wizard.HeaderPanel.Controls.OfType<PictureBox>().FirstOrDefault() is { } pic) { pic.Image = Image.FromStream(logoStream); pic.Visible = true; }
         }
-        catch (OperationCanceledException)
-        {
-            return 130;
-        }
-        catch (Exception ex)
-        {
-            sink.AppendLine($"[ERROR] Installer failed: {ex}");
-            Console.Error.WriteLine($"Installer failure: {ex.Message}");
-            return 1;
-        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException) { Console.Error.WriteLine($"[WARN] [INSTALLER] Brand asset skipped: {ex.Message}"); }
     }
 
-    private static string[] BuildContainmentAlignedHostArgs(ParsedInstallerCli cli, InstallerSandboxContext ctx)
+    private static int RunUiPreviewDump(InstallerAppDescriptor descriptor, HostCliOptions host)
     {
-        if (!(cli.TestMode || cli.VisibleTest || ctx.IsContainedMode) ||
-            string.IsNullOrWhiteSpace(cli.InstallDir) ||
-            string.IsNullOrWhiteSpace(cli.DataDir))
-        {
-            return cli.NormalizedArgs;
-        }
+        string outPath = Path.GetFullPath(host.DumpUiPreviewPath!);
+        string? sandboxRoot = InstallerArgsAndContainment.ReadCliValue(host.ForwardedArgs, "--sandbox-root");
+        var ctx = new InstallerSandboxContext(host.DataDir, host.ConfigPath, host.LogDir, host.TestMode, true, false,
+            descriptor.EnvPrefix, host.InstallDir, host.VisibleTest, sandboxRoot);
+        try { InstallerArgsAndContainment.ValidateContainmentSync(ctx, host); }
+        catch (InvalidOperationException ex) { Console.Error.WriteLine(ex.Message); return 3; }
 
-        var fullInstall = Path.GetFullPath(cli.InstallDir);
-        var fullData = Path.GetFullPath(cli.DataDir);
-        if (IsPathWithin(fullInstall, fullData))
-        {
-            return cli.NormalizedArgs;
-        }
+        Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
 
-        var installSandbox = InstallerArgsAndContainment.FindAncestorNamed(fullInstall, "Sandbox");
-        var dataSandbox = InstallerArgsAndContainment.FindAncestorNamed(fullData, "Sandbox");
-        if (installSandbox is null ||
-            !string.Equals(installSandbox, dataSandbox, StringComparison.OrdinalIgnoreCase))
-        {
-            return cli.NormalizedArgs;
-        }
-
-        var adjusted = new List<string>(cli.NormalizedArgs.Length + 2);
-        bool hasLogDir = false;
-        for (int i = 0; i < cli.NormalizedArgs.Length; i++)
-        {
-            var token = cli.NormalizedArgs[i];
-            if (token.Equals("--data-dir", StringComparison.OrdinalIgnoreCase) && i + 1 < cli.NormalizedArgs.Length)
-            {
-                adjusted.Add(token);
-                adjusted.Add(installSandbox);
-                i++;
-                continue;
-            }
-
-            if (token.Equals("--log-dir", StringComparison.OrdinalIgnoreCase))
-            {
-                hasLogDir = true;
-            }
-
-            adjusted.Add(token);
-        }
-
-        if (!hasLogDir && !string.IsNullOrWhiteSpace(ctx.LogDirectory))
-        {
-            adjusted.Add("--log-dir");
-            adjusted.Add(ctx.LogDirectory);
-        }
-
-        return adjusted.ToArray();
-    }
-
-    private static bool IsPathWithin(string candidate, string root)
-    {
-        try { SandboxEnvironment.AssertPathContained(candidate, root); return true; }
-        catch { return false; }
-    }
-
-    private static string ResolvePostInstallDirectory(
-        InstallerAppDescriptor descriptor,
-        InstallerSandboxContext sandboxCtx,
-        ParsedInstallerCli cli,
-        string fallbackInstall)
-    {
-        if (!string.IsNullOrWhiteSpace(cli.InstallDir))
-        {
-            return Path.GetFullPath(cli.InstallDir);
-        }
-
-        if (cli.TestMode || sandboxCtx.IsContainedMode)
-        {
-            return fallbackInstall;
-        }
-
-        return Path.Combine(@"D:\", "Programs", descriptor.ProductName);
-    }
-
-    private static string GetProductVersion()
-    {
-        var assembly = typeof(Program).Assembly;
-        var info = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        if (!string.IsNullOrWhiteSpace(info))
-        {
-            var plusIndex = info.IndexOf('+');
-            return plusIndex > 0 ? info[..plusIndex] : info;
-        }
-
-        return assembly.GetName().Version?.ToString(3) ?? "0.1.1";
+        SuiteBootstrapPlan plan = InstallerBootstrapHelper.InspectSuiteForProfile(host, ctx, InstallerArgsAndContainment.ResolveEffectiveInstallDir(host, ctx, descriptor));
+        string effectiveProfile = InstallerBootstrapHelper.ResolveEffectiveProfile(host, plan);
+        Application.EnableVisualStyles();
+        using InstallerWizardForm wizard = CreateConfiguredWizard(descriptor, ctx, host.InstallDir, null, effectiveProfile, host.ReEngineDir ?? host.SuiteDir, host.MigrateLegacy, 0, host);
+        if (host.VisibleTest) { wizard.StartPosition = FormStartPosition.CenterScreen; wizard.TopMost = true; }
+        else { wizard.ShowInTaskbar = false; wizard.StartPosition = FormStartPosition.Manual; wizard.Location = new Point(-32000, -32000); }
+        wizard.Show(); wizard.PerformLayout(); wizard.Refresh(); Application.DoEvents();
+        using var bmp = new Bitmap(wizard.Width, wizard.Height);
+        wizard.DrawToBitmap(bmp, new Rectangle(0, 0, wizard.Width, wizard.Height));
+        Rectangle screenClient = wizard.RectangleToScreen(wizard.ClientRectangle);
+        int ox = screenClient.Left - wizard.Left, oy = screenClient.Top - wizard.Top;
+        for (int i = wizard.Controls.Count - 1; i >= 0; i--)
+            if (wizard.Controls[i] is { Visible: true, Width: > 0, Height: > 0 } child && child.Dock != DockStyle.Fill)
+                child.DrawToBitmap(bmp, new Rectangle(ox + child.Left, oy + child.Top, child.Width, child.Height));
+        wizard.Close(); bmp.Save(outPath);
+        return 0;
     }
 }

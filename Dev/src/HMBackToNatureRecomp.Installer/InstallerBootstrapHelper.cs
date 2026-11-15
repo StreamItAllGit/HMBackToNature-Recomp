@@ -1,185 +1,136 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerBootstrapHelper
-// @purpose: Extracts and executes embedded reEngine/reStation bootstrap installers when needed.
-// @depends-on: Foundation.Core, Foundation.Installer, reEngine.Core
-// @exports: InstallerBootstrapHelper
+// @purpose: Suite version inspection, smart profile auto-default (Full when missing/older, Lightweight when up-to-date), and preload directory creation.
+// @depends-on: System.Globalization, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap, reEngine.Core.Manifests, reStation.Contracts
+// @exports: PrerequisiteCheckResult, SuiteBootstrapPlan, InstallerBootstrapHelper
 
-using System.Diagnostics;
+using System.Globalization;
 using Foundation.Core;
 using Foundation.Installer;
 using reEngine.Core.Bootstrap;
 using reEngine.Core.Manifests;
 using reEngine.Core.Resolution;
+using reStation.Contracts;
 
 namespace HMBackToNatureRecomp.Installer;
 
+internal sealed record PrerequisiteCheckResult(bool IsReady, string? ReEngineDir, string? EngineExePath, string? EngineVersion, string Message);
+
+internal sealed record SuiteBootstrapPlan(
+    string? InstalledReEngineVersion, string? InstalledReStationVersion, string TargetReEngineDir,
+    string TargetEnginesRoot, string? ResolvedEngineExePath, bool NeedsReEngine, bool NeedsReStation,
+    bool HasExplicitInvalidEngineDir, string Summary);
+
 internal static class InstallerBootstrapHelper
 {
-    internal const string ReEngineResourceName = "HMBackToNatureRecomp.Installer.Embedded.reEngine-Setup.exe";
-    internal const string ReStationResourceName = "HMBackToNatureRecomp.Installer.Embedded.reStation-Setup.exe";
-    internal const string MinimumEngineVersion = "0.1.5";
+    internal const string RequiredTrack = ReStationEngineInfo.CompatibleEngineTrack;
+    internal const string BundledReEngineVersion = ReEnginePackagingConstants.Version;
+    internal const string BundledReStationVersion = ReStationEngineInfo.Version;
 
-    internal static async Task<bool> EnsureDependenciesInstalledAsync(
-        ParsedInstallerCli cli,
-        InstallerSandboxContext sandboxCtx,
-        CappedSharedLogSink sink,
-        CancellationToken ct)
+    internal static int CompareEcosystemSemVer(SemVer a, SemVer b)
     {
-        if (cli.SkipBootstrap || cli.DryRun || cli.VisibleTest || cli.Uninstall)
-        {
-            return true;
-        }
+        int cmp = a.Major.CompareTo(b.Major);
+        if (cmp != 0) return cmp;
+        cmp = a.Minor.CompareTo(b.Minor);
+        if (cmp != 0) return cmp;
+        cmp = a.Patch.CompareTo(b.Patch);
+        if (cmp != 0) return cmp;
 
-        var isTest = cli.TestMode || sandboxCtx.IsContainedMode;
-        var dataDir = sandboxCtx.DataDirectory ?? Path.Combine(AppContext.BaseDirectory, "data");
-        var logDir = sandboxCtx.LogDirectory ?? Path.Combine(AppContext.BaseDirectory, "logs");
-        var stagingRoot = Path.Combine(
-            Path.GetTempPath(),
-            "hmbtn-bootstrap-" + Guid.NewGuid().ToString("N")[..8]);
-
-        Directory.CreateDirectory(stagingRoot);
-        try
-        {
-            var reEngineDir = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(
-                cli.ReEngineDir, dataDir, isTest);
-
-            var bundledReEngine = ExtractEmbeddedResource(ReEngineResourceName, Path.Combine(stagingRoot, "reEngine-Setup.exe"));
-            var routerResult = await ReEngineBootstrapHelper.EnsureReEngineInstalledAsync(
-                bundledReEngine,
-                reEngineDir,
-                registerAssociation: !isTest,
-                testMode: isTest,
-                sandboxDataDir: dataDir,
-                ct: ct).ConfigureAwait(false);
-
-            if (!routerResult.Success && bundledReEngine is not null)
-            {
-                sink.AppendLine($"[WARN] reEngine bootstrap reported: {routerResult.DiagnosticMessage}");
-            }
-
-            var effectiveReEngineDir = routerResult.Success && !string.IsNullOrWhiteSpace(routerResult.ReEngineInstallDir)
-                ? routerResult.ReEngineInstallDir
-                : reEngineDir;
-            var enginesRoot = ReEngineBootstrapHelper.ResolveEnginesRootDir(effectiveReEngineDir);
-            var targetEngineDir = ReEngineBootstrapHelper.BuildEngineVersionInstallDir(
-                effectiveReEngineDir, "reStation", MinimumEngineVersion);
-
-            if (IsEngineSatisfied(enginesRoot, targetEngineDir))
-            {
-                sink.AppendLine($"[INFO] reStation >= {MinimumEngineVersion} already present at {enginesRoot}");
-                return true;
-            }
-
-            var bundledReStation = ExtractEmbeddedResource(ReStationResourceName, Path.Combine(stagingRoot, "reStation-Setup.exe"));
-            if (bundledReStation is null)
-            {
-                sink.AppendLine("[INFO] No embedded reStation bootstrap in current binary; skipping engine bootstrap.");
-                return true;
-            }
-
-            return await RunBootstrapExeAsync(
-                bundledReStation, targetEngineDir, dataDir, logDir, isTest, sink, ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            TryDeleteDirectory(stagingRoot);
-        }
+        int rankA = GetSuffixRank(a.Prerelease, out int hfA);
+        int rankB = GetSuffixRank(b.Prerelease, out int hfB);
+        cmp = rankA.CompareTo(rankB);
+        if (cmp != 0) return cmp;
+        return rankA == 2 ? hfA.CompareTo(hfB) : a.CompareTo(b);
     }
 
-    internal static bool HasEmbeddedResource(string resourceName) =>
-        typeof(InstallerBootstrapHelper).Assembly.GetManifestResourceInfo(resourceName) is not null;
-
-    private static string? ExtractEmbeddedResource(string resourceName, string destinationPath)
+    internal static SuiteBootstrapPlan InspectSuiteForProfile(
+        HostCliOptions host, InstallerSandboxContext ctx, string effectiveInstallDir, string? overrideReEngineDir = null)
     {
-        var assembly = typeof(InstallerBootstrapHelper).Assembly;
-        using var stream = assembly.GetManifestResourceStream(resourceName);
-        if (stream is null)
-        {
-            return null;
-        }
+        string? sandboxBoundary = ctx.TestMode ? (ctx.SandboxRoot ?? ctx.DataDirectory) : null;
+        string? explicitReTarget = InstallerSuiteDiscovery.ResolveExplicitReEngineTarget(host, overrideReEngineDir);
+        string? foundReDir = null;
+        SemVer? foundReVer = null;
 
-        Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
-        using var fs = File.Create(destinationPath);
-        stream.CopyTo(fs);
-        return destinationPath;
-    }
-
-    private static bool IsEngineSatisfied(string enginesRoot, string targetEngineDir)
-    {
-        if (File.Exists(Path.Combine(targetEngineDir, "reStation.Player.exe")) ||
-            File.Exists(Path.Combine(targetEngineDir, "app", "reStation.Player.exe")))
+        IEnumerable<string> reCandidates = explicitReTarget is not null
+            ? [explicitReTarget]
+            : InstallerSuiteDiscovery.EnumerateReEngineCandidates(effectiveInstallDir, ctx.TestMode, sandboxBoundary);
+        foreach (string candidate in reCandidates)
         {
-            return true;
-        }
-
-        if (!Directory.Exists(enginesRoot))
-        {
-            return false;
-        }
-
-        var probeManifest = new RecompPackageManifest
-        {
-            ModuleId = "hmbacktonature-recomp",
-            Title = "Harvest Moon: Back to Nature",
-            Version = "0.1.1",
-            EngineId = "reStation",
-            EngineVersion = MinimumEngineVersion,
-            CompatibleEngineTrack = "0.1.x"
-        };
-        var res = new EngineVersionResolver().ResolveForManifest(enginesRoot, probeManifest);
-        return res.Found && res.SelectedEngine is not null && Directory.Exists(res.SelectedEngine.EngineDirectory);
-    }
-
-    private static async Task<bool> RunBootstrapExeAsync(
-        string setupExe,
-        string targetDir,
-        string dataDir,
-        string logDir,
-        bool isTest,
-        CappedSharedLogSink sink,
-        CancellationToken ct)
-    {
-        var psi = new ProcessStartInfo(setupExe)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
-        };
-        psi.ArgumentList.Add("--silent");
-        psi.ArgumentList.Add("--no-launch");
-        psi.ArgumentList.Add("--no-shortcuts");
-        psi.ArgumentList.Add("--install-dir");
-        psi.ArgumentList.Add(Path.GetFullPath(targetDir));
-        if (isTest)
-        {
-            psi.ArgumentList.Add("--test-mode");
-            psi.ArgumentList.Add("--data-dir");
-            psi.ArgumentList.Add(Path.GetFullPath(dataDir));
-            if (IsWithinDirectory(logDir, dataDir))
+            if (InstallerSuiteDiscovery.TryReadInstalledReEngineVersion(candidate, out SemVer ver))
             {
-                psi.ArgumentList.Add("--log-dir");
-                psi.ArgumentList.Add(Path.GetFullPath(logDir));
+                foundReDir = Path.GetFullPath(candidate);
+                foundReVer = ver;
+                break;
             }
         }
 
-        using var job = new JobObjectGuard();
-        using var proc = Process.Start(psi);
-        if (proc is null) return false;
-        if (job.IsSupported) job.TryAttachProcess(proc);
+        string targetReEngineDir = explicitReTarget ?? foundReDir ??
+            InstallerSuiteDiscovery.DeriveDefaultReEngineDir(effectiveInstallDir, ctx.TestMode, sandboxBoundary);
+        string targetEnginesRoot = ReEngineBootstrapHelper.ResolveEnginesRootDir(targetReEngineDir);
 
-        await proc.WaitForExitAsync(ct).ConfigureAwait(false);
-        sink.AppendLine($"[INFO] reStation bootstrap exited with code {proc.ExitCode}");
-        return proc.ExitCode == 0;
+        string? explicitEngine = InstallerSuiteDiscovery.TryResolveDirectEngineDir(host.EngineDir, out SemVer? explicitVer);
+        bool explicitInvalid = !string.IsNullOrWhiteSpace(host.EngineDir) && explicitEngine is null;
+        string? resolvedExe = explicitEngine;
+        SemVer? foundStationVer = explicitVer;
+
+        if (resolvedExe is null && !explicitInvalid)
+        {
+            IEnumerable<string> roots = explicitReTarget is not null
+                ? [targetEnginesRoot]
+                : InstallerSuiteDiscovery.EnumerateEnginesRoots(effectiveInstallDir, targetEnginesRoot, ctx.TestMode, sandboxBoundary);
+            (resolvedExe, foundStationVer) = InstallerSuiteDiscovery.FindBestInstalledReStation(roots);
+        }
+
+        SemVer.TryParse(BundledReEngineVersion, out SemVer targetReVer);
+        SemVer.TryParse(BundledReStationVersion, out SemVer targetStationVer);
+        bool needsRe = foundReVer is null || CompareEcosystemSemVer(foundReVer.Value, targetReVer) < 0;
+        bool needsStation = foundStationVer is null || CompareEcosystemSemVer(foundStationVer.Value, targetStationVer) < 0;
+
+        string summary = $"reEngine={(foundReVer?.ToString() ?? "missing")} (bundled {BundledReEngineVersion}), " +
+                         $"reStation={(foundStationVer?.ToString() ?? "missing")} (bundled {BundledReStationVersion})";
+        return new SuiteBootstrapPlan(
+            foundReVer?.ToString(), foundStationVer?.ToString(), targetReEngineDir, targetEnginesRoot,
+            resolvedExe, needsRe, needsStation, explicitInvalid, summary);
     }
 
-    private static bool IsWithinDirectory(string candidate, string root)
+    internal static string ResolveEffectiveProfile(HostCliOptions host, SuiteBootstrapPlan plan) =>
+        host.HasExplicitProfile
+            ? InstallerLegacyMigrationHelper.NormalizeProfileId(host.ProfileId)
+            : host.SkipBootstrap ? "lightweight"
+            : (plan.NeedsReEngine || plan.NeedsReStation ? "full" : "lightweight");
+
+    internal static PrerequisiteCheckResult CheckOfflinePrerequisites(HostCliOptions host, InstallerSandboxContext ctx, string effectiveInstallDir)
     {
-        try { SandboxEnvironment.AssertPathContained(candidate, root); return true; }
-        catch { return false; }
+        SuiteBootstrapPlan plan = InspectSuiteForProfile(host, ctx, effectiveInstallDir);
+        if (plan.HasExplicitInvalidEngineDir)
+            return new PrerequisiteCheckResult(false, null, null, null,
+                $"--engine-dir '{host.EngineDir}' does not contain a valid reStation ({RequiredTrack} >= {BundledReStationVersion}) executable.");
+        if (plan.NeedsReEngine && plan.NeedsReStation)
+            return new PrerequisiteCheckResult(false, null, null, null, $"Neither reEngine (>= {BundledReEngineVersion}) nor reStation (>= {BundledReStationVersion}) was found; Full mode bundles both.");
+        if (plan.NeedsReEngine)
+            return new PrerequisiteCheckResult(false, null, plan.ResolvedEngineExePath, plan.InstalledReStationVersion,
+                $"reEngine (>= {BundledReEngineVersion}) needs install/upgrade; Full mode bundles v{BundledReEngineVersion}.");
+        if (plan.NeedsReStation)
+            return new PrerequisiteCheckResult(false, plan.TargetReEngineDir, null, plan.InstalledReStationVersion,
+                $"reStation (>= {BundledReStationVersion}) needs install/upgrade; Full mode bundles v{BundledReStationVersion}.");
+        return new PrerequisiteCheckResult(true, plan.TargetReEngineDir, plan.ResolvedEngineExePath, plan.InstalledReStationVersion, $"Suite ready: {plan.Summary}");
     }
 
-    private static void TryDeleteDirectory(string path)
+    internal static void EnsureInstalledPreloadRomDir(string installDir)
     {
-        try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); } catch { }
+        if (string.IsNullOrWhiteSpace(installDir)) return;
+        string romDir = Path.Combine(Path.GetFullPath(installDir), "data", "rom");
+        Directory.CreateDirectory(romDir);
+        string keepPath = Path.Combine(romDir, ".keep");
+        if (!File.Exists(keepPath)) File.WriteAllText(keepPath, "# Place legally dumped SLUS-01115 disc image here.\n");
+    }
+
+    private static int GetSuffixRank(string? pre, out int hfNumber)
+    {
+        hfNumber = 0;
+        if (string.IsNullOrWhiteSpace(pre)) return 1;
+        if (pre.StartsWith("hf.", StringComparison.OrdinalIgnoreCase) &&
+            int.TryParse(pre[3..], NumberStyles.None, CultureInfo.InvariantCulture, out hfNumber))
+            return 2;
+        return 0;
     }
 }
