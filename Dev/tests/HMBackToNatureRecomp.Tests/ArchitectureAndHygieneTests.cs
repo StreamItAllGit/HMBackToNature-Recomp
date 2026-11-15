@@ -128,7 +128,7 @@ public sealed class ArchitectureAndHygieneTests
     }
 
     [Fact]
-    public void Manifests_BindToReStationV023AndPreloadRomDir()
+    public void Manifests_BindToReStationV025AndPreloadRomDir()
     {
         string[] manifestPaths =
         [
@@ -144,7 +144,7 @@ public sealed class ArchitectureAndHygieneTests
             Assert.Equal("hmbacktonature-recomp", root.GetProperty("moduleId").GetString());
             Assert.Equal("0.2.0", root.GetProperty("version").GetString());
             Assert.Equal("reStation", root.GetProperty("engineId").GetString());
-            Assert.Equal("0.2.3", root.GetProperty("engineVersion").GetString());
+            Assert.Equal("0.2.5", root.GetProperty("engineVersion").GetString());
             Assert.Equal("0.2.x", root.GetProperty("compatibleEngineTrack").GetString());
             Assert.Equal("data/rom", root.GetProperty("preloadRomDir").GetString());
             Assert.Equal("aotWithJitFallback", root.GetProperty("executionTierMode").GetString());
@@ -178,9 +178,9 @@ public sealed class ArchitectureAndHygieneTests
         Assert.Equal("0.2.0", appRoot.GetProperty("activeMilestone").GetString());
         Assert.Equal("0.4.1", appRoot.GetProperty("sdkVersion").GetString());
         Assert.Equal("reStation", appRoot.GetProperty("engineId").GetString());
-        Assert.Equal("0.2.3", appRoot.GetProperty("engineVersion").GetString());
+        Assert.Equal("0.2.5", appRoot.GetProperty("engineVersion").GetString());
         Assert.Equal("0.2.x", appRoot.GetProperty("compatibleEngineTrack").GetString());
-        Assert.Equal("0.2.0", appRoot.GetProperty("reEngineVersion").GetString());
+        Assert.Equal("0.2.1", appRoot.GetProperty("reEngineVersion").GetString());
         Assert.Equal("aotWithJitFallback", appRoot.GetProperty("executionTierMode").GetString());
         Assert.Equal("data/rom", appRoot.GetProperty("preloadRomDir").GetString());
 

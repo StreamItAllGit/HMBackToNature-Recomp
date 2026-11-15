@@ -2,7 +2,7 @@
 
 - **Last Updated:** `2026-11-15` (`v0.2.0` — Clean-Room `.recomp`, Local `<dataDir>\cache\` AOT & `Schema B` Controls)
 - **Solution:** [`Dev/HMBackToNatureRecomp.slnx`](../HMBackToNatureRecomp.slnx) (`4` `.NET 8.0` projects, Zero Warnings)
-- **Ecosystem Stack:** `Foundation v0.4.1` · `reEngine v0.2.0` (`0.2.x` suite) · `reStation v0.2.3` (`0.2.x` track, Gate #2)
+- **Ecosystem Stack:** `Foundation v0.4.1` · `reEngine v0.2.1` (`0.2.x` suite) · `reStation v0.2.5` (`0.2.x` track, Gate #2)
 - **Spoke Deep-Dives:** [`architecture/v0.2.0-aot-and-schema-b.md`](architecture/v0.2.0-aot-and-schema-b.md)
 
 ---
@@ -22,7 +22,7 @@
 
 ## 2. SLUS-01115 Guest Memory, Overlay Slots & Sub-Tick Boundaries
 
-- **Resident Executable (`SLUS_011.15`, `ExeId = 0`):** `loadAddress = 0x80010000`, `textSizeBytes = 0x4E800` (`0x80010000`–`0x8005E800`), `pc0 = 0x80011278`. `aot-recipe.json` covers `1,681` resident entry addresses across `0x80011270..0x80048AE4` (reaching boot loop PCs `0x80032D3C`, `0x800334EC`, `0x8003BA3C` via enclosing functions `0x80032CFC`, `0x800334AC`, `0x8003B9D4` plus `0x8001129C`, `0x800425A4`, `0x80011270`, `0x80032D94`, `0x80032F28`) so cold boot runs compiled native AOT code without interpreter VBlank stalls.
+- **Resident Executable (`SLUS_011.15`, `ExeId = 0`):** `loadAddress = 0x80010000`, `textSizeBytes = 0x4E800` (`0x80010000`–`0x8005E800`), `pc0 = 0x80011278`. `aot-recipe.json` covers `1,682` resident entry addresses across `0x80011270..0x80048AE4` (including `0x80026CF0` `_spu_Fw1ts` and reaching boot loop PCs `0x80032D3C`, `0x800334EC`, `0x8003BA3C` via enclosing functions `0x80032CFC`, `0x800334AC`, `0x8003B9D4` plus `0x8001129C`, `0x800425A4`, `0x80011270`, `0x80032D94`, `0x80032F28`) so cold boot runs compiled native AOT code without interpreter VBlank stalls.
 - **Dual-Slot Overlay Residency (`DualSlotOverlayTracker` & `DualSlotOverlayChunkCodec`):**
   - `Slot A` (`0x800B7E20`, `11` overlays anchored by gameplay `OvlPart11Id06` & title `OvlPart27Id0c`).
   - `Slot B` (`0x8012DDE8`, co-resident interior overlays `OvlPart15Id10` & `OvlPart30Id0f`).

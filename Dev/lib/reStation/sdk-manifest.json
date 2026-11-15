@@ -2,14 +2,14 @@
     "schemaVersion":  1,
     "appId":  "restation",
     "displayName":  "reStation",
-    "sdkVersion":  "0.2.3",
-    "version":  "0.2.3",
-    "updatedAtUtc":  "2026-11-15T20:06:13.979Z",
+    "sdkVersion":  "0.2.5",
+    "version":  "0.2.5",
+    "updatedAtUtc":  "2026-11-15T21:42:44.094Z",
     "artifacts":  [
                       {
                           "fileName":  "reStation.Contracts.dll",
                           "fileSizeBytes":  56320,
-                          "sha256Hex":  "91c3f34cb5055e77f0d287b77c5d6258c19be1e3ef04762139e602030838ab35"
+                          "sha256Hex":  "bd20df3a00a2cbc985cee18da68686df2f118ec96f5b00341177697a7b625d9f"
                       },
                       {
                           "fileName":  "reStation.Contracts.xml",
@@ -19,22 +19,22 @@
                       {
                           "fileName":  "reStation.Contracts.deps.json",
                           "fileSizeBytes":  1590,
-                          "sha256Hex":  "37f74c155e8c57a0eac82b5e821047b9e58e92bdd618af373eeebf560b5cebc5"
+                          "sha256Hex":  "a05acb4fbbd1b5089eb90d2cd94e1fcd3593705481dbbdfa4df76aa722e73d6c"
                       },
                       {
                           "fileName":  "reStation.Core.dll",
-                          "fileSizeBytes":  334848,
-                          "sha256Hex":  "54ace458735411c429f632b2a5dec96ff4c96ba4c523dc0810d7f47486258fe6"
+                          "fileSizeBytes":  335872,
+                          "sha256Hex":  "4f75b3ddd08b49ef15bf69d533166d9150aa2127bc4d8d44a30a980411b6bf11"
                       },
                       {
                           "fileName":  "reStation.Core.deps.json",
                           "fileSizeBytes":  1952,
-                          "sha256Hex":  "15d583774567872a5b92abf4c3c908b107831bd4c5b6b4239e2e0289db0613d4"
+                          "sha256Hex":  "2be7df0929169d6a629e3837e993eed9d26df176f63598b652fd69140c646b24"
                       },
                       {
                           "fileName":  "reStation.Decomp.dll",
-                          "fileSizeBytes":  177152,
-                          "sha256Hex":  "18894e2dd4905e2ade7a6abeb66fe4794ae36c9a0bd38d5084680477cc653d0e"
+                          "fileSizeBytes":  177664,
+                          "sha256Hex":  "ebbccdec2f038b0846eeecfd5ea5642d01cc2f5bab32f77622c2d2915ac09dfa"
                       },
                       {
                           "fileName":  "reStation.Decomp.xml",
@@ -44,22 +44,22 @@
                       {
                           "fileName":  "reStation.Decomp.deps.json",
                           "fileSizeBytes":  1958,
-                          "sha256Hex":  "af56a9c445a8ea7e4ffd2cad963daf2f571e78c93d2efd6f59dbf62ca459e03d"
+                          "sha256Hex":  "66e6acafd29764e8e2676687c21c6db460f67ea381039b1f4246593fc8355ca8"
                       },
                       {
                           "fileName":  "reStation.Player.exe",
                           "fileSizeBytes":  210240,
-                          "sha256Hex":  "ce397e8abd0d9073b6df1591684d2bcaa05a38db3e03f5ce88cb8ea6dc5f6711"
+                          "sha256Hex":  "7e053d20feae2fd92eb707faa3759a3d881ab60b9af451070d0aec378d06b7e6"
                       },
                       {
                           "fileName":  "reStation.Player.dll",
                           "fileSizeBytes":  195072,
-                          "sha256Hex":  "af48917dbb003c62f83022597fd63fa42e10a2f6dcea1af4a9653167c4ebe12b"
+                          "sha256Hex":  "cf346735241fbd36fb5a3b4ffd57e666b084dc4b7fdd047cd34a2e6f3a5dcd9f"
                       },
                       {
                           "fileName":  "reStation.Player.deps.json",
                           "fileSizeBytes":  29725,
-                          "sha256Hex":  "f034f4b6550a0dd7e9683d19fc9c5db1426886968c300e14a41c965978467f40"
+                          "sha256Hex":  "df8cafa0d5eda6fa46c3a5333133022d24bb420d774fbbca965098e49b31f688"
                       },
                       {
                           "fileName":  "reStation.Player.runtimeconfig.json",
@@ -69,17 +69,17 @@
                       {
                           "fileName":  "reStation.Compiler.exe",
                           "fileSizeBytes":  153408,
-                          "sha256Hex":  "312e3f41ee6387106e837f542800f6281f41d4a20962262d4b451ef8df563c8f"
+                          "sha256Hex":  "479100482ec1b51bf1f9c75cc09a640ba926e38536d349754ff7813720f096fa"
                       },
                       {
                           "fileName":  "reStation.Compiler.dll",
                           "fileSizeBytes":  126464,
-                          "sha256Hex":  "0297e74149713c6044bb00a856f080cb5defbbd50b61f63640b211f86fdf1033"
+                          "sha256Hex":  "42c2fde59258321d3e26d87534b85ed14579354bada5601df52fb6580015f229"
                       },
                       {
                           "fileName":  "reStation.Compiler.deps.json",
                           "fileSizeBytes":  29021,
-                          "sha256Hex":  "7212274e75fdbde448fca1c47b6c477dcb6a7404e543a86ffaeb7acd105f86b6"
+                          "sha256Hex":  "513c692a658a771870dbeead0f3a9aa00515a0801dea63caafd9cd8370957731"
                       },
                       {
                           "fileName":  "reStation.Compiler.runtimeconfig.json",
@@ -99,17 +99,17 @@
                       {
                           "fileName":  "reEngine.Core.dll",
                           "fileSizeBytes":  134144,
-                          "sha256Hex":  "b63b13c5864f6a2f0b6e128274747f7c14bff9e0ff6bd96aea32c2f9e7699e41"
+                          "sha256Hex":  "fc765686791080985656cf692bef93f8961a1836c69feec0fd82aabd7fcbed05"
                       },
                       {
-                          "fileName":  "reStation-Setup-v0.2.3-win-x64.exe",
-                          "fileSizeBytes":  108723864,
-                          "sha256Hex":  "836e8be491d4495b6dbdacb3a5f2c8f7812add6806a10ca6fcc307ee1a21a554"
+                          "fileName":  "reStation-Setup-v0.2.5-win-x64.exe",
+                          "fileSizeBytes":  108731032,
+                          "sha256Hex":  "a0d5c9f7a8ab861f9987e3767e03d04ccecc07e87e2130c85acdba1b14f3cac9"
                       },
                       {
                           "fileName":  "README.md",
-                          "fileSizeBytes":  9727,
-                          "sha256Hex":  "8316c4e8aef19d02b1a65043a79bdb79c83ff746330c3656081a7c0b8931a32b"
+                          "fileSizeBytes":  9800,
+                          "sha256Hex":  "4175547bbe8e9c56c572c0d2c8220a4c67a7fac494f7834e1f7e68d80b2692b8"
                       },
                       {
                           "fileName":  "LICENSE",
@@ -119,7 +119,7 @@
                       {
                           "fileName":  "engine.manifest.json",
                           "fileSizeBytes":  421,
-                          "sha256Hex":  "727a27e54b27374d829e6a39fdf0a930eaaa813c1cd428962fe531fa8c6dd294"
+                          "sha256Hex":  "46032fec9d6ef9c86852a813356f24f351def4a03400677109f343442399e68b"
                       }
                   ]
 }

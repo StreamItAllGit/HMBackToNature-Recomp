@@ -6,7 +6,7 @@
   "platformId": "ps1",
   "version": "0.2.0",
   "engineId": "reStation",
-  "engineVersion": "0.2.3",
+  "engineVersion": "0.2.5",
   "compatibleEngineTrack": "0.2.x",
   "preloadRomDir": "data/rom",
   "serialNumber": "SLUS-01115",

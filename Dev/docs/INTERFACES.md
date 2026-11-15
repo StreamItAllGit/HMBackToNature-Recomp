@@ -2,7 +2,7 @@
 
 - **Last Updated:** `2026-11-15` (`v0.2.0`)
 - **Primary Architecture Doc:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
-- **SDK Pins (`Dev/lib/sdk-manifest.json`):** `Foundation v0.4.1` · `reEngine v0.2.0` · `reStation v0.2.3`
+- **SDK Pins (`Dev/lib/sdk-manifest.json`):** `Foundation v0.4.1` · `reEngine v0.2.1` · `reStation v0.2.5`
 
 ---
 
@@ -10,8 +10,8 @@
 
 | Artifact | Purpose | Required Keys / Constraints |
 | :--- | :--- | :--- |
-| [`Dev/module.recomp.json`](../module.recomp.json) | `ReStationModuleManifest` entry metadata | `moduleId: "hmbacktonature-recomp"`, `version: "0.2.0"`, `engineId: "reStation"`, `engineVersion: "0.2.3"`, `compatibleEngineTrack: "0.2.x"`, `preloadRomDir: "data/rom"`, `aotRecipe: "aot-recipe.json"` |
-| [`Dev/src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json`](../src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json) | Clean-room static lift recipe (`14` modules) | Resident `Slus01115` (`ExeId = 0`, `loadAddress = 0x80010000`, `textSizeBytes = 0x4E800` / `0x80010000..0x8005E800`, `1,681` entry addresses across `0x80011270..0x80048AE4`) + `13` overlays (`ExeId = 1..13`), zero retail bytes or `*.g.cs` |
+| [`Dev/module.recomp.json`](../module.recomp.json) | `ReStationModuleManifest` entry metadata | `moduleId: "hmbacktonature-recomp"`, `version: "0.2.0"`, `engineId: "reStation"`, `engineVersion: "0.2.5"`, `compatibleEngineTrack: "0.2.x"`, `preloadRomDir: "data/rom"`, `aotRecipe: "aot-recipe.json"` |
+| [`Dev/src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json`](../src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json) | Clean-room static lift recipe (`14` modules, `3,811` entry addresses) | Resident `Slus01115` (`ExeId = 0`, `loadAddress = 0x80010000`, `textSizeBytes = 0x4E800` / `0x80010000..0x8005E800`, `1,682` entry addresses across `0x80011270..0x80048AE4`, incl. `0x80026CF0`) + `13` overlays (`ExeId = 1..13`), zero retail bytes or `*.g.cs` |
 | [`Dev/decomp.manifest.json`](../decomp.manifest.json) | Tier R research linkage & execution mode | `decompSchemaVersion: "1.0.0"`, `platformId: "ps1"`, `goalDecompTier: "D5"`, `targetDecompTier: "D4"`, `executionTierMode: "aotWithJitFallback"`, `aotRecipe: "src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json"` |
 | [`Dev/app.manifest.json`](../app.manifest.json) | Application packaging metadata | `appId: "hmbacktonature-recomp"`, `sdkVersion: "0.4.1"`, `version: "0.2.0"` |
 | [`Dev/assets/byo_media_sha256.json`](../assets/byo_media_sha256.json) | Local retail `SLUS-01115` validation table | `8` required ISO entries + optional `license_data.dat` (`28,032` B) |

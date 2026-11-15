@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Tests.ModuleCatalogAndOverlayTests
-// @purpose: Verifies the 14 clean-room lifted modules (3,810 entry points), dual-slot .text SHA-256 verification, 56-byte overlap guard, and OVLY RSTX save-states.
+// @purpose: Verifies the 14 clean-room lifted modules (3,811 entry points), dual-slot .text SHA-256 verification, 56-byte overlap guard, and OVLY RSTX save-states.
 // @depends-on: Xunit, reStation.Contracts, reStation.Core, HMBackToNatureRecomp.Module
 // @exports: ModuleCatalogAndOverlayTests
 
@@ -68,7 +68,7 @@ public sealed class ModuleCatalogAndOverlayTests : IDisposable
     }
 
     [Fact]
-    public void Catalog_AotRecipeDeclaresAll14CleanRoomModulesAnd3810UniqueEntryPoints()
+    public void Catalog_AotRecipeDeclaresAll14CleanRoomModulesAnd3811UniqueEntryPoints()
     {
         ReStationModuleManifest manifest = Slus01115ModuleConstants.CreateDefaultManifest();
         AotRecipeSpec? recipe = HMBackToNatureRecomp.Module.Hooks.Slus01115MediaAndAotHelper.TryLoadAdjacentAotRecipe(manifest);
@@ -77,8 +77,8 @@ public sealed class ModuleCatalogAndOverlayTests : IDisposable
         Assert.Equal(14, Slus01115ModuleConstants.TotalLiftedModules);
         Assert.Equal(13, Slus01115ModuleConstants.OverlaySlotACount + Slus01115ModuleConstants.OverlaySlotBCount);
         Assert.Equal(14, recipe!.Executables.Count);
-        Assert.Equal(3810, recipe.EntryAddresses.Count);
-        Assert.Equal(3810, recipe.EntryAddresses.Distinct().Count());
+        Assert.Equal(3811, recipe.EntryAddresses.Count);
+        Assert.Equal(3811, recipe.EntryAddresses.Distinct().Count());
         Assert.Equal(2_575, Slus01115ModuleConstants.Binaries.Sum(b => b.FunctionCount));
     }
 

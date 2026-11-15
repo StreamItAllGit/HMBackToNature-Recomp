@@ -1,6 +1,6 @@
 # HMBackToNature-Recomp — User Guide (`v0.2.0`)
 
-**Version:** `0.2.0` (`2026-11-15` · Clean-Room `.recomp`, Local AOT & `Schema B` Controls) | **Target Retail Disc:** North American *Harvest Moon: Back to Nature* (`SLUS-01115`) | **Engine Stack:** `reEngine v0.2.0` + `reStation v0.2.3` (`0.2.x` track)
+**Version:** `0.2.0` (`2026-11-15` · Clean-Room `.recomp`, Local AOT & `Schema B` Controls) | **Target Retail Disc:** North American *Harvest Moon: Back to Nature* (`SLUS-01115`) | **Engine Stack:** `reEngine v0.2.1` + `reStation v0.2.5` (`0.2.x` track)
 
 > [!NOTE]
 > `HMBackToNature-Recomp v0.2.0` ships a 100% clean-room `.recomp` package (zero bundled `*.g.cs` or retail binaries), compiles native AOT assemblies locally into `<dataDir>\cache\` after verifying your retail `SLUS-01115` disc, defaults to authentic `4:3` framing, and provides the `21`-action `Schema B` `"Harvest Moon Modern PC"` control mapping. Gameplay follows a strict **100% Pure Simulation + Presentation Modernization** policy: stamina, clock speed, rucksack capacity, item pricing, RNG, and unshipped co-op remain untouched. Japanese *For Girl* (`SLPS-03059`) is out of scope for `v1.0.0`.
@@ -21,7 +21,7 @@
 
 1. Download and run **`HMBackToNatureRecomp-Setup-v0.2.0-win-x64.exe`**.
    - Default install target: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp` (use `--install-dir <path>` or `--dir <path>` to choose another folder, `--profile lightweight|full`, or `--reengine-dir <path>`).
-   - **Zero-Daemon Ecosystem Install:** Uses `AllowAutoStart = false` (zero background services) and links cleanly against `reEngine v0.2.0` + `reStation v0.2.3`.
+   - **Zero-Daemon Ecosystem Install:** Uses `AllowAutoStart = false` (zero background services) and links cleanly against `reEngine v0.2.1` + `reStation v0.2.5`.
    - **Data Safety on Upgrade / Uninstall:** Your `data\rom\` retail disc folder and `saves\` memory cards/quick-saves are preserved automatically across upgrades and standard `--uninstall` runs unless `--purge-data` is explicitly passed.
 2. Supply your own legally dumped North American **`SLUS-01115`** disc image inside **`data\rom\`** (details below).
 3. Verify media integrity once from PowerShell or Command Prompt:

@@ -25,6 +25,6 @@
     "isInspecterVerified": false,
     "isTessaSynced": false
   },
-  "notes": "Remediating Sandbox QA Run #1 blockers (host ABI alignment, visible-test sibling Sandbox containment, NTFS shortcut DisplayName, header badge clamp) prior to Gate 2 #3.",
-  "updatedAtUtc": "2026-11-15T20:20:00.000Z"
+  "notes": "Synced Dev\\lib to reEngine v0.2.1 + reStation v0.2.5 (O(1) tail-jump trampoline + Keybinds F3 HUD clamp) and added 0x80026CF0 (_spu_Fw1ts) to aot-recipe.json (3,811 entries); awaiting tests, @dean Gate 2 #4, and Sandbox QA #3.",
+  "updatedAtUtc": "2026-11-15T21:44:00.000Z"
 }

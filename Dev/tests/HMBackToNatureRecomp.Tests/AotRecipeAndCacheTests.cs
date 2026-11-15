@@ -29,7 +29,7 @@ public sealed class AotRecipeAndCacheTests : IDisposable
     }
 
     [Fact]
-    public void AdjacentAotRecipe_Loads14ExecutablesAnd3810UniqueEntryPoints()
+    public void AdjacentAotRecipe_Loads14ExecutablesAnd3811UniqueEntryPoints()
     {
         ReStationModuleManifest manifest = Slus01115ModuleConstants.CreateDefaultManifest();
         AotRecipeSpec? recipe = Slus01115MediaAndAotHelper.TryLoadAdjacentAotRecipe(manifest);
@@ -46,8 +46,8 @@ public sealed class AotRecipeAndCacheTests : IDisposable
         Assert.True(recipe.LittleEndian);
         Assert.Equal("SLUS_011.15", recipe.PrimaryBootExecutable);
         Assert.Equal(14, recipe.Executables.Count);
-        Assert.Equal(3810, recipe.EntryAddresses.Count);
-        Assert.Equal(3810, recipe.EntryAddresses.Distinct().Count());
+        Assert.Equal(3811, recipe.EntryAddresses.Count);
+        Assert.Equal(3811, recipe.EntryAddresses.Distinct().Count());
 
         AotRecipeExecutableSpec resident = Assert.Single(recipe.Executables, e => e.BootExePath == "SLUS_011.15");
         Assert.Equal(Slus01115ModuleConstants.ResidentRamBase, resident.LoadAddress);
@@ -66,7 +66,7 @@ public sealed class AotRecipeAndCacheTests : IDisposable
         await File.WriteAllBytesAsync(fakeDll, [0x4D, 0x5A, 0x90, 0x00, 0x01, 0x02, 0x03, 0x04]);
 
         var mgr = new AotCacheManager(dataDir);
-        var keyV1 = new AotCacheKey("hmbacktonature-recomp", "abc123def4567890abc123def4567890", "reStation", "0.2.3", "0.2.0");
+        var keyV1 = new AotCacheKey("hmbacktonature-recomp", "abc123def4567890abc123def4567890", "reStation", "0.2.5", "0.2.0");
         var keyOld = new AotCacheKey("hmbacktonature-recomp", "old0000000000000old0000000000000", "reStation", "0.2.1", "0.1.1");
 
         AotCompileResult storedOld = await mgr.StoreCompiledAssemblyAsync(keyOld, fakeDll);

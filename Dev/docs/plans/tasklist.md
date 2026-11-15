@@ -1,6 +1,6 @@
 # `HMBackToNature-Recomp v0.2.0` — Master Working Tasklist
 
-- **Status:** `Wave 3 Complete (HM-201..HM-204 + T6 Tests Pass 68/68) — Ready for @dean Gate 2 #3 & @inspecter Sandbox QA #2`
+- **Status:** `Wave 3–4 SDK Sync Complete (68/68 Tests Pending Re-Run) — Ready for @dean Gate 2 #4 & @inspecter Sandbox QA #3`
 - **Target Version:** `0.2.0` (`R3` Playable Loop, `<dataDir>\cache\` AOT/RyuJIT & `Schema B` Native Controls)
 - **Detail Level:** `3` *(Verbose Multi-Slice / Active Plan Aligned)*
 - **Last Synced:** `2026-11-15`
@@ -12,12 +12,12 @@
 ## Active `v0.2.0` Execution Queue (`HM-201` – `HM-205`)
 
 - [x] **HM-201 (`T1`, Wave 1 `devv-contracts` — SDK Sync, Clean-Room `.decomp` & `"OVLY"` Freeze):**
-  - Synced `Foundation v0.4.1` + `reEngine v0.2.0` + `reStation v0.2.3` SDKs under `Dev\lib\` (`Foundation\` & `<WORKSPACE_ROOT>\Research\*` strictly read-only).
+  - Synced `Foundation v0.4.1` + `reEngine v0.2.1` + `reStation v0.2.5` SDKs under `Dev\lib\` (`Foundation\` & `<WORKSPACE_ROOT>\Research\*` strictly read-only).
   - Froze [`module.recomp.json`](../../module.recomp.json) + [`decomp.manifest.json`](../../decomp.manifest.json) (`compatibleEngineTrack: "0.2.x"`, `platformId: "ps1"`, `decompSchemaVersion: "1.0.0"`, `goalDecompTier: "D5"`, `targetDecompTier: "D4"`, `executionTierMode: "aotWithJitFallback"`, BYO ROM SHA-256 gate, `<dataDir>\modules\hmbacktonature-recomp\` isolation, and `"RSTX"` QuickSave `"OVLY"` chunk contract for Slot A `0x800B7E20` / Slot B `0x8012DDE8`).
 
 - [x] **HM-202 (`T2`, Wave 2 `devv-aot` — On-Demand `<dataDir>\cache\` AOT, PsyQ SDK Lifting & RyuJIT):**
   - Removed all `869` tracked `*.g.cs` files (`HMBackToNatureRecomp.Generated`) and the loose `2.92 MB` `HMBackToNatureRecomp.Generated.dll`, replacing them with clean-room `aot-recipe.json` (`14` modules) compiling locally into gitignored `<dataDir>\cache\HMBackToNatureRecomp.Generated.dll`.
-  - Covered resident `SLUS-01115` + PsyQ SDK `.text` (`0x80010000`–`0x8005E800`, `0x4E800` bytes / `1,681` entries `0x80011270..0x80048AE4`; enclosing hot-loop functions `0x80032CFC`, `0x800334AC`, `0x8003B9D4`) in the AOT pipeline so boot hot loops (`0x80032D3C`, `0x800334EC`, `0x8003BA3C`, `0x8001129C`, `0x800425A4`, `0x80011270`, `0x80032D94`, `0x80032F28`) run natively alongside collectible `AssemblyLoadContext` overlay unloading (`0` byte leaks), `--jit-bringup` (`ExitCode = 5` fail-fast telemetry at `0x800129E8`), and VBlank pacing fixes (`P2-4`, `HM-06`).
+  - Covered resident `SLUS-01115` + PsyQ SDK `.text` (`0x80010000`–`0x8005E800`, `0x4E800` bytes / `1,682` entries `0x80011270..0x80048AE4`, incl. `0x80026CF0`; enclosing hot-loop functions `0x80032CFC`, `0x800334AC`, `0x8003B9D4`) in the AOT pipeline so boot hot loops (`0x80032D3C`, `0x800334EC`, `0x8003BA3C`, `0x8001129C`, `0x800425A4`, `0x80011270`, `0x80032D94`, `0x80032F28`) run natively alongside collectible `AssemblyLoadContext` overlay unloading (`0` byte leaks), `--jit-bringup` (`ExitCode = 5` fail-fast telemetry at `0x800129E8`), and VBlank pacing fixes (`P2-4`, `HM-06`).
 
 - [x] **HM-203 (`T3` + `T4`, Wave 2 `devv-input-video` — `Schema B` Native Controls, `"PRESS START"` Bridge & `4:3` Default):**
   - Upgraded [`Slus01115InputProfile.cs`](../../src/HMBackToNatureRecomp.Module/Input/Slus01115InputProfile.cs), [`Slus01115NativeActionHook.cs`](../../src/HMBackToNatureRecomp.Module/Input/Slus01115NativeActionHook.cs), and `HMBackToNatureGameModule.cs` to [Standard 09 §8.4 `Schema B`](<WORKSPACE_ROOT>/Personal/_DevBible/09_UI_UX_AND_DESIGN_SYSTEM.md#L399-L420) (`15` rows / `21` atomic `actionId`s, `int[<=3]` KBM + `modernControllerBindings`), `INativeGameActionHook` routing into verified `SLUS-01115` / `OVL_part11_id06` / `OVL_part27_id0c` handlers (`0x800B8698`, `0x800C401C`, `0x800C8BA8`, `0x800C9424`, `0x80071A00`), `controllerDpadMode` (`"quickActions"` default), and `isometricMoveMode` (`"cropGrid"` default).

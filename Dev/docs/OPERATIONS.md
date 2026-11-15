@@ -1,6 +1,6 @@
 # HMBackToNature-Recomp — Operations Runbook (`v0.2.0`)
 
-**Version:** `0.2.0` (`2026-11-15` · Clean-Room `.recomp`, Local `<dataDir>\cache\` AOT & `Schema B` Controls) | **Target Stack:** `.NET 8.0` (`net8.0`) · `reStation v0.2.3` (`0.2.x`) · `reEngine v0.2.0` · `Foundation v0.4.1`
+**Version:** `0.2.0` (`2026-11-15` · Clean-Room `.recomp`, Local `<dataDir>\cache\` AOT & `Schema B` Controls) | **Target Stack:** `.NET 8.0` (`net8.0`) · `reStation v0.2.5` (`0.2.x`) · `reEngine v0.2.1` · `Foundation v0.4.1`
 
 ## 1. Local Build, Test & Release Operations
 
@@ -75,5 +75,5 @@ python -B "<WORKSPACE_ROOT>\Personal\R&D\Dev\tools\decomp\decomp_cli.py" verify 
 
 - **Read-Only `Tier R` Oracle:** [`HarvestMoonBackToNature-PlayStation`](<WORKSPACE_ROOT>/Research/HarvestMoonBackToNature-PlayStation/AGENTS.md) (`D4/S4`) holds `Corpus\` (`513` C files, `3,828` funcs). Never copy `Corpus\` artifacts or retail assets into `HMBackToNature-Recomp\Dev\`.
 - **Read-Only `Foundation` & Dev Bible:** Never edit `<WORKSPACE_ROOT>\Personal\Foundation\`, `<WORKSPACE_ROOT>\SharedLibs\Foundation\`, or `<WORKSPACE_ROOT>\Personal\_DevBible\` during app builds. Use `sync_foundation_sdk.py --sync-consumer` to sync SDK updates.
-- **`reStation` Shared Engine Rule:** Small, strictly additive non-breaking fixes required by `HMBackToNature-Recomp` may ship as immutable `PATCH+1` (`v0.2.3` on `reStation`) drops in `reStation` (after Gate 2 + `<WORKSPACE_ROOT>\SharedLibs\reStation\v0.2.3\` + `Archive\*.7z`); larger features or breaking changes must be filed in `reStation\Dev\docs\reports\`.
+- **`reStation` Shared Engine Rule:** Small, strictly additive non-breaking fixes required by `HMBackToNature-Recomp` may ship as immutable `PATCH+1` (`v0.2.5` on `reStation`) drops in `reStation` (after Gate 2 + `<WORKSPACE_ROOT>\SharedLibs\reStation\v0.2.5\` + `Archive\*.7z`); larger features or breaking changes must be filed in `reStation\Dev\docs\reports\`.
 - **Deployment & Gold Promotion Gates:** Never deploy `-nightly` builds into `<INSTALL_ROOT>\HMBackToNatureRecomp\` or `%LOCALAPPDATA%\Programs\StreamItAll\`, never overwrite runtime data without explicit operator confirmation, and never promote to `v1.0.0` without `10/10` tri-backend fixture passes (`opengl`, `vulkan`, `parallelCpu`) plus explicit Stream playthrough approval.

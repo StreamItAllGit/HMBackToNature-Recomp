@@ -281,8 +281,8 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
         using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(sdkManifestPath));
         JsonElement sdks = doc.RootElement.GetProperty("sdks");
         Assert.Equal("0.4.1", sdks.GetProperty("Foundation").GetProperty("version").GetString());
-        Assert.Equal("0.2.0", sdks.GetProperty("reEngine").GetProperty("version").GetString());
-        Assert.Equal("0.2.3", sdks.GetProperty("reStation").GetProperty("version").GetString());
+        Assert.Equal("0.2.1", sdks.GetProperty("reEngine").GetProperty("version").GetString());
+        Assert.Equal("0.2.5", sdks.GetProperty("reStation").GetProperty("version").GetString());
 
         string[] forbiddenDirs = [Path.Combine(repoRoot, "Dev", "lib"), Path.Combine(repoRoot, "Dev", "assets")];
         foreach (string dir in forbiddenDirs)

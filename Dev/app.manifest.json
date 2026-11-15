@@ -13,12 +13,12 @@
   "goalMajorVersion": "1.0.0",
   "sdkVersion": "0.4.1",
   "engineId": "reStation",
-  "engineVersion": "0.2.3",
+  "engineVersion": "0.2.5",
   "compatibleEngineTrack": "0.2.x",
   "preloadRomDir": "data/rom",
   "upstreamResearchPath": "HarvestMoonBackToNature-PlayStation",
   "downstreamProjects": [],
-  "reEngineVersion": "0.2.0",
+  "reEngineVersion": "0.2.1",
   "supportedEngineTracks": [
     "0.2.x"
   ],
