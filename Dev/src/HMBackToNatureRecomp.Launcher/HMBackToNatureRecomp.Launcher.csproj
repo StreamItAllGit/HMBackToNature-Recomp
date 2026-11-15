@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
@@ -6,10 +7,6 @@
     <RootNamespace>HMBackToNatureRecomp.Launcher</RootNamespace>
     <ApplicationTitle>Harvest Moon: Back to Nature Recompiled</ApplicationTitle>
     <ApplicationIcon>..\..\assets\HMBackToNature-Recomp.ico</ApplicationIcon>
-    <PublishSingleFile>true</PublishSingleFile>
-    <SelfContained>false</SelfContained>
-    <DebugType>none</DebugType>
-    <DebugSymbols>false</DebugSymbols>
     <DefineConstants>$(DefineConstants);HMBTN_LAUNCHER_INTERNAL</DefineConstants>
   </PropertyGroup>
 
@@ -27,16 +24,28 @@
       <HintPath>..\..\lib\Foundation\Foundation.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
-    <Reference Include="Foundation.Launcher">
-      <HintPath>..\..\lib\Foundation\Foundation.Launcher.dll</HintPath>
+    <Reference Include="Foundation.Retro">
+      <HintPath>..\..\lib\Foundation\Foundation.Retro.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="reEngine.Core">
       <HintPath>..\..\lib\reEngine\reEngine.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
-    <EmbeddedResource Include="..\..\lib\Foundation\Foundation.Core.dll" LogicalName="Foundation.Core.dll" />
-    <EmbeddedResource Include="..\..\lib\Foundation\Foundation.Launcher.dll" LogicalName="Foundation.Launcher.dll" />
-    <EmbeddedResource Include="..\..\lib\reEngine\reEngine.Core.dll" LogicalName="reEngine.Core.dll" />
+    <Reference Include="reStation.Contracts">
+      <HintPath>..\..\lib\reStation\reStation.Contracts.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="reStation.Core">
+      <HintPath>..\..\lib\reStation\reStation.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <EmbeddedResource Include="..\..\lib\Foundation\Foundation.Core.dll" LogicalName="HMBackToNatureRecomp.Launcher.Assemblies.Foundation.Core.dll" />
+    <EmbeddedResource Include="..\..\lib\Foundation\Foundation.Retro.dll" LogicalName="HMBackToNatureRecomp.Launcher.Assemblies.Foundation.Retro.dll" />
+    <EmbeddedResource Include="..\..\lib\reEngine\reEngine.Core.dll" LogicalName="HMBackToNatureRecomp.Launcher.Assemblies.reEngine.Core.dll" />
+    <EmbeddedResource Include="..\..\lib\reStation\reStation.Contracts.dll" LogicalName="HMBackToNatureRecomp.Launcher.Assemblies.reStation.Contracts.dll" />
+    <EmbeddedResource Include="..\..\lib\reStation\reStation.Core.dll" LogicalName="HMBackToNatureRecomp.Launcher.Assemblies.reStation.Core.dll" />
+    <EmbeddedResource Include="..\..\settings.example.json" LogicalName="HMBackToNatureRecomp.Launcher.SettingsExample.json" />
   </ItemGroup>
+
 </Project>

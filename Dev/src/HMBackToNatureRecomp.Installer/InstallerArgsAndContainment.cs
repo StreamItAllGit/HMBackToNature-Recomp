@@ -1,204 +1,188 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerArgsAndContainment
-// @purpose: Normalizes installer CLI flags (--dir, --flag=val), validates syntax, and enforces Sandbox containment.
-// @depends-on: Foundation.Core
-// @exports: ParsedInstallerCli, InstallerArgsAndContainment
+// @purpose: Fail-closed CLI arg extraction, --dir/--flag=value normalization, umbrella subpath routing, and sandbox containment checks.
+// @depends-on: System.Reflection, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap
+// @exports: HostCliOptions, InstallerArgsAndContainment
 
+using System.Reflection;
 using Foundation.Core;
+using Foundation.Installer;
+using reEngine.Core.Bootstrap;
 
 namespace HMBackToNatureRecomp.Installer;
 
-internal sealed record ParsedInstallerCli(
-    string[] NormalizedArgs,
-    string? InstallDir,
-    string? DataDir,
-    string? LogDir,
-    string? ConfigPath,
-    string? ReEngineDir,
-    string? ScreenshotOut,
-    bool Silent,
-    bool Verify,
-    bool TestMode,
-    bool VisibleTest,
-    bool Headless,
-    bool DryRun,
-    bool Uninstall,
-    bool PurgeData,
-    bool SkipBootstrap,
-    bool DumpUiPreview,
-    bool ShowHelp,
-    bool ShowVersion);
+internal sealed record HostCliOptions(
+    string ProfileId, bool HasExplicitProfile, string? SuiteDir, string? ReEngineDir, string? EngineDir,
+    bool MigrateLegacy, bool ConfirmLegacyCleanup, bool SkipBootstrap, bool TestMode, bool Silent,
+    bool Headless, bool DryRun, bool VerifyOnly, bool Uninstall, bool VisibleTest,
+    bool ShowHelp, bool ShowVersion, string? InstallDir, string? DataDir,
+    string? ConfigPath, string? LogDir, string? DumpUiPreviewPath, string[] ForwardedArgs);
 
 internal static class InstallerArgsAndContainment
 {
-    private static readonly HashSet<string> PassThroughBoolFlags = new(StringComparer.OrdinalIgnoreCase)
+    internal const string UmbrellaSubpath = @"StreamItAll\reEngine\games\HMBackToNatureRecomp";
+    internal const string ProductVersion = "0.2.0";
+
+    private static readonly HashSet<string> ValueFlags = new(StringComparer.OrdinalIgnoreCase)
     {
-        "--no-shortcuts", "--create-shortcuts", "--no-launch", "--launch-after", "--no-auto-start"
+        "--install-dir", "--dir", "--target-dir", "--data-dir", "--sandbox-root", "--config", "--log-dir",
+        "--payload", "--profile", "--reengine-dir", "--suite-dir", "--engine-dir", "--dump-ui-preview", "--screenshot-out"
     };
 
-    internal static bool TryParseAndNormalize(string[] rawArgs, out ParsedInstallerCli cli, out string? parseError)
+    private static readonly HashSet<string> BoolFlags = new(StringComparer.OrdinalIgnoreCase)
     {
-        parseError = null;
-        var normalized = new List<string>(rawArgs.Length * 2);
-        string? installDir = null, dataDir = null, logDir = null, configPath = null, reEngineDir = null, screenshotOut = null;
-        bool silent = false, verify = false, testMode = false, visibleTest = false, headless = false, dryRun = false;
-        bool uninstall = false, purgeData = false, skipBootstrap = false, dumpUiPreview = false, showHelp = false, showVersion = false;
+        "--uninstall", "--purge-data", "--verify", "--no-shortcuts", "--create-shortcuts", "--autostart", "--no-auto-start",
+        "--launch", "--launch-after", "--no-launch", "--no-restart", "--silent", "--quiet", "--test-mode", "--dry-run",
+        "--headless", "--visible-test", "--migrate-legacy", "--confirm-legacy-cleanup", "--skip-bootstrap",
+        "--version", "-v", "--help", "-h", "/?", "help"
+    };
 
-        var tokens = SplitEqualsTokens(rawArgs);
-        for (var i = 0; i < tokens.Count; i++)
-        {
-            var token = tokens[i];
-            var lower = token.ToLowerInvariant();
-            switch (lower)
-            {
-                case "--dir":
-                case "--install-dir":
-                    if (!TryReadNext(tokens, ref i, lower, out installDir, out parseError)) { cli = null!; return false; }
-                    normalized.Add("--install-dir"); normalized.Add(installDir); break;
-                case "--data-dir":
-                    if (!TryReadNext(tokens, ref i, lower, out dataDir, out parseError)) { cli = null!; return false; }
-                    normalized.Add("--data-dir"); normalized.Add(dataDir); break;
-                case "--log-dir":
-                    if (!TryReadNext(tokens, ref i, lower, out logDir, out parseError)) { cli = null!; return false; }
-                    normalized.Add("--log-dir"); normalized.Add(logDir); break;
-                case "--config":
-                    if (!TryReadNext(tokens, ref i, lower, out configPath, out parseError)) { cli = null!; return false; }
-                    normalized.Add("--config"); normalized.Add(configPath); break;
-                case "--reengine-dir":
-                    if (!TryReadNext(tokens, ref i, lower, out reEngineDir, out parseError)) { cli = null!; return false; }
-                    break;
-                case "--screenshot-out":
-                    if (!TryReadNext(tokens, ref i, lower, out screenshotOut, out parseError)) { cli = null!; return false; }
-                    break;
-                case "--skip-bootstrap": skipBootstrap = true; break;
-                case "--dump-ui-preview": dumpUiPreview = true; break;
-                case "--silent": silent = true; normalized.Add("--silent"); break;
-                case "--verify": verify = true; normalized.Add("--verify"); break;
-                case "--test-mode": testMode = true; normalized.Add("--test-mode"); break;
-                case "--visible-test": visibleTest = true; normalized.Add("--visible-test"); break;
-                case "--headless": headless = true; normalized.Add("--headless"); break;
-                case "--dry-run": dryRun = true; normalized.Add("--dry-run"); break;
-                case "--uninstall": uninstall = true; normalized.Add("--uninstall"); break;
-                case "--purge-data": purgeData = true; normalized.Add("--purge-data"); break;
-                case "-h":
-                case "--help": showHelp = true; normalized.Add("--help"); break;
-                case "-v":
-                case "--version": showVersion = true; normalized.Add("--version"); break;
-                default:
-                    if (PassThroughBoolFlags.Contains(lower)) { normalized.Add(lower); break; }
-                    if (token.StartsWith('-'))
-                    {
-                        parseError = $"Unknown installer flag: '{token}'. Pass --help for usage.";
-                        cli = null!;
-                        return false;
-                    }
-                    normalized.Add(token);
-                    break;
-            }
-        }
-
-        cli = new ParsedInstallerCli(
-            normalized.ToArray(), installDir, dataDir, logDir, configPath, reEngineDir, screenshotOut,
-            silent, verify, testMode, visibleTest, headless, dryRun, uninstall, purgeData,
-            skipBootstrap, dumpUiPreview, showHelp, showVersion);
-        return true;
-    }
-
-    internal static bool TryValidateContainment(ParsedInstallerCli cli, string baseDir, out string? error)
+    internal static string[] SanitizeArgs(string[]? args)
     {
-        error = null;
-        var sandboxAncestor = FindAncestorNamed(baseDir, "Sandbox");
-        var isContained = cli.TestMode || cli.VisibleTest || sandboxAncestor is not null;
-        if (!isContained)
-        {
-            return true;
-        }
-
-        var primaryRoot = sandboxAncestor ?? baseDir;
-        var secondarySandbox = sandboxAncestor is null ? FindSiblingSandbox(baseDir, cli.DataDir ?? cli.InstallDir) : null;
-        var checks = new[]
-        {
-            ("--dir/--install-dir", cli.InstallDir),
-            ("--data-dir", cli.DataDir),
-            ("--log-dir", cli.LogDir),
-            ("--config", cli.ConfigPath),
-            ("--reengine-dir", cli.ReEngineDir),
-            ("--screenshot-out", cli.ScreenshotOut)
-        };
-
-        foreach (var (flag, raw) in checks)
+        if (args is null || args.Length == 0) return Array.Empty<string>();
+        var list = new List<string>(args.Length);
+        foreach (string raw in args)
         {
             if (string.IsNullOrWhiteSpace(raw)) continue;
-            var full = Path.GetFullPath(raw);
-            var blocksPrograms = full.Contains($"{Path.DirectorySeparatorChar}Programs{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) &&
-                                 !full.Contains($"{Path.DirectorySeparatorChar}Sandbox{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase);
-            if (blocksPrograms || (!IsWithin(full, primaryRoot) && (secondarySandbox is null || !IsWithin(full, secondarySandbox))))
+            string t = raw.Trim();
+            int eq = t.IndexOf('=');
+            if (eq > 0 && t.StartsWith("--", StringComparison.Ordinal))
             {
-                error = $"Sandbox containment blocked installer {flag} outside Sandbox: {full}";
-                return false;
+                string key = t[..eq].Trim();
+                string val = t[(eq + 1)..].Trim().Trim('"');
+                if (string.Equals(key, "--autostart", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(key, "--no-auto-start", StringComparison.OrdinalIgnoreCase)) continue;
+                list.Add(string.Equals(key, "--dir", StringComparison.OrdinalIgnoreCase) ? "--install-dir" : key);
+                list.Add(val);
+                continue;
             }
+            if (string.Equals(t, "--autostart", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(t, "--no-auto-start", StringComparison.OrdinalIgnoreCase)) continue;
+            list.Add(string.Equals(t, "--dir", StringComparison.OrdinalIgnoreCase) ? "--install-dir" : t);
         }
-
-        return true;
+        return list.ToArray();
     }
 
-    private static List<string> SplitEqualsTokens(string[] args)
+    internal static string[] StripTrampolineArgs(string[]? args, out int? waitPid)
     {
-        var list = new List<string>(args.Length * 2);
-        foreach (var arg in args)
+        waitPid = null;
+        if (args is null || args.Length == 0) return Array.Empty<string>();
+        var list = new List<string>(args.Length);
+        for (int i = 0; i < args.Length; i++)
         {
-            if (arg.StartsWith("--", StringComparison.Ordinal))
+            if (string.Equals(args[i].Trim(), "--trampoline-wait-pid", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
             {
-                var idx = arg.IndexOf('=');
-                if (idx > 2) { list.Add(arg[..idx]); list.Add(arg[(idx + 1)..]); continue; }
+                if (int.TryParse(args[++i], out int pid) && pid > 0) waitPid = pid;
+                continue;
             }
-            list.Add(arg);
+            list.Add(args[i]);
         }
-        return list;
+        return list.ToArray();
     }
 
-    private static bool TryReadNext(IReadOnlyList<string> tokens, ref int index, string flag, out string value, out string? error)
+    internal static bool HasCliFlag(IReadOnlyList<string> args, string flag) =>
+        args.Any(a => string.Equals(a.Trim(), flag, StringComparison.OrdinalIgnoreCase));
+
+    internal static string? ReadCliValue(IReadOnlyList<string> args, string flag)
     {
-        if (index + 1 < tokens.Count && !tokens[index + 1].StartsWith("--", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(tokens[index + 1]))
+        for (int i = 0; i < args.Count; i++)
         {
-            value = tokens[++index];
-            error = null;
-            return true;
+            if (string.Equals(args[i].Trim(), flag, StringComparison.OrdinalIgnoreCase) && i + 1 < args.Count)
+                return string.IsNullOrWhiteSpace(args[i + 1]) ? null : args[i + 1].Trim();
         }
-        value = string.Empty;
-        error = $"Missing value for '{flag}'.";
+        return null;
+    }
+
+    internal static bool HasUnknownOrMalformedFlags(IReadOnlyList<string> args)
+    {
+        for (int i = 0; i < args.Count; i++)
+        {
+            string t = args[i].Trim();
+            if (ValueFlags.Contains(t)) { if (++i >= args.Count || string.IsNullOrWhiteSpace(args[i])) return true; continue; }
+            if (!BoolFlags.Contains(t)) return true;
+        }
         return false;
     }
 
-    private static bool IsWithin(string candidate, string root)
+    internal static HostCliOptions ExtractHostArgs(string[]? args)
     {
-        try { SandboxEnvironment.AssertPathContained(candidate, root); return true; }
-        catch { return false; }
-    }
+        string[] clean = SanitizeArgs(args);
+        string profileId = ReEnginePackagingConstants.DefaultInstallProfile;
+        string? suiteDir = ReadCliValue(clean, "--suite-dir");
+        string? reEngineDir = ReadCliValue(clean, "--reengine-dir");
+        string? engineDir = ReadCliValue(clean, "--engine-dir");
+        string? installDir = ReadCliValue(clean, "--install-dir") ?? ReadCliValue(clean, "--target-dir");
+        string? dumpPreview = ReadCliValue(clean, "--dump-ui-preview") ?? ReadCliValue(clean, "--screenshot-out");
+        string? rawProfile = ReadCliValue(clean, "--profile");
+        bool hasExplicitProfile = rawProfile is not null;
+        if (rawProfile is not null) profileId = InstallerLegacyMigrationHelper.NormalizeProfileId(rawProfile);
 
-    internal static string? FindAncestorNamed(string startDir, string name)
-    {
-        for (var dir = new DirectoryInfo(Path.GetFullPath(startDir)); dir is not null; dir = dir.Parent)
+        var forwarded = new List<string>(clean.Length);
+        for (int i = 0; i < clean.Length; i++)
         {
-            if (dir.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) return dir.FullName;
-        }
-        return null;
-    }
-
-    private static string? FindSiblingSandbox(string startDir, string? cliPath)
-    {
-        if (!string.IsNullOrWhiteSpace(cliPath) && !cliPath.Contains("..", StringComparison.Ordinal))
-        {
-            var tempRoot = Path.GetFullPath(Path.GetTempPath());
-            var tempSandbox = FindAncestorNamed(Path.GetFullPath(cliPath), "Sandbox");
-            if (tempSandbox is not null && IsWithin(tempSandbox, tempRoot)) return tempSandbox;
+            string lower = clean[i].Trim().ToLowerInvariant();
+            if (lower is "--engine-dir" or "--dump-ui-preview" or "--screenshot-out") { i++; continue; }
+            if (lower is "--confirm-legacy-cleanup" or "--skip-bootstrap" or "--create-shortcuts" or "--launch-after") continue;
+            forwarded.Add(clean[i]);
         }
 
-        for (var dir = new DirectoryInfo(Path.GetFullPath(startDir)); dir is not null; dir = dir.Parent)
+        bool uninstall = HasCliFlag(clean, "--uninstall");
+        if (!uninstall && string.IsNullOrWhiteSpace(installDir))
         {
-            var probe = Path.Combine(dir.FullName, "Sandbox");
-            if (Directory.Exists(probe) || File.Exists(Path.Combine(dir.FullName, "active.state")) || Directory.Exists(Path.Combine(dir.FullName, ".git")))
-                return probe;
+            string? derived = TryDeriveSuiteGameDir(suiteDir, reEngineDir);
+            if (!string.IsNullOrWhiteSpace(derived)) { installDir = derived; forwarded.Add("--install-dir"); forwarded.Add(derived); }
         }
-        return null;
+
+        return new HostCliOptions(
+            profileId, hasExplicitProfile, suiteDir, reEngineDir, engineDir, HasCliFlag(clean, "--migrate-legacy"),
+            HasCliFlag(clean, "--confirm-legacy-cleanup"), HasCliFlag(clean, "--skip-bootstrap"), HasCliFlag(clean, "--test-mode"),
+            HasCliFlag(clean, "--silent") || HasCliFlag(clean, "--quiet"), HasCliFlag(clean, "--headless"),
+            HasCliFlag(clean, "--dry-run"), HasCliFlag(clean, "--verify"), uninstall, HasCliFlag(clean, "--visible-test"),
+            HasCliFlag(clean, "--help") || HasCliFlag(clean, "-h") || HasCliFlag(clean, "/?") || HasCliFlag(clean, "help"),
+            HasCliFlag(clean, "--version") || HasCliFlag(clean, "-v"), installDir,
+            ReadCliValue(clean, "--data-dir"), ReadCliValue(clean, "--config"), ReadCliValue(clean, "--log-dir"),
+            dumpPreview, forwarded.ToArray());
     }
+
+    internal static string? TryDeriveSuiteGameDir(string? suiteDir, string? reEngineDir)
+    {
+        if (!string.IsNullOrWhiteSpace(suiteDir))
+            return Path.Combine(Path.GetFullPath(suiteDir.Trim()), "games", "HMBackToNatureRecomp");
+        if (string.IsNullOrWhiteSpace(reEngineDir)) return null;
+        string fullRe = Path.GetFullPath(reEngineDir.Trim());
+        string? parentSuite = string.Equals(Path.GetFileName(fullRe), ReEnginePackagingConstants.SuiteName, StringComparison.OrdinalIgnoreCase)
+            ? Path.GetDirectoryName(fullRe) : fullRe;
+        return string.IsNullOrWhiteSpace(parentSuite) ? null : Path.Combine(parentSuite, "games", "HMBackToNatureRecomp");
+    }
+
+    internal static string ValidateContainmentSync(
+        InstallerAppDescriptor descriptor, IReadOnlyList<string> cleanArgs, Assembly payloadAssembly, string? inferredInstallDir = null)
+    {
+        HostCliOptions host = ExtractHostArgs(cleanArgs.ToArray());
+        InstallerCliOptions cli = InstallerEngine.ParseCliArgs(host.ForwardedArgs, descriptor);
+        var ctx = new InstallerSandboxContext(cli.DataDir, cli.ConfigPath, cli.LogDir, cli.TestMode, cli.DryRun, cli.Headless, descriptor.EnvPrefix, cli.InstallDir ?? inferredInstallDir, cli.VisibleTest, cli.SandboxRoot);
+        ValidateContainmentSync(ctx, host);
+        _ = new InstallerEngine(descriptor, ctx, payloadAssembly);
+        return ResolveEffectiveInstallDir(host, ctx, descriptor);
+    }
+
+    internal static void ValidateContainmentSync(InstallerSandboxContext ctx, HostCliOptions host)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        ArgumentNullException.ThrowIfNull(host);
+        if (!ctx.TestMode) return;
+        string boundary = ctx.SandboxRoot ?? ctx.DataDirectory
+            ?? throw new InvalidOperationException("Fail-Closed Sandbox Violation: --test-mode requires explicit --data-dir or --sandbox-root.");
+        foreach (string? candidate in new[] { host.InstallDir, host.ReEngineDir, host.SuiteDir, host.EngineDir, host.ConfigPath, host.LogDir, host.DumpUiPreviewPath })
+            if (!string.IsNullOrWhiteSpace(candidate)) _ = SandboxEnvironment.AssertPathContained(Path.GetFullPath(candidate), boundary);
+    }
+
+    internal static string ResolveEffectiveInstallDir(HostCliOptions host, InstallerSandboxContext ctx, InstallerAppDescriptor desc) =>
+        !string.IsNullOrWhiteSpace(host.InstallDir) ? Path.GetFullPath(host.InstallDir)
+        : ctx.TestMode && !string.IsNullOrWhiteSpace(ctx.DataDirectory) ? Path.GetFullPath(Path.Combine(ctx.DataDirectory, "installed-app"))
+        : desc.CanonicalDefaultInstallDir;
+
+    internal static string ResolveEffectiveDataDir(HostCliOptions host, InstallerSandboxContext ctx, string installDir) =>
+        !string.IsNullOrWhiteSpace(ctx.DataDirectory) ? Path.GetFullPath(ctx.DataDirectory)
+        : !string.IsNullOrWhiteSpace(host.DataDir) ? Path.GetFullPath(host.DataDir)
+        : Path.Combine(Path.GetFullPath(installDir), "data");
 }
