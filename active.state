@@ -8,23 +8,23 @@
   "ecosystemTier": "Tier3_Standalone",
   "appArchetype": "RECOMP",
   "version": "0.1.1",
-  "activeMilestone": "0.1.2",
+  "activeMilestone": "0.2.0",
   "goalMajorVersion": "1.0.0",
-  "stateChangedDate": "2026-11-14",
+  "stateChangedDate": "2026-11-15",
   "lastVersionDate": "2026-11-14",
   "productionSubpath": null,
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 1,
+  "openTaskCount": 5,
   "completedTaskCount": 8,
   "openReportCount": 0,
   "gates": {
     "isGate0ScopePassed": true,
     "isGate1PlanPassed": true,
-    "isGate2BuildPassed": true,
-    "isInspecterVerified": true,
-    "isTessaSynced": true
+    "isGate2BuildPassed": false,
+    "isInspecterVerified": false,
+    "isTessaSynced": false
   },
-  "notes": "Released v0.1.1 (R2 Title Screen boot & 3-tier Harvest Moon Modern PC controls verified in Sandbox with RETAIL_LEAK_COUNT=0; 67/67 unit tests pass with 0 warnings; @dean Gate 2 PASS; @inspecter T8 PASS; @tessa Quartet/Manual Shelf/Notion synced). Next active milestone: v0.1.2 (P2-4 interpreter boot pacing & 0x8005E874 post-title input assertion + P3-1 Keybinds subtitle polish).",
-  "updatedAtUtc": "2026-11-14T22:11:00.000Z"
+  "notes": "Shipped v0.1.1 (R2 Title Boot); v0.2.0 Design Locked (@dean Gate 1 PASS) incorporating deferred v0.1.2 items, clean-room <dataDir>\\cache\\ AOT + resident PsyQ .text lifting, 15-row/21-ID Schema B native controls, !gameplay PRESS START bridge, controllerDpadMode/isometricMoveMode, 4:3 pillarbox default, and git-filter-repo hygiene.",
+  "updatedAtUtc": "2026-11-15T08:54:35.000Z"
 }

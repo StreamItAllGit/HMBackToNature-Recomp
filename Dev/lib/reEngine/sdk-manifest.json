@@ -2,24 +2,24 @@
     "schemaVersion":  1,
     "appId":  "reengine",
     "displayName":  "reEngine",
-    "sdkVersion":  "0.1.3",
-    "version":  "0.1.3",
-    "updatedAtUtc":  "2026-11-14T10:33:36.095Z",
+    "sdkVersion":  "0.2.0",
+    "version":  "0.2.0",
+    "updatedAtUtc":  "2026-11-15T09:58:00.325Z",
     "artifacts":  [
                       {
                           "fileName":  "reEngine.Core.dll",
-                          "fileSizeBytes":  74240,
-                          "sha256Hex":  "9d86c944b6bcc7cd1dff2807542560d72429ac085044d854bcdd80b50f837927"
+                          "fileSizeBytes":  134144,
+                          "sha256Hex":  "b63b13c5864f6a2f0b6e128274747f7c14bff9e0ff6bd96aea32c2f9e7699e41"
                       },
                       {
                           "fileName":  "reEngine.Core.xml",
-                          "fileSizeBytes":  24620,
-                          "sha256Hex":  "b66135361ec50b1ba565e647caf2fe6e0dcb27d90a0a32d0cb9a955824f96057"
+                          "fileSizeBytes":  49959,
+                          "sha256Hex":  "1d19cc9eac1f8ce5970643dd2ec1a53eb17d176392d14bf1c5840e22ec2290e2"
                       },
                       {
                           "fileName":  "reEngine.Core.deps.json",
-                          "fileSizeBytes":  838,
-                          "sha256Hex":  "180decb6568bf56f3a485628a1749d6393ad3cc318b66b14fb1a23c76362dafa"
+                          "fileSizeBytes":  1211,
+                          "sha256Hex":  "54288c44a4cb48bdfa1c4426b99c2193f1a01c65f76a5514e89363d7e88d6682"
                       },
                       {
                           "fileName":  "LICENSE",
@@ -27,9 +27,9 @@
                           "sha256Hex":  "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
                       },
                       {
-                          "fileName":  "reEngine-Setup-v0.1.3-win-x64.exe",
-                          "fileSizeBytes":  72329296,
-                          "sha256Hex":  "4a6df54a49a06dbad8345d0e18394ee134894755b4b9865a0306dd9ef82f6a0b"
+                          "fileName":  "reEngine-Setup-v0.2.0-win-x64.exe",
+                          "fileSizeBytes":  72535632,
+                          "sha256Hex":  "793a86c7eaba5c4cf134856212233c4f383c02b0bf3f537d781daf282aeedbaa"
                       }
                   ]
 }

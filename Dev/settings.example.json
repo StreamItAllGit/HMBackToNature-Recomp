@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "appId": "hmbacktonature-recomp",
+  "installProfile": "lightweight",
+  "reEngineInstallDir": "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine\\reEngine",
+  "suiteInstallDir": "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine",
+  "umbrellaSubpath": "StreamItAll\\reEngine\\games\\HMBackToNatureRecomp",
+  "decompSchemaVersion": "1.0.0",
+  "goalDecompTier": "D4",
+  "executionTierMode": "aotWithJitFallback",
+  "backendId": "opengl",
+  "frameRateMode": "original",
+  "targetFps": 60,
+  "isVsyncEnabled": true,
+  "isWidescreen16By9": false,
+  "isFpsOverlayEnabled": false,
+  "controllerDpadMode": "quickActions",
+  "isometricMoveMode": "cropGrid"
+}

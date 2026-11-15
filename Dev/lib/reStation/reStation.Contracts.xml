@@ -4,6 +4,120 @@
         <name>reStation.Contracts</name>
     </assembly>
     <members>
+        <member name="T:reStation.Contracts.GamepadBindingCode">
+            <summary>
+            Canonical integer binding codes for SDL3 gamepad digital buttons and analog triggers (<c>2001..2032</c>),
+            keeping keyboard scancodes (<c>4..511</c>) and mouse button codes (<c>1001..1005</c>) collision-free.
+            </summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.None">
+            <summary>Unbound / no binding code.</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.MinCode">
+            <summary>Minimum reserved gamepad binding code.</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.MaxCode">
+            <summary>Maximum reserved gamepad binding code.</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.South">
+            <summary>South face button (Xbox A / PlayStation Cross).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.East">
+            <summary>East face button (Xbox B / PlayStation Circle).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.West">
+            <summary>West face button (Xbox X / PlayStation Square).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.North">
+            <summary>North face button (Xbox Y / PlayStation Triangle).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.Back">
+            <summary>Back / View / Select / Share button.</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.Guide">
+            <summary>Guide / Home / PlayStation button.</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.Start">
+            <summary>Start / Menu / Options button.</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.L3">
+            <summary>Left analog stick click (L3).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.R3">
+            <summary>Right analog stick click (R3).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.LB">
+            <summary>Left bumper / shoulder button (LB / L1).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.RB">
+            <summary>Right bumper / shoulder button (RB / R1).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.DPadUp">
+            <summary>D-Pad Up.</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.DPadDown">
+            <summary>D-Pad Down.</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.DPadLeft">
+            <summary>D-Pad Left.</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.DPadRight">
+            <summary>D-Pad Right.</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.LT">
+            <summary>Left analog trigger treated as digital binding (LT / L2).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.RT">
+            <summary>Right analog trigger treated as digital binding (RT / R2).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.Misc1">
+            <summary>Miscellaneous controller button 1 (e.g. Capture / Mute).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.Paddle1">
+            <summary>Rear paddle 1 (Right Paddle 1).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.Touchpad">
+            <summary>DualShock / DualSense center touchpad click.</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.Paddle2">
+            <summary>Rear paddle 2 (Left Paddle 1).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.Paddle3">
+            <summary>Rear paddle 3 (Right Paddle 2).</summary>
+        </member>
+        <member name="F:reStation.Contracts.GamepadBindingCode.Paddle4">
+            <summary>Rear paddle 4 (Left Paddle 2).</summary>
+        </member>
+        <member name="P:reStation.Contracts.GamepadBindingCode.StandardCodes">
+            <summary>Ordered standard SDL3 gamepad codes exposed in keybind pickers and normalization.</summary>
+        </member>
+        <member name="M:reStation.Contracts.GamepadBindingCode.IsKeyboardCode(System.Int32)">
+            <summary>Returns <see langword="true"/> when <paramref name="code"/> is a valid keyboard scancode (<c>4..511</c>).</summary>
+        </member>
+        <member name="M:reStation.Contracts.GamepadBindingCode.IsMouseCode(System.Int32)">
+            <summary>Returns <see langword="true"/> when <paramref name="code"/> is a valid mouse button code (<c>1001..1005</c>).</summary>
+        </member>
+        <member name="M:reStation.Contracts.GamepadBindingCode.IsGamepadCode(System.Int32)">
+            <summary>Returns <see langword="true"/> when <paramref name="code"/> is a valid SDL gamepad binding code (<c>2001..2032</c>).</summary>
+        </member>
+        <member name="M:reStation.Contracts.GamepadBindingCode.IsTriggerCode(System.Int32)">
+            <summary>Returns <see langword="true"/> when <paramref name="code"/> identifies an analog trigger treated as digital (<see cref="F:reStation.Contracts.GamepadBindingCode.LT"/> or <see cref="F:reStation.Contracts.GamepadBindingCode.RT"/>).</summary>
+        </member>
+        <member name="M:reStation.Contracts.GamepadBindingCode.IsValidBindingCode(System.Int32)">
+            <summary>Returns <see langword="true"/> when <paramref name="code"/> is a valid keyboard, mouse, or gamepad binding code.</summary>
+        </member>
+        <member name="M:reStation.Contracts.GamepadBindingCode.Normalize(System.Int32)">
+            <summary>Clamps any invalid binding code to <see cref="F:reStation.Contracts.GamepadBindingCode.None"/>.</summary>
+        </member>
+        <member name="M:reStation.Contracts.GamepadBindingCode.FromSdlButtonIndex(System.Int32)">
+            <summary>Maps a zero-based SDL3 <c>SDL_GamepadButton</c> index to a canonical <see cref="T:reStation.Contracts.GamepadBindingCode"/> or <see cref="F:reStation.Contracts.GamepadBindingCode.None"/>.</summary>
+        </member>
+        <member name="M:reStation.Contracts.GamepadBindingCode.TryToSdlButtonIndex(System.Int32,System.Int32@)">
+            <summary>Attempts to map a digital <see cref="T:reStation.Contracts.GamepadBindingCode"/> back to an SDL3 <c>SDL_GamepadButton</c> index; triggers (<see cref="F:reStation.Contracts.GamepadBindingCode.LT"/>, <see cref="F:reStation.Contracts.GamepadBindingCode.RT"/>) return <see langword="false"/>.</summary>
+        </member>
+        <member name="M:reStation.Contracts.GamepadBindingCode.FormatLabel(System.Int32)">
+            <summary>Formats a concise human-readable UI label for a gamepad binding code.</summary>
+        </member>
         <member name="T:reStation.Contracts.IGameFramePatch">
             <summary>
             Game-specific hook invoked by the CPU dispatcher before each compiled call (outside sub-tick renders), enabling
@@ -21,11 +135,21 @@
         </member>
         <member name="T:reStation.Contracts.GameActionDescriptor">
             <summary>
-            Describes a single rebindable Modern PC action exported by a game module for Tier 3 input routing.
+            Describes a single rebindable Modern PC action exported by a game module for Tier 3 input routing
+            across keyboard/mouse (<c>4..511</c>, <c>1001..1005</c>) and SDL3 gamepad (<c>2001..2032</c>) bindings.
+            </summary>
+        </member>
+        <member name="F:reStation.Contracts.GameActionDescriptor.MaxBindingsPerDevice">
+            <summary>Maximum number of default or user-assigned bindings per device category.</summary>
+        </member>
+        <member name="M:reStation.Contracts.GameActionDescriptor.#ctor(System.String,System.String,System.Collections.Generic.IReadOnlyList{System.Int32},System.Collections.Generic.IReadOnlyList{System.Int32},System.UInt16,System.UInt16,System.Boolean,System.Boolean)">
+            <summary>
+            Initializes a <see cref="T:reStation.Contracts.GameActionDescriptor"/> with multi-slot keyboard/mouse and controller defaults.
             </summary>
             <param name="ActionId">Canonical camelCase Standard 18 action key stored in <c>modernActionBindings</c>.</param>
             <param name="Label">Human-readable UI label displayed inside the F1 Keybinds drawer.</param>
-            <param name="DefaultBindingCode">Default SDL3 keyboard scancode (<c>4..511</c>) or mouse button code (<c>1001..1005</c>).</param>
+            <param name="DefaultBindingCodes">Default SDL3 keyboard (<c>4..511</c>) or mouse (<c>1001..1005</c>) binding codes.</param>
+            <param name="DefaultControllerCodes">Default SDL3 gamepad binding codes (<c>2001..2032</c>).</param>
             <param name="GameplayPadMask">Active-high <c>PsxPadButton</c> bitmask emitted during 3D/world gameplay.</param>
             <param name="MenuPadMask">Active-high <c>PsxPadButton</c> bitmask emitted while menus, title screens, or dialogs are active.</param>
             <param name="IsQuickSave">True when rising edge triggers engine Quick Save F5.</param>
@@ -33,15 +157,9 @@
         </member>
         <member name="M:reStation.Contracts.GameActionDescriptor.#ctor(System.String,System.String,System.Int32,System.UInt16,System.UInt16,System.Boolean,System.Boolean)">
             <summary>
-            Describes a single rebindable Modern PC action exported by a game module for Tier 3 input routing.
+            Legacy v0.1.5 constructor preserving single-binding modules by promoting a non-zero
+            <paramref name="DefaultBindingCode"/> to <c>[DefaultBindingCode]</c> and an empty controller list.
             </summary>
-            <param name="ActionId">Canonical camelCase Standard 18 action key stored in <c>modernActionBindings</c>.</param>
-            <param name="Label">Human-readable UI label displayed inside the F1 Keybinds drawer.</param>
-            <param name="DefaultBindingCode">Default SDL3 keyboard scancode (<c>4..511</c>) or mouse button code (<c>1001..1005</c>).</param>
-            <param name="GameplayPadMask">Active-high <c>PsxPadButton</c> bitmask emitted during 3D/world gameplay.</param>
-            <param name="MenuPadMask">Active-high <c>PsxPadButton</c> bitmask emitted while menus, title screens, or dialogs are active.</param>
-            <param name="IsQuickSave">True when rising edge triggers engine Quick Save F5.</param>
-            <param name="IsQuickLoad">True when rising edge triggers engine Quick Load F9.</param>
         </member>
         <member name="P:reStation.Contracts.GameActionDescriptor.ActionId">
             <summary>Canonical camelCase Standard 18 action key stored in <c>modernActionBindings</c>.</summary>
@@ -49,8 +167,17 @@
         <member name="P:reStation.Contracts.GameActionDescriptor.Label">
             <summary>Human-readable UI label displayed inside the F1 Keybinds drawer.</summary>
         </member>
+        <member name="P:reStation.Contracts.GameActionDescriptor.DefaultBindingCodes">
+            <summary>Ordered default keyboard scancodes (<c>4..511</c>) and/or mouse button codes (<c>1001..1005</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.GameActionDescriptor.DefaultControllerCodes">
+            <summary>Ordered default SDL3 gamepad binding codes (<c>2001..2032</c>).</summary>
+        </member>
         <member name="P:reStation.Contracts.GameActionDescriptor.DefaultBindingCode">
-            <summary>Default SDL3 keyboard scancode (<c>4..511</c>) or mouse button code (<c>1001..1005</c>).</summary>
+            <summary>Primary keyboard/mouse default binding code (<c>0</c> when unbound), preserved for legacy callers.</summary>
+        </member>
+        <member name="P:reStation.Contracts.GameActionDescriptor.DefaultControllerCode">
+            <summary>Primary SDL3 gamepad default binding code (<see cref="F:reStation.Contracts.GamepadBindingCode.None"/> when unbound).</summary>
         </member>
         <member name="P:reStation.Contracts.GameActionDescriptor.GameplayPadMask">
             <summary>Active-high <c>PsxPadButton</c> bitmask emitted during 3D/world gameplay.</summary>
@@ -77,6 +204,105 @@
         </member>
         <member name="M:reStation.Contracts.IModuleInputProfileProvider.IsGameplayContextActive(reStation.Contracts.IReStationCpu)">
             <summary>Returns <see langword="true"/> when active in-world gameplay controls apply, or <see langword="false"/> for menus/title.</summary>
+        </member>
+        <member name="T:reStation.Contracts.NativeInputModeIds">
+            <summary>
+            Standard 18 string identifiers for controller D-pad behavior and isometric movement projection settings.
+            </summary>
+        </member>
+        <member name="F:reStation.Contracts.NativeInputModeIds.ControllerDpadQuickActions">
+            <summary>Default D-pad mode mapping D-pad directions to quick-action slots while sticks handle movement.</summary>
+        </member>
+        <member name="F:reStation.Contracts.NativeInputModeIds.ControllerDpadWalkStickRun">
+            <summary>D-pad drives walking speed while the left stick drives running speed.</summary>
+        </member>
+        <member name="F:reStation.Contracts.NativeInputModeIds.ControllerStickWalkDpadRun">
+            <summary>Left stick drives walking speed while the D-pad drives running speed.</summary>
+        </member>
+        <member name="F:reStation.Contracts.NativeInputModeIds.IsometricMoveCropGrid">
+            <summary>Default isometric projection aligned with the square game grid.</summary>
+        </member>
+        <member name="F:reStation.Contracts.NativeInputModeIds.IsometricMoveScreenSpace">
+            <summary>Isometric movement rotated to match 2D screen-space WASD / stick directions.</summary>
+        </member>
+        <member name="M:reStation.Contracts.NativeInputModeIds.NormalizeControllerDpadMode(System.String)">
+            <summary>Normalizes a persisted <c>controllerDpadMode</c> value to one of the canonical Standard 18 tokens.</summary>
+        </member>
+        <member name="M:reStation.Contracts.NativeInputModeIds.NormalizeIsometricMoveMode(System.String)">
+            <summary>Normalizes a persisted <c>isometricMoveMode</c> value to one of the canonical Standard 18 tokens.</summary>
+        </member>
+        <member name="T:reStation.Contracts.NativeGameActionContext">
+            <summary>
+            Rich per-frame native action input payload passed to modules implementing context-aware input overrides.
+            </summary>
+            <param name="MoveX">Normalized horizontal movement axis (<c>-1..1</c>).</param>
+            <param name="MoveY">Normalized vertical movement axis (<c>-1..1</c>, positive = forward/up).</param>
+            <param name="LookX">Horizontal look delta / analog look rate.</param>
+            <param name="LookY">Vertical look delta / analog look rate.</param>
+            <param name="ControllerDpadMode">Normalized Standard 18 <c>controllerDpadMode</c> token.</param>
+            <param name="IsometricMoveMode">Normalized Standard 18 <c>isometricMoveMode</c> token.</param>
+            <param name="RawLeftStickX">Unmerged left analog stick X axis (<c>-1..1</c>).</param>
+            <param name="RawLeftStickY">Unmerged left analog stick Y axis (<c>-1..1</c>).</param>
+            <param name="ControllerConnected">True when at least one active SDL3 gamepad is attached.</param>
+        </member>
+        <member name="M:reStation.Contracts.NativeGameActionContext.#ctor(System.Single,System.Single,System.Single,System.Single,System.String,System.String,System.Single,System.Single,System.Boolean)">
+            <summary>
+            Rich per-frame native action input payload passed to modules implementing context-aware input overrides.
+            </summary>
+            <param name="MoveX">Normalized horizontal movement axis (<c>-1..1</c>).</param>
+            <param name="MoveY">Normalized vertical movement axis (<c>-1..1</c>, positive = forward/up).</param>
+            <param name="LookX">Horizontal look delta / analog look rate.</param>
+            <param name="LookY">Vertical look delta / analog look rate.</param>
+            <param name="ControllerDpadMode">Normalized Standard 18 <c>controllerDpadMode</c> token.</param>
+            <param name="IsometricMoveMode">Normalized Standard 18 <c>isometricMoveMode</c> token.</param>
+            <param name="RawLeftStickX">Unmerged left analog stick X axis (<c>-1..1</c>).</param>
+            <param name="RawLeftStickY">Unmerged left analog stick Y axis (<c>-1..1</c>).</param>
+            <param name="ControllerConnected">True when at least one active SDL3 gamepad is attached.</param>
+        </member>
+        <member name="P:reStation.Contracts.NativeGameActionContext.MoveX">
+            <summary>Normalized horizontal movement axis (<c>-1..1</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.NativeGameActionContext.MoveY">
+            <summary>Normalized vertical movement axis (<c>-1..1</c>, positive = forward/up).</summary>
+        </member>
+        <member name="P:reStation.Contracts.NativeGameActionContext.LookX">
+            <summary>Horizontal look delta / analog look rate.</summary>
+        </member>
+        <member name="P:reStation.Contracts.NativeGameActionContext.LookY">
+            <summary>Vertical look delta / analog look rate.</summary>
+        </member>
+        <member name="P:reStation.Contracts.NativeGameActionContext.ControllerDpadMode">
+            <summary>Normalized Standard 18 <c>controllerDpadMode</c> token.</summary>
+        </member>
+        <member name="P:reStation.Contracts.NativeGameActionContext.IsometricMoveMode">
+            <summary>Normalized Standard 18 <c>isometricMoveMode</c> token.</summary>
+        </member>
+        <member name="P:reStation.Contracts.NativeGameActionContext.RawLeftStickX">
+            <summary>Unmerged left analog stick X axis (<c>-1..1</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.NativeGameActionContext.RawLeftStickY">
+            <summary>Unmerged left analog stick Y axis (<c>-1..1</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.NativeGameActionContext.ControllerConnected">
+            <summary>True when at least one active SDL3 gamepad is attached.</summary>
+        </member>
+        <member name="T:reStation.Contracts.INativeGameActionHook">
+            <summary>
+            Optional interface implemented by a game module to handle Modern PC named actions directly in PS1 RAM
+            (analog camera steering, native movement injection, mouse-capture yield on UI screens).
+            </summary>
+        </member>
+        <member name="M:reStation.Contracts.INativeGameActionHook.ApplyNativeActions(reStation.Contracts.IReStationCpuEx,System.ReadOnlySpan{System.String},System.ReadOnlySpan{System.String},System.ValueTuple{System.Single,System.Single,System.Single,System.Single},System.Boolean,System.Boolean@)">
+            <summary>
+            Applies held (<paramref name="activeActions"/>), rising-edge (<paramref name="pressedActions"/>), and
+            directional/look <paramref name="axes"/> (<c>MoveX, MoveY, LookX, LookY</c>) for the current frame.
+            </summary>
+        </member>
+        <member name="M:reStation.Contracts.INativeGameActionHook.ApplyNativeActions(reStation.Contracts.IReStationCpuEx,System.ReadOnlySpan{System.String},System.ReadOnlySpan{System.String},reStation.Contracts.NativeGameActionContext@,System.Boolean,System.Boolean@)">
+            <summary>
+            Extended overload carrying normalized <see cref="T:reStation.Contracts.NativeGameActionContext"/> mode flags alongside analog axes;
+            defaults to delegating to the 6-parameter <see cref="M:reStation.Contracts.INativeGameActionHook.ApplyNativeActions(reStation.Contracts.IReStationCpuEx,System.ReadOnlySpan{System.String},System.ReadOnlySpan{System.String},System.ValueTuple{System.Single,System.Single,System.Single,System.Single},System.Boolean,System.Boolean@)"/>.
+            </summary>
         </member>
         <member name="T:reStation.Contracts.IOverlayRecompModule">
             <summary>Overlay module extension exposing load address and content SHA-256 for dynamic slot disambiguation.</summary>
@@ -185,6 +411,18 @@
         </member>
         <member name="M:reStation.Contracts.IReStationHost.GetTelemetry">
             <summary>Latest engine telemetry snapshot.</summary>
+        </member>
+        <member name="T:reStation.Contracts.IRecompWidescreenProvider">
+            <summary>
+            Optional interface implemented by a game module to declare whether true 16:9 widescreen projection
+            patching is actively valid for the current in-game scene (allowing FMV/title overlays to stay 4:3).
+            </summary>
+        </member>
+        <member name="M:reStation.Contracts.IRecompWidescreenProvider.IsActiveTrueWidescreenSupported(reStation.Contracts.IReStationCpu)">
+            <summary>
+            Returns <see langword="true"/> when true 16:9 widescreen projection hooks are actively supported
+            in the current game state; returns <see langword="false"/> to constrain viewport presentation to 4:3.
+            </summary>
         </member>
         <member name="T:reStation.Contracts.IReStationCpu">
             <summary>
@@ -342,6 +580,146 @@
         <member name="M:reStation.Contracts.IReStationCpuEx.TryAdvanceToNextVBlank">
             <summary>Advances cycles to the next VBlank when unmasked and outside sub-tick/unwind states.</summary>
         </member>
+        <member name="T:reStation.Contracts.ReStationExecutionTierModes">
+            <summary>
+            Standard 18 <c>executionTierMode</c> tokens and lossless converters bridging module manifests
+            to <see cref="T:Foundation.Retro.RecompExecutionTierMode"/>.
+            </summary>
+        </member>
+        <member name="F:reStation.Contracts.ReStationExecutionTierModes.StaticAotOnly">
+            <summary>AOT-only execution without runtime JIT fallback.</summary>
+        </member>
+        <member name="F:reStation.Contracts.ReStationExecutionTierModes.AotWithJitFallback">
+            <summary>Default AOT-primary execution with CoreCLR JIT fallback for unlifted dynamic blocks.</summary>
+        </member>
+        <member name="F:reStation.Contracts.ReStationExecutionTierModes.AotWithThreadedIr">
+            <summary>AOT-primary execution paired with threaded-IR bringup/dispatch fallback.</summary>
+        </member>
+        <member name="F:reStation.Contracts.ReStationExecutionTierModes.JitBringup">
+            <summary>Debug/profiling <c>--jit-bringup</c> JIT execution tier.</summary>
+        </member>
+        <member name="F:reStation.Contracts.ReStationExecutionTierModes.InterpreterOracle">
+            <summary>Reference interpreter oracle execution mode.</summary>
+        </member>
+        <member name="F:reStation.Contracts.ReStationExecutionTierModes.Default">
+            <summary>Default PS1 recomp execution tier mode (<see cref="F:reStation.Contracts.ReStationExecutionTierModes.AotWithJitFallback"/>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.ReStationExecutionTierModes.All">
+            <summary>All canonical Standard 18 <c>executionTierMode</c> values.</summary>
+        </member>
+        <member name="M:reStation.Contracts.ReStationExecutionTierModes.TryNormalize(System.String,System.String@)">
+            <summary>Attempts to normalize a raw <c>executionTierMode</c> token (including Foundation enum aliases).</summary>
+        </member>
+        <member name="M:reStation.Contracts.ReStationExecutionTierModes.Normalize(System.String)">
+            <summary>Returns a canonical <c>executionTierMode</c> string, falling back to <see cref="F:reStation.Contracts.ReStationExecutionTierModes.Default"/> when unrecognized.</summary>
+        </member>
+        <member name="M:reStation.Contracts.ReStationExecutionTierModes.IsValid(System.String)">
+            <summary>Returns <see langword="true"/> when <paramref name="mode"/> matches a recognized tier token.</summary>
+        </member>
+        <member name="M:reStation.Contracts.ReStationExecutionTierModes.ToFoundationTierMode(System.String)">
+            <summary>Maps a Standard 18 <c>executionTierMode</c> string to <see cref="T:Foundation.Retro.RecompExecutionTierMode"/>.</summary>
+        </member>
+        <member name="M:reStation.Contracts.ReStationExecutionTierModes.FromFoundationTierMode(Foundation.Retro.RecompExecutionTierMode)">
+            <summary>Maps a <see cref="T:Foundation.Retro.RecompExecutionTierMode"/> enum value to its canonical Standard 18 <c>executionTierMode</c> string.</summary>
+        </member>
+        <member name="T:reStation.Contracts.AotRecipeExecutableSpec">
+            <summary>
+            Clean-room PS-X executable metadata entry inside an <see cref="T:reStation.Contracts.AotRecipeSpec"/> (no retail executable bytes).
+            </summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeExecutableSpec.BootExePath">
+            <summary>Relative PS-X executable path inside the disc filesystem (e.g. <c>SLUS_001.58</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeExecutableSpec.Sha256">
+            <summary>Expected SHA-256 hex digest of the retail PS-X executable (empty when optional).</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeExecutableSpec.LoadAddress">
+            <summary>PS-X RAM load address from the PS-X EXE header.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeExecutableSpec.EntryAddress">
+            <summary>PS-X initial program counter (<c>PC</c>) from the PS-X EXE header.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeExecutableSpec.GlobalPointer">
+            <summary>PS-X initial global pointer (<c>$gp</c>) from the PS-X EXE header.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeExecutableSpec.TextSizeBytes">
+            <summary>PS-X text/data byte length reported in the PS-X EXE header.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeExecutableSpec.SleighLanguageId">
+            <summary>SLEIGH language/spec identifier targeting this executable.</summary>
+        </member>
+        <member name="T:reStation.Contracts.AotRecipeSpec">
+            <summary>
+            Clean-room ahead-of-time lift recipe (<c>aot-recipe.json</c>) carried inside <c>.recomp</c> modules so
+            local hosts can emit gitignored <c>&lt;dataDir&gt;\cache\&lt;Game&gt;.Generated.dll</c> from user media.
+            </summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.SchemaVersion">
+            <summary>Recipe schema version.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.PlatformId">
+            <summary>Target platform identifier (<c>ps1</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.ModuleId">
+            <summary>Lowercase module identifier matching <see cref="T:reStation.Contracts.IReStationModuleManifest"/>.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.DiscSerial">
+            <summary>PlayStation disc product/serial code.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.ExecutionTierMode">
+            <summary>Standard 18 <c>executionTierMode</c> selector for this recipe.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.SleighSpecId">
+            <summary>Clean-room SLEIGH specification identifier (e.g. <c>psx_r3000a</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.TargetArchitecture">
+            <summary>Target guest CPU architecture label (<c>R3000A</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.LittleEndian">
+            <summary>True when guest instruction words and memory accesses are little-endian.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.PrimaryBootExecutable">
+            <summary>Primary boot PS-X executable path relative to disc root.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.Executables">
+            <summary>Declared clean-room executable entries discovered during decompilation.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.EntryAddresses">
+            <summary>Known guest code entry addresses (PS-X virtual addresses) seeded for AOT lifting.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.CleanRoomArtifacts">
+            <summary>Relative clean-room metadata artifact paths associated with the recipe (never generated C#/DLL binaries).</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.GeneratedCacheAssemblyName">
+            <summary>Logical assembly name for the locally materialized gitignored AOT cache DLL.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeSpec.ExtensionData">
+            <summary>Forward-compatible extension keys preserved across round-trips.</summary>
+        </member>
+        <member name="M:reStation.Contracts.AotRecipeSpec.Validate(System.String)">
+            <summary>Validates clean-room containment and required recipe invariants; throws <see cref="T:System.IO.InvalidDataException"/> on violation.</summary>
+        </member>
+        <member name="T:reStation.Contracts.IReStationDecompProvider">
+            <summary>
+            PS1 specialization of <see cref="T:reEngine.Core.Manifests.IDecompPlatformProvider"/> implemented by <c>reStation.Decomp</c>
+            for clean-room R3000A SLEIGH decoding, <c>D0..D5</c> decomp stage execution, and AOT recipe generation.
+            </summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationDecompProvider.EngineId">
+            <summary>Target engine identifier (always <c>reStation</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationDecompProvider.SleighLanguageId">
+            <summary>Clean-room SLEIGH specification identifier used for R3000A instruction lifting.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationDecompProvider.DefaultExecutionTier">
+            <summary>Default Foundation execution tier bridged to AOT compilation.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationDecompProvider.BuildAotRecipeAsync(reEngine.Core.Decomp.DecompRunOptions,System.Threading.CancellationToken)">
+            <summary>Synthesizes a clean-room <see cref="T:reStation.Contracts.AotRecipeSpec"/> for a PS1 module or disc workspace.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationDecompProvider.ValidateCleanRoomPackage(System.String)">
+            <summary>Validates a compiled <c>.recomp</c> archive or directory for zero retail/generated-code contamination.</summary>
+        </member>
         <member name="T:reStation.Contracts.IReStationHostEx">
             <summary>Additive host surface enabling sub-tick pacing, high-Hz mouse look polling, and frame presentation from modules.</summary>
         </member>
@@ -393,6 +771,12 @@
         <member name="F:reStation.Contracts.ReStationEngineInfo.DefaultPreloadRomDir">
             <summary>Default gitignored user media preload directory relative to the module root.</summary>
         </member>
+        <member name="F:reStation.Contracts.ReStationEngineInfo.DefaultAotRecipePath">
+            <summary>Default relative AOT recipe file embedded in .recomp packages.</summary>
+        </member>
+        <member name="P:reStation.Contracts.ReStationEngineInfo.SupportedEngineTracks">
+            <summary>Engine tracks supported by this host release (primary track first).</summary>
+        </member>
         <member name="T:reStation.Contracts.IReStationModuleManifest">
             <summary>PS1-specific extension of <see cref="T:Foundation.Retro.IRecompModuleManifest"/> describing a dynamically loaded .recomp game module.</summary>
         </member>
@@ -415,13 +799,28 @@
             <summary>Minimum compatible engine SemVer.</summary>
         </member>
         <member name="P:reStation.Contracts.IReStationModuleManifest.CompatibleEngineTrack">
-            <summary>Compatible engine track selector (e.g. 0.1.x).</summary>
+            <summary>Compatible engine track selector (e.g. 0.2.x).</summary>
         </member>
         <member name="P:reStation.Contracts.IReStationModuleManifest.PreloadRomDir">
             <summary>Relative preload media directory.</summary>
         </member>
         <member name="P:reStation.Contracts.IReStationModuleManifest.SaveStateFixtures">
             <summary>Deterministic multi-scene save-state fixtures.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.SupportedEngineTracks">
+            <summary>Engine tracks accepted by this module (defaults to <see cref="P:reStation.Contracts.IReStationModuleManifest.CompatibleEngineTrack"/> for v0.1.5 implementers).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.ExecutionTierMode">
+            <summary>Standard 18 <c>executionTierMode</c> selector (defaults to <c>aotWithJitFallback</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.FoundationExecutionTier">
+            <summary>Foundation <see cref="T:Foundation.Retro.RecompExecutionTierMode"/> corresponding to <see cref="P:reStation.Contracts.IReStationModuleManifest.ExecutionTierMode"/>.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.AotRecipe">
+            <summary>Optional relative path to <c>aot-recipe.json</c> inside the module package.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationModuleManifest.AotRecipeSpec">
+            <summary>Optional inline AOT recipe metadata carried directly in the manifest.</summary>
         </member>
         <member name="T:reStation.Contracts.ReStationModuleManifest">
             <summary>Serializable module.recomp.json DTO (Standard 18 camelCase keys; superset of reEngine RecompPackageManifest).</summary>
@@ -456,7 +855,19 @@
         <member name="P:reStation.Contracts.ReStationModuleManifest.CompatibleEngineTrack">
             <inheritdoc/>
         </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.SupportedEngineTracks">
+            <summary>Optional multi-track engine compatibility list (for modules supporting both <c>0.1.x</c> and <c>0.2.x</c>).</summary>
+        </member>
         <member name="P:reStation.Contracts.ReStationModuleManifest.PreloadRomDir">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.ExecutionTierMode">
+            <summary>Standard 18 <c>executionTierMode</c> selector (defaults to <c>aotWithJitFallback</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.AotRecipe">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.AotRecipeSpec">
             <inheritdoc/>
         </member>
         <member name="P:reStation.Contracts.ReStationModuleManifest.EntryExecutable">
@@ -485,6 +896,12 @@
         </member>
         <member name="P:reStation.Contracts.ReStationModuleManifest.ExtensionData">
             <summary>Forward-compatible unknown keys preserved across round-trips.</summary>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.FoundationExecutionTier">
+            <summary>Foundation <see cref="T:Foundation.Retro.RecompExecutionTierMode"/> corresponding to <see cref="P:reStation.Contracts.ReStationModuleManifest.ExecutionTierMode"/>.</summary>
+        </member>
+        <member name="P:reStation.Contracts.ReStationModuleManifest.reStation#Contracts#IReStationModuleManifest#SupportedEngineTracks">
+            <inheritdoc/>
         </member>
         <member name="P:reStation.Contracts.ReStationModuleManifest.ResolvedPackagePath">
             <summary>Full path to the ZIP <c>.recomp</c> cartridge when loaded from an archive; <see langword="null"/> for loose JSON files.</summary>

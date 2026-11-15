@@ -47,3 +47,12 @@ data/rom/
 *.xa
 *.mcr
 *.7z
+
+# v0.2.0 Clean-room & OS junk hygiene
+desktop.ini
+ehthumbs.db
+._*
+*.g.cs
+*Generated.dll
+Dev/src/HMBackToNatureRecomp.Generated/
+Dev/assets/bootstrap/

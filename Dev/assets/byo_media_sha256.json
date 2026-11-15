@@ -3,7 +3,7 @@
   "gameId": "harvest-moon-btn",
   "serialOrHash": "SLUS-01115",
   "cleanRoomRule": "Zero retail copyrighted binaries, assets, text, or BIOS images bundled. Verify retail media into data/rom or via --disc before execution.",
-  "sourceTrack": "<WORKSPACE_ROOT>/Research/HarvestMoonBackToNature-PlayStation",
+  "sourceTrack": "HarvestMoonBackToNature-PlayStation",
   "retailDiscFiles": [
     {
       "relativePath": "disc/files/SYSTEM.CNF",

@@ -1,10 +1,9 @@
 // @module: HMBackToNatureRecomp.Module.HMBackToNatureGameModule
 // @purpose: Clean-room IRecompGameModule and Tier 3 IModuleInputProfileProvider entrypoint for Harvest Moon: Back to Nature (SLUS-01115).
-// @depends-on: Foundation.Retro, reStation.Contracts, reStation.Core, HMBackToNatureRecomp.Generated
+// @depends-on: Foundation.Retro, reStation.Contracts, reStation.Core
 // @exports: HMBackToNatureGameModule
 
 using Foundation.Retro;
-using HMBackToNatureRecomp.Generated;
 using HMBackToNatureRecomp.Module.Audio;
 using HMBackToNatureRecomp.Module.Contracts;
 using HMBackToNatureRecomp.Module.Hooks;
@@ -109,7 +108,7 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
         _host = host as IReStationHost
             ?? throw new ArgumentException($"{nameof(HMBackToNatureGameModule)} requires an {nameof(IReStationHost)} implementation.", nameof(host));
 
-        foreach (IRecompModule liftedModule in HMBackToNatureModuleCatalog.CreateAllModules())
+        foreach (IRecompModule liftedModule in Array.Empty<IRecompModule>()) // Replaced by runtime AOT cache helper in Wave 2
         {
             _host.RegisterModule(liftedModule);
         }

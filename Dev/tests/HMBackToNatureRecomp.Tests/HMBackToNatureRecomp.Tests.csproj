@@ -15,7 +15,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\HMBackToNatureRecomp.Generated\HMBackToNatureRecomp.Generated.csproj" />
     <ProjectReference Include="..\..\src\HMBackToNatureRecomp.Module\HMBackToNatureRecomp.Module.csproj" />
     <ProjectReference Include="..\..\src\HMBackToNatureRecomp.Launcher\HMBackToNatureRecomp.Launcher.csproj" />
     <ProjectReference Include="..\..\src\HMBackToNatureRecomp.Installer\HMBackToNatureRecomp.Installer.csproj" />
@@ -45,6 +44,9 @@
     </Reference>
     <Reference Include="reStation.Core">
       <HintPath>..\..\lib\reStation\reStation.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="reStation.Compiler">
+      <HintPath>..\..\lib\reStation\reStation.Compiler.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>
