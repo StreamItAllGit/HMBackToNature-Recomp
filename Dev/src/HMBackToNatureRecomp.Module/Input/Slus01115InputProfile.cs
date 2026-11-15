@@ -1,16 +1,18 @@
 // @module: HMBackToNatureRecomp.Module.Input.Slus01115InputProfile
-// @purpose: Tier 3 Modern PC rebindable action profile and Free-Roam vs. Menu context detector for Harvest Moon: Back to Nature (SLUS-01115).
-// @depends-on: System, System.Collections.Generic, reStation.Contracts, HMBackToNatureRecomp.Module.Contracts
+// @purpose: Schema B 21-action Tier 3 Modern PC rebindable input profile and Free-Roam vs. Menu context detector for Harvest Moon: Back to Nature (SLUS-01115).
+// @depends-on: System, System.Collections.Generic, reStation.Contracts, reStation.Core.Input, HMBackToNatureRecomp.Module.Contracts
 // @exports: Slus01115InputProfile
 
 using HMBackToNatureRecomp.Module.Contracts;
 using reStation.Contracts;
+using reStation.Core.Input;
 
 namespace HMBackToNatureRecomp.Module.Input;
 
 /// <summary>
-/// Declares the 16-action <c>"Harvest Moon Modern PC"</c> Tier 3 input profile for <c>SLUS-01115</c>,
-/// mapping contextual Free-Roam vs. Menu PS1 pad bitmasks and evaluating live gameplay state via <see cref="IReStationCpu"/>.
+/// Declares the 21-action Schema B <c>"Harvest Moon Modern PC"</c> Tier 3 input profile for <c>SLUS-01115</c>,
+/// exporting multi-slot KBM + controller defaults, keeping every label within 13 characters, and evaluating
+/// live gameplay context via <see cref="IReStationCpu"/>.
 /// </summary>
 public sealed class Slus01115InputProfile : IModuleInputProfileProvider
 {
@@ -20,8 +22,6 @@ public sealed class Slus01115InputProfile : IModuleInputProfileProvider
     private const ushort PadRight = 0x0020;
     private const ushort PadDown = 0x0040;
     private const ushort PadLeft = 0x0080;
-    private const ushort PadL2 = 0x0100;
-    private const ushort PadR2 = 0x0200;
     private const ushort PadL1 = 0x0400;
     private const ushort PadR1 = 0x0800;
     private const ushort PadTriangle = 0x1000;
@@ -38,22 +38,27 @@ public sealed class Slus01115InputProfile : IModuleInputProfileProvider
 
     private static readonly IReadOnlyList<GameActionDescriptor> s_actions =
     [
-        new("toolAction", "Tool / Action", 1001, PadSquare, PadCross),
-        new("interactTalk", "Interact/Talk", 44, PadCross, PadCross),
-        new("runCancel", "Run / Cancel", 1002, PadCircle, PadCircle),
-        new("whistleHorse", "Whistle Horse", 21, PadTriangle, PadTriangle),
-        new("toolPrev", "Tool Prev", 20, PadL1, PadL1),
-        new("toolNext", "Tool Next", 8, PadR1, PadR1),
-        new("dogWhistle", "Dog Whistle", 29, PadL2, PadL2),
-        new("showMap", "Show Map", 6, PadR2, PadR2),
-        new("moveUp", "Move Up", 26, PadUp, PadUp),
-        new("moveDown", "Move Down", 22, PadDown, PadDown),
-        new("moveLeft", "Move Left", 4, PadLeft, PadLeft),
-        new("moveRight", "Move Right", 7, PadRight, PadRight),
-        new("statusMenu", "Status Menu", 40, PadStart, PadStart),
-        new("farmMap", "Farm Map", 43, PadSelect, PadSelect),
-        new("quickSave", "Quick Save", 62, 0, 0, IsQuickSave: true),
-        new("quickLoad", "Quick Load", 66, 0, 0, IsQuickLoad: true)
+        new("moveUp", "Move Up", [26, 82], [], PadUp, PadUp),
+        new("moveDown", "Move Down", [22, 81], [], PadDown, PadDown),
+        new("moveLeft", "Move Left", [4, 80], [], PadLeft, PadLeft),
+        new("moveRight", "Move Right", [7, 79], [], PadRight, PadRight),
+        new("primaryAttack", "Use / Tool", [KeyBindingsConfig.MouseLeft, 6], [GamepadBindingCode.West, GamepadBindingCode.RT], PadSquare, 0),
+        new("interact", "Interact", [8, 44, KeyBindingsConfig.MouseRight], [GamepadBindingCode.South], PadCross, 0),
+        new("useItem", "Pocket / Bag", [20, 9], [GamepadBindingCode.East], PadR1, 0),
+        new("secondaryAction", "Eat / Action", [21, 27, KeyBindingsConfig.MouseX1], [GamepadBindingCode.LT], 0, 0),
+        new("sprint", "Run / Sprint", [225, 226], [GamepadBindingCode.L3], PadCircle, 0),
+        new("cyclePrev", "Prev Slot", [KeyBindingsConfig.MouseWheelUp, 47, 30], [GamepadBindingCode.LB], 0, PadL1),
+        new("cycleNext", "Next Slot", [KeyBindingsConfig.MouseWheelDown, 48, 31], [GamepadBindingCode.RB], 0, PadR1),
+        new("callMount", "Whistle Horse", [11], [GamepadBindingCode.DPadUp], 0, 0),
+        new("callCompanion", "Whistle Dog", [10], [GamepadBindingCode.DPadDown], 0, 0),
+        new("inventory", "Rucksack", [43, 12, 5], [GamepadBindingCode.North], PadTriangle, PadTriangle),
+        new("journal", "Farm Status", [13, 14], [GamepadBindingCode.R3, GamepadBindingCode.DPadRight], 0, 0),
+        new("map", "Town Map", [16, 17], [GamepadBindingCode.Back, GamepadBindingCode.Touchpad, GamepadBindingCode.DPadLeft], 0, PadSelect),
+        new("pause", "System Menu", [41, 19], [GamepadBindingCode.Start], PadStart, PadStart),
+        new("menuConfirm", "Confirm", [8, 40, 44], [GamepadBindingCode.South, GamepadBindingCode.Start], 0, PadCross),
+        new("menuCancel", "Cancel", [41, KeyBindingsConfig.MouseRight, 42], [GamepadBindingCode.East], 0, PadCircle),
+        new("quickSave", "Quick Save", [62], [], 0, 0, IsQuickSave: true),
+        new("quickLoad", "Quick Load", [66], [], 0, 0, IsQuickLoad: true)
     ];
 
     /// <inheritdoc />
