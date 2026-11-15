@@ -2,7 +2,7 @@
 # @module: Dev/scripts/sanitize_release_docs.ps1
 # @purpose: UTF-8 end-user Markdown sanitizer, BYO-disc/legal notice guarantor, and fail-fast leak guard for Installers\ and Releases\.
 # @depends-on: System.IO, System.Text, System.Text.RegularExpressions
-# @exports: Read-Utf8Text, Write-Utf8Text, Sanitize-MarkdownForEndUser, Ensure-HmbnLicenseAndLegalSection, Assert-EndUserMarkdownClean
+# @exports: Read-Utf8Text, Write-Utf8Text, Sanitize-MarkdownForEndUser, Format-EndUserFeaturesMarkdown, Ensure-HmbnLicenseAndLegalSection, Assert-EndUserMarkdownClean
 
 Set-StrictMode -Version Latest
 
@@ -55,6 +55,21 @@ function Sanitize-MarkdownForEndUser([string]$Text) {
     $joined = ($filtered -join "`r`n")
     $joined = [regex]::Replace($joined, '(?:\r?\n){3,}', "`r`n`r`n")
     return ($joined.Trim() + "`r`n")
+}
+
+function Format-EndUserFeaturesMarkdown([string]$Text) {
+    if ([string]::IsNullOrWhiteSpace($Text)) { return "`r`n" }
+    $stripped = [regex]::Replace(
+        $Text,
+        '(?ims)(?:^---\s*\r?\n+)?^##\s*3\.\s*Planned Feature Cards[^\r\n]*\r?\n.*?(?=^---\s*\r?\n+^##\s*4\.|^##\s*4\.|\z)',
+        '')
+    $lines = $stripped -split "\r?\n"
+    $kept = foreach ($line in $lines) {
+        if ($line -match '^\s*\|.*`(?:Planned|In-Dev)`') { continue }
+        if ($line -match '^\s*-\s*\*\*Sources:\*\*') { continue }
+        $line
+    }
+    return (Sanitize-MarkdownForEndUser ($kept -join "`r`n"))
 }
 
 function Ensure-HmbnLicenseAndLegalSection([string]$Text) {

@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Installer.Program
-// @purpose: 4-pillar Windows Setup/Upgrade/Uninstall host for Harvest Moon: Back to Nature Recompiled v0.2.0 (optional bundled reEngine v0.2.0 + reStation v0.2.2 with smart auto-default).
+// @purpose: 4-pillar Windows Setup/Upgrade/Uninstall host for Harvest Moon: Back to Nature Recompiled v0.2.0 (optional bundled reEngine v0.2.0 + reStation v0.2.3 with smart auto-default).
 // @depends-on: System.Drawing, System.Reflection, System.Windows.Forms, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap
 // @exports: Program
 

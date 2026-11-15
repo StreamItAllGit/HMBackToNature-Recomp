@@ -1,13 +1,13 @@
 # HMBackToNature-Recomp — Operations Runbook (`v0.2.0`)
 
-**Version:** `0.2.0` (`2026-11-15` · Clean-Room `.recomp`, Local `<dataDir>\cache\` AOT & `Schema B` Controls) | **Target Stack:** `.NET 8.0` (`net8.0`) · `reStation v0.2.2` (`0.2.x`) · `reEngine v0.2.0` · `Foundation v0.4.1`
+**Version:** `0.2.0` (`2026-11-15` · Clean-Room `.recomp`, Local `<dataDir>\cache\` AOT & `Schema B` Controls) | **Target Stack:** `.NET 8.0` (`net8.0`) · `reStation v0.2.3` (`0.2.x`) · `reEngine v0.2.0` · `Foundation v0.4.1`
 
 ## 1. Local Build, Test & Release Operations
 
 Run all repository commands from PowerShell (`<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp`):
 
 ```powershell
-# 1. Clean-room zero-warning xUnit regression suite (65 synthetic tests, 0 retail assets)
+# 1. Clean-room zero-warning xUnit regression suite (66 synthetic tests, 0 retail assets)
 dotnet test Dev\HMBackToNatureRecomp.slnx -c Release /p:TreatWarningsAsErrors=true
 
 # 2. Single-pass release packaging (Build + Signed 4-Pillar Installer + Releases\ + Archive\.7z + audit_installer)
@@ -20,7 +20,7 @@ powershell -NoProfile -ExecutionPolicy Bypass `
 
 # 4. Layout, Root Quartet & Manual Shelf compliance checks
 powershell -NoProfile -ExecutionPolicy Bypass `
-  -File "$env:USERPROFILE\.gemini\config\skills\project-scaffold\scripts\scaffold_project.ps1" `
+  -File "$env:USERPROFILE\.gemini\config\skills\graduate\scripts\scaffold_project.ps1" `
   -ProjectName "HMBackToNature-Recomp" -Group "Personal" -AuditOnly
 
 powershell -NoProfile -ExecutionPolicy Bypass `
@@ -46,7 +46,7 @@ python -B "<WORKSPACE_ROOT>\Personal\R&D\Dev\tools\decomp\decomp_cli.py" verify 
 ### Launcher (`HMBackToNatureRecomp.exe`) & Installer (`HMBackToNatureRecomp-Setup-v0.2.0-win-x64.exe`)
 - **Visible-by-Default `--test-mode`:** Both binaries normalize `EffectiveVisibleTest = (ExplicitVisibleTest || TestMode) && !Headless`. Pass `--test-mode` alone for centered `TopMost` visible QA; pass `--test-mode --headless` only for CI or displayless runs.
 - **Launcher Flags:** `--engine-dir`, `--engines-root`, `--reengine-dir`, `--suite-dir`, `--module`, `--profile <lightweight|full|json>`, `--migrate-legacy`, `--confirm-legacy-cleanup`, `--disc`, `--preload-media`, `--execution-tier`, `--jit-bringup`, `--force-zero-rwx`, `--verify`, `--data-dir`, `--config`, `--log-dir`, `--input-script`, `--fixture`, `--dump-screenshot`, `--backend`, `--scale`, `--fps-mode`, `--target-fps`, `--vsync`, `--no-vsync`, `--frames`, `--wait`, `--visible-test`, `--test-mode`, `--headless`, `--open-settings`, `--dump-ui-preview`, `--enable-logs`, `--show-fps`, `-h|--help`, `--version`.
-- **Installer Flags (`AllowAutoStart = false`, `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNature-Recomp\`):** `--install-dir`/`--dir`, `--profile <lightweight|full>`, `--reengine-dir`, `--engines-root`, `--silent`, `--verify`, `--uninstall`, `--purge-data`, `--test-mode`, `--visible-test`, `--headless`, `--dry-run`, `--data-dir`, `--log-dir`, `--config`, `--skip-bootstrap`, `--dump-ui-preview`, `-h|--help`, `-v|--version`.
+- **Installer Flags (`AllowAutoStart = false`, `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\`):** `--install-dir`/`--dir`, `--profile <lightweight|full>`, `--reengine-dir`, `--engines-root`, `--silent`, `--verify`, `--uninstall`, `--purge-data`, `--test-mode`, `--visible-test`, `--headless`, `--dry-run`, `--data-dir`, `--log-dir`, `--config`, `--skip-bootstrap`, `--dump-ui-preview`, `-h|--help`, `-v|--version`.
 
 ### Exit Code Map (Synchronized with [`INTERFACES.md`](INTERFACES.md))
 
@@ -64,7 +64,7 @@ python -B "<WORKSPACE_ROOT>\Personal\R&D\Dev\tools\decomp\decomp_cli.py" verify 
 ## 3. 3-Tier Log Roots & Live `Sandbox\` Verification Protocol
 
 - **3 Log Roots:** Inspect all three roots before diagnosing failures:
-  1. Installed production: `<INSTALL_ROOT>\HMBackToNature-Recomp\logs\` (or `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNature-Recomp\logs\`)
+  1. Installed production: `<INSTALL_ROOT>\HMBackToNatureRecomp\logs\` (or `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\logs\`)
   2. Development logs: `<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\Dev\logs\`
   3. Isolated sandbox: `<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\Sandbox\logs\`
 - **Visible-by-Default `Sandbox\` Verification:**
@@ -75,5 +75,5 @@ python -B "<WORKSPACE_ROOT>\Personal\R&D\Dev\tools\decomp\decomp_cli.py" verify 
 
 - **Read-Only `Tier R` Oracle:** [`HarvestMoonBackToNature-PlayStation`](<WORKSPACE_ROOT>/Research/HarvestMoonBackToNature-PlayStation/AGENTS.md) (`D4/S4`) holds `Corpus\` (`513` C files, `3,828` funcs). Never copy `Corpus\` artifacts or retail assets into `HMBackToNature-Recomp\Dev\`.
 - **Read-Only `Foundation` & Dev Bible:** Never edit `<WORKSPACE_ROOT>\Personal\Foundation\`, `<WORKSPACE_ROOT>\SharedLibs\Foundation\`, or `<WORKSPACE_ROOT>\Personal\_DevBible\` during app builds. Use `sync_foundation_sdk.py --sync-consumer` to sync SDK updates.
-- **`reStation` Shared Engine Rule:** Small, strictly additive non-breaking fixes required by `HMBackToNature-Recomp` may ship as immutable `PATCH+1` (`v0.2.(Z+1)`) drops in `reStation` (after Gate 2 + `<WORKSPACE_ROOT>\SharedLibs\reStation\vX.Y.(Z+1)\` + `Archive\*.7z`); larger features or breaking changes must be filed in `reStation\Dev\docs\reports\`.
-- **Deployment & Gold Promotion Gates:** Never deploy `-nightly` builds into `<INSTALL_ROOT>\HMBackToNature-Recomp\` or `%LOCALAPPDATA%\Programs\StreamItAll\`, never overwrite runtime data without explicit operator confirmation, and never promote to `v1.0.0` without `10/10` tri-backend fixture passes (`opengl`, `vulkan`, `parallelCpu`) plus explicit Stream playthrough approval.
+- **`reStation` Shared Engine Rule:** Small, strictly additive non-breaking fixes required by `HMBackToNature-Recomp` may ship as immutable `PATCH+1` (`v0.2.3` on `reStation`) drops in `reStation` (after Gate 2 + `<WORKSPACE_ROOT>\SharedLibs\reStation\v0.2.3\` + `Archive\*.7z`); larger features or breaking changes must be filed in `reStation\Dev\docs\reports\`.
+- **Deployment & Gold Promotion Gates:** Never deploy `-nightly` builds into `<INSTALL_ROOT>\HMBackToNatureRecomp\` or `%LOCALAPPDATA%\Programs\StreamItAll\`, never overwrite runtime data without explicit operator confirmation, and never promote to `v1.0.0` without `10/10` tri-backend fixture passes (`opengl`, `vulkan`, `parallelCpu`) plus explicit Stream playthrough approval.

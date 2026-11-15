@@ -1,6 +1,6 @@
 # HMBackToNature-Recomp
 
-**Version:** `0.2.0` (`2026-11-15` · Clean-Room `.recomp`, Local AOT & `Schema B` Controls) | **Engine Stack:** `reStation v0.2.2` (`0.2.x`) · `reEngine v0.2.0` · `Foundation v0.4.1` | **Platform:** Windows `x64` (`.NET 8.0`)
+**Version:** `0.2.0` (`2026-11-15` · Clean-Room `.recomp`, Local AOT & `Schema B` Controls) | **Engine Stack:** `reStation v0.2.3` (`0.2.x`) · `reEngine v0.2.0` · `Foundation v0.4.1` | **Platform:** Windows `x64` (`.NET 8.0`)
 
 Clean-room static PlayStation 1 recompilation module for the North American retail release of *Harvest Moon: Back to Nature* (`SLUS-01115`). Built as the lockstep proving ground (**Gate #2**, alongside `KingsFieldRecomp`) on `reStation` and `reEngine`, consuming the read-only `HarvestMoonBackToNature-PlayStation` (`D4/S4`) research oracle without bundling any retail assets or generated retail C# code.
 
@@ -11,22 +11,22 @@ Clean-room static PlayStation 1 recompilation module for the North American reta
 
 ## 1. Key Capabilities (`v0.2.0`)
 
-- **Clean-Room Zero-`*.g.cs` Package & Local `<dataDir>\cache\` AOT (`14` Modules):** [`HMBackToNatureRecomp.recomp`](Dev/module.recomp.json) ships strictly clean-room contracts and [`aot-recipe.json`](Dev/src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json) covering primary `SLUS_011.15` (`.text` `0x80010000..0x8004FFFF`, `pc0 = 0x80011278`) plus `13` overlays (`Parts 8, 10, 11, 15, 17, 19, 21, 23, 25, 27, 28, 30, 31`). On first launch after BYO `SLUS-01115` verification, `reStation` compiles `<dataDir>\cache\HMBackToNatureRecomp.Generated.dll` locally and loads overlays in collectible `AssemblyLoadContext`s (`aotWithJitFallback`; optional `--jit-bringup`).
+- **Clean-Room Zero-`*.g.cs` Package & Local `<dataDir>\cache\` AOT (`14` Modules):** [`HMBackToNatureRecomp.recomp`](Dev/module.recomp.json) ships strictly clean-room contracts and [`aot-recipe.json`](Dev/src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json) covering primary `SLUS_011.15` (`.text` `0x80010000..0x8005E800`, `0x4E800` bytes / `1,681` entries across `0x80011270..0x80048AE4`, `pc0 = 0x80011278`) plus `13` overlays (`Parts 8, 10, 11, 15, 17, 19, 21, 23, 25, 27, 28, 30, 31`). On first launch after BYO `SLUS-01115` verification, `reStation` compiles `<dataDir>\cache\HMBackToNatureRecomp.Generated.dll` locally and loads overlays in collectible `AssemblyLoadContext`s (`aotWithJitFallback`; optional `--jit-bringup`).
 - **Virtual Disc, Dual-Slot Overlay & Guard Subsystems:**
   - `32`-partition `A_FILE.HDT`/`A_FILE.BIN` (`133,935,104` B) reader ([`AFilePartitionTable.cs`](Dev/src/HMBackToNatureRecomp.Module/Partitions/AFilePartitionTable.cs)) and `.text`-scoped Dual-Slot tracker (`Slot A` `0x800B7E20` Part 11 + `Slot B` `0x8012DDE8` Parts 15/30) with `56`-byte `.bss` exclusion + `"HMOV"` v1 `"OVLY"` chunk serialization ([`DualSlotOverlayTracker.cs`](Dev/src/HMBackToNatureRecomp.Module/Overlays/DualSlotOverlayTracker.cs)).
   - `0x0E` 5-table sprite & `480i` VRAM guard ([`IsometricVramGuard.cs`](Dev/src/HMBackToNatureRecomp.Module/Video/IsometricVramGuard.cs), `4:3` pillarbox default), `Part 9` `pBAV`/`pQES` + Mode 2 Form 2 `STR/01..04.XA` audio validator ([`Part9SoundbankInspector.cs`](Dev/src/HMBackToNatureRecomp.Module/Audio/Part9SoundbankInspector.cs)), and read-only `ISubTickFrameHook` RAM guard ([`Slus01115SubTickHook.cs`](Dev/src/HMBackToNatureRecomp.Module/Hooks/Slus01115SubTickHook.cs)).
 - **Modern PC `Schema B` Controls (`21` Action IDs / `15` UI Rows):** Context-aware native routing ([`Slus01115InputProfile.cs`](Dev/src/HMBackToNatureRecomp.Module/Input/Slus01115InputProfile.cs), [`Slus01115NativeActionHook.cs`](Dev/src/HMBackToNatureRecomp.Module/Input/Slus01115NativeActionHook.cs)), `isometricMoveMode` (`cropGrid` / `screenSpace`), `controllerDpadMode` (`quickActions` / `dpadWalkStickRun` / `stickWalkDpadRun`), `"PRESS START"` `!gameplay` bridge, `F1 -> Keybinds` slide-over drawer, `schemaVersion: 2` settings migration (`useGlobalFormatRules = true`, `isWidescreen16By9 = false`), and `F5`/`F9` `"RST1"`+`"RSTX"` quick saves.
 - **Clean-Root Launcher, Recursive BYO Discovery & 4-Pillar Installer:**
   - `< 2 MB` `HMBackToNatureRecomp.exe` auto-discovers nested `data\rom\<subDir>\` `.cue`/`.chd`/`.iso`/`.bin` images, validates `8` required ISO entries + optional `license_data.dat` via SHA-256, and honors visible-by-default `--test-mode` (`--headless` opts out).
-  - Signed 4-pillar `HMBackToNatureRecomp-Setup-v0.2.0-win-x64.exe` (`AllowAutoStart = false`, `--profile Lightweight|Full`, `--reengine-dir`) installs cleanly under `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNature-Recomp\` while preserving `data\rom\` and `saves\`.
+  - Signed 4-pillar `HMBackToNatureRecomp-Setup-v0.2.0-win-x64.exe` (`AllowAutoStart = false`, `--profile Lightweight|Full`, `--reengine-dir`) installs cleanly under `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\` while preserving `data\rom\` and `saves\`.
 
 ---
 
 ## 2. Quick Start & Prerequisites
 
 ### End-User Setup
-1. Install using `Installers\HMBackToNatureRecomp-Setup-v0.2.0-win-x64.exe` (default install directory: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNature-Recomp`, zero background startup entries).
-2. Drop your own Redump-verified USA `SLUS-01115` disc image into `data\rom\` (`%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNature-Recomp\data\rom\` or portable `.\data\rom\`; nested subdirectories are scanned automatically).
+1. Install using `Installers\HMBackToNatureRecomp-Setup-v0.2.0-win-x64.exe` (default install directory: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp`, zero background startup entries).
+2. Drop your own Redump-verified USA `SLUS-01115` disc image into `data\rom\` (`%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\data\rom\` or portable `.\data\rom\`; nested subdirectories are scanned automatically).
 3. Verify your retail media and launch:
    ```powershell
    .\HMBackToNatureRecomp.exe --verify
@@ -35,7 +35,7 @@ Clean-room static PlayStation 1 recompilation module for the North American reta
 
 ### Developer Workspace (`.NET 8.0 SDK` + Windows `x64`)
 - **Solution & Workspace:** [`Dev\HMBackToNatureRecomp.slnx`](Dev/HMBackToNatureRecomp.slnx) (`4` `net8.0` projects) · [`Dev\HMBackToNature-Recomp.code-workspace`](Dev/HMBackToNature-Recomp.code-workspace) (`5` roots).
-- **Run Synthetic Suite (`65/65` Tests, `0` Warnings, Zero Retail Assets):**
+- **Run Synthetic Suite (`66/66` Tests, `0` Warnings, Zero Retail Assets):**
   ```powershell
   dotnet test Dev\HMBackToNatureRecomp.slnx -c Release /p:TreatWarningsAsErrors=true
   ```

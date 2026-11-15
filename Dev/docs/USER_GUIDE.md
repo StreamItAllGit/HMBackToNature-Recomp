@@ -1,6 +1,6 @@
 # HMBackToNature-Recomp — User Guide (`v0.2.0`)
 
-**Version:** `0.2.0` (`2026-11-15` · Clean-Room `.recomp`, Local AOT & `Schema B` Controls) | **Target Retail Disc:** North American *Harvest Moon: Back to Nature* (`SLUS-01115`) | **Engine Stack:** `reEngine v0.2.0` + `reStation v0.2.2` (`0.2.x` track)
+**Version:** `0.2.0` (`2026-11-15` · Clean-Room `.recomp`, Local AOT & `Schema B` Controls) | **Target Retail Disc:** North American *Harvest Moon: Back to Nature* (`SLUS-01115`) | **Engine Stack:** `reEngine v0.2.0` + `reStation v0.2.3` (`0.2.x` track)
 
 > [!NOTE]
 > `HMBackToNature-Recomp v0.2.0` ships a 100% clean-room `.recomp` package (zero bundled `*.g.cs` or retail binaries), compiles native AOT assemblies locally into `<dataDir>\cache\` after verifying your retail `SLUS-01115` disc, defaults to authentic `4:3` framing, and provides the `21`-action `Schema B` `"Harvest Moon Modern PC"` control mapping. Gameplay follows a strict **100% Pure Simulation + Presentation Modernization** policy: stamina, clock speed, rucksack capacity, item pricing, RNG, and unshipped co-op remain untouched. Japanese *For Girl* (`SLPS-03059`) is out of scope for `v1.0.0`.
@@ -20,8 +20,8 @@
 ## 2. Installation & First-Time Setup
 
 1. Download and run **`HMBackToNatureRecomp-Setup-v0.2.0-win-x64.exe`**.
-   - Default install target: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNature-Recomp` (use `--install-dir <path>` or `--dir <path>` to choose another folder, `--profile lightweight|full`, or `--reengine-dir <path>`).
-   - **Zero-Daemon Ecosystem Install:** Uses `AllowAutoStart = false` (zero background services) and links cleanly against `reEngine v0.2.0` + `reStation v0.2.2`.
+   - Default install target: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp` (use `--install-dir <path>` or `--dir <path>` to choose another folder, `--profile lightweight|full`, or `--reengine-dir <path>`).
+   - **Zero-Daemon Ecosystem Install:** Uses `AllowAutoStart = false` (zero background services) and links cleanly against `reEngine v0.2.0` + `reStation v0.2.3`.
    - **Data Safety on Upgrade / Uninstall:** Your `data\rom\` retail disc folder and `saves\` memory cards/quick-saves are preserved automatically across upgrades and standard `--uninstall` runs unless `--purge-data` is explicitly passed.
 2. Supply your own legally dumped North American **`SLUS-01115`** disc image inside **`data\rom\`** (details below).
 3. Verify media integrity once from PowerShell or Command Prompt:
@@ -41,7 +41,7 @@
 ## 3. Bring-Your-Own Retail Disc (`data\rom\`) & File Verification
 
 Place a clean Redump-verified North American *Harvest Moon: Back to Nature* (`SLUS-01115`, single-track Mode 2/2352) disc image inside **`data\rom\`**:
-- **Installed production:** `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNature-Recomp\data\rom\`
+- **Installed production:** `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\data\rom\`
 - **Portable builds:** `.\data\rom\` next to `HMBackToNatureRecomp.exe`
 
 **Recursive Auto-Discovery:** `HMBackToNatureRecomp.exe` scans `data\rom\` and any nested subfolders (for example `data\rom\SLUS-01115\`) automatically in `.cue > .chd > .iso > .bin > .img` priority — no `--disc` argument is required once your image is placed there. You may also point explicitly at an external file or folder with `--disc <path>` or `--preload-media <path>`.
@@ -80,7 +80,7 @@ Press **`F1`** during gameplay to open the slide-over **Settings & Keybinds** dr
 | `2` | `primaryAttack` | `Left Click` (`1001`), `C` | `X (West)`, `RT (R2)` | `Square` (Use / Charge Tool; `LClick` confirms Title) |
 | `3` | `interact` | `E`, `Space`, `Right Click` (`1002`) | `A (South)` | `Cross` (Talk, check, pick up, ship) |
 | `4` | `useItem` | `Q`, `F` | `B (East)` | Pocket / pull held rucksack item (`R1` / `Circle`) |
-| `5` | `secondaryAction` | `R`, `X`, `Mouse4` (`1006`) | `LT (L2)` | Eat / secondary action / put away |
+| `5` | `secondaryAction` | `R`, `X`, `Mouse4` (`1004`) | `LT (L2)` | Eat / secondary action / put away |
 | `6` | `sprint` | `LShift`, `LAlt` | `L3 (LS Click)` | Run / walk toggle parity |
 | `7` | `cyclePrev`, `cycleNext` | `Wheel Up`/`[`/`1`, `Wheel Down`/`]`/`2` | `LB (L1)`, `RB (R1)` | Cycle tools / bag slots |
 | `8` | `callMount` | `H` | `D-Pad Up*` | Whistle horse (`L2`) |

@@ -1,5 +1,6 @@
 {
   "schemaVersion": 2,
+  "appId": "hmbacktonature-recomp",
   "gameId": "harvest-moon-btn",
   "title": "Harvest Moon: Back to Nature",
   "platform": "ps1",
@@ -17,8 +18,6 @@
   "goalRecompTier": "R3",
   "workspaceFile": "HMBackToNature-Recomp.code-workspace",
   "recompProjectPath": "HMBackToNature-Recomp",
-  "deferredStandalonePath": "../Corpus/standalone",
-  "customUnpackerScript": "Dev/scripts/hmbtn_unpack.py",
   "binaries": [
     {
       "name": "SLUS_011.15",

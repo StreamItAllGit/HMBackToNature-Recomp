@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 # @module: Dev/scripts/build_release.ps1
-# @purpose: Single-pass clean-room build & release packager for HMBackToNature-Recomp (bundles reEngine v0.2.0 + reStation v0.2.2 at package time; zero *.Generated.dll).
+# @purpose: Single-pass clean-room build & release packager for HMBackToNature-Recomp (bundles reEngine v0.2.0 + reStation v0.2.3 at package time; zero *.Generated.dll).
 # @depends-on: Dev/scripts/sanitize_release_docs.ps1, dotnet, 7z.exe, SharedLibs
 # @exports: Remove-DesktopJunk, Assert-CleanRoomTree, Assert-CleanRoomRecompArchive, Invoke-Sign
 
@@ -227,7 +227,7 @@ $buildAgents = (@'
 
 - **Suite Root:** `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\` (`AllowAutoStart = false`)
 - **Cartridge & Cache:** Clean-room `app\HMBackToNatureRecomp.recomp` (`module.recomp.json` + `aot-recipe.json`); local AOT cache generated under `<dataDir>\cache\`.
-- **Engine Requirement:** Optional bundled `reEngine` v0.2.0 + `reStation` v0.2.2 (Full or Lightweight setup); zero network fallback.
+- **Engine Requirement:** Optional bundled `reEngine` v0.2.0 + `reStation` v0.2.3 (Full or Lightweight setup); zero network fallback.
 - **Data & Logs:** Place owned SLUS-01115 image in `data\rom\`; tests use `--test-mode --data-dir <dir>` containment.
 '@).Replace('__VER__', $Version)
 Write-Utf8Text (Join-Path $stageDir "AGENTS.md") ($buildAgents + "`r`n")
@@ -251,7 +251,7 @@ Write-Host "[4/6] Publishing & auditing single-EXE installer (bundling reEngine 
 $projectsRoot = Resolve-EcosystemRoot $root
 $sharedRoot = if ([string]::IsNullOrWhiteSpace($SharedLibsRoot)) { Join-Path $projectsRoot "SharedLibs" } else { $SharedLibsRoot }
 $reEngineSetup = Join-Path $sharedRoot "reEngine\v0.2.0\reEngine-Setup-v0.2.0-win-x64.exe"
-$reStationSetup = Join-Path $sharedRoot "reStation\v0.2.2\reStation-Setup-v0.2.2-win-x64.exe"
+$reStationSetup = Join-Path $sharedRoot "reStation\v0.2.3\reStation-Setup-v0.2.3-win-x64.exe"
 if (-not (Test-Path -LiteralPath $reEngineSetup)) { throw "Missing upstream reEngine installer: $reEngineSetup" }
 if (-not (Test-Path -LiteralPath $reStationSetup)) { throw "Missing upstream reStation installer: $reStationSetup" }
 
@@ -286,7 +286,7 @@ New-Item -ItemType Directory -Force -Path $centralInstallers | Out-Null
 Get-ChildItem -LiteralPath $centralInstallers -Filter "HMBackToNatureRecomp-*Setup-*.exe" -File | Remove-Item -Force
 Copy-Item -LiteralPath $installerPath -Destination (Join-Path $centralInstallers $installerName) -Force
 
-$instReleaseNotes = Sanitize-MarkdownForEndUser ("# Harvest Moon: Back to Nature Recompiled v$Version`r`n`r`nClean-room SLUS-01115 PS1 recomp module with optional bundled reEngine v0.2.0 + reStation v0.2.2 setups (Full vs. Lightweight) and local `<dataDir>\cache\` AOT.")
+$instReleaseNotes = Sanitize-MarkdownForEndUser ("# Harvest Moon: Back to Nature Recompiled v$Version`r`n`r`nClean-room SLUS-01115 PS1 recomp module with optional bundled reEngine v0.2.0 + reStation v0.2.3 setups (Full vs. Lightweight) and local `<dataDir>\cache\` AOT.")
 $instNotesPath = Join-Path $installersDir "RELEASE_NOTES.md"
 Write-Utf8Text $instNotesPath $instReleaseNotes
 Assert-EndUserMarkdownClean @($instNotesPath)
@@ -314,22 +314,24 @@ if (Test-Path -LiteralPath $guideSpokeDir) {
         $guideSections += (Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8)
     }
 }
+$featuresText = Get-Content -LiteralPath (Join-Path $root "FEATURES.md") -Raw -Encoding UTF8
 $changelogText = Get-Content -LiteralPath (Join-Path $root "CHANGELOG.md") -Raw -Encoding UTF8
 $cleanReadme = Ensure-HmbnLicenseAndLegalSection (Sanitize-MarkdownForEndUser ($guideSections -join "`r`n`r`n"))
+$cleanFeatures = Format-EndUserFeaturesMarkdown $featuresText
 $cleanChangelog = Sanitize-MarkdownForEndUser $changelogText
+$universalValidator = Join-Path $devDir "lib\Foundation\tools\build_release_universal.py"
+if (-not (Test-Path -LiteralPath $universalValidator)) { throw "build_release_universal.py not found at $universalValidator" }
 
 foreach ($dir in @($relVerDir, $relLatestDir)) {
     Copy-Item -LiteralPath $installerPath -Destination (Join-Path $dir $installerName) -Force
-    Copy-Item -LiteralPath $recompPath -Destination (Join-Path $dir "HMBackToNatureRecomp.recomp") -Force
-    Copy-Item -LiteralPath (Join-Path $root "LICENSE") -Destination (Join-Path $dir "LICENSE") -Force
     Write-Utf8Text (Join-Path $dir "README.md") $cleanReadme
+    Write-Utf8Text (Join-Path $dir "FEATURES.md") $cleanFeatures
+    Write-Utf8Text (Join-Path $dir "RELEASE_NOTES.md") $instReleaseNotes
     Write-Utf8Text (Join-Path $dir "CHANGELOG.md") $cleanChangelog
-    Assert-EndUserMarkdownClean @((Join-Path $dir "README.md"), (Join-Path $dir "CHANGELOG.md"))
+    Assert-EndUserMarkdownClean @((Join-Path $dir "README.md"), (Join-Path $dir "FEATURES.md"), (Join-Path $dir "RELEASE_NOTES.md"), (Join-Path $dir "CHANGELOG.md"))
 
-    $sumLines = foreach ($fn in @($installerName, "HMBackToNatureRecomp.recomp", "README.md", "CHANGELOG.md", "LICENSE")) {
-        "$((Get-FileHash (Join-Path $dir $fn) -Algorithm SHA256).Hash.ToLowerInvariant())  $fn"
-    }
-    [System.IO.File]::WriteAllText((Join-Path $dir "SHA256SUMS.txt"), ($sumLines -join "`r`n") + "`r`n", [System.Text.Encoding]::ASCII)
+    & python -B $universalValidator $dir --regen-sums
+    if ($LASTEXITCODE -ne 0) { throw "build_release_universal.py failed for '$dir' ($LASTEXITCODE)" }
 }
 
 Write-Host "[6/6] Compressing release archives and running post-package clean-room gate..."
@@ -344,7 +346,7 @@ if ($LASTEXITCODE -ne 0) { throw "7z failed for Releases\Latest.7z" }
 
 Assert-CleanRoomTree $relVerDir "Releases\v$Version"
 Assert-NoStagedDebugArtifacts $relVerDir "Releases\v$Version"
-Assert-CleanRoomRecompArchive (Join-Path $relVerDir "HMBackToNatureRecomp.recomp")
+Assert-CleanRoomRecompArchive $recompPath
 $instBytes = (Get-Item -LiteralPath $installerPath).Length
 if ($instBytes -le 125829120 -or $instBytes -ge 314572800) {
     throw "Post-package gate failure: bundled installer size $instBytes bytes is outside expected 120..300 MB band."

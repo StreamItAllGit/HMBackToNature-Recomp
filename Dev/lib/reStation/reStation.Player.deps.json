@@ -7,11 +7,11 @@
   "targets": {
     ".NETCoreApp,Version=v8.0": {},
     ".NETCoreApp,Version=v8.0/win-x64": {
-      "reStation.Player/0.2.2": {
+      "reStation.Player/0.2.3": {
         "dependencies": {
           "ppy.SDL3-CS": "2026.1002.1",
-          "reStation.Contracts": "0.2.2",
-          "reStation.Core": "0.2.2",
+          "reStation.Contracts": "0.2.3",
+          "reStation.Core": "0.2.3",
           "Foundation.Core": "0.4.0.0",
           "Foundation.Retro": "0.4.0.0",
           "reEngine.Core": "0.2.0.0",
@@ -754,22 +754,22 @@
           }
         }
       },
-      "reStation.Contracts/0.2.2": {
+      "reStation.Contracts/0.2.3": {
         "runtime": {
           "reStation.Contracts.dll": {
-            "assemblyVersion": "0.2.2.0",
-            "fileVersion": "0.2.2.0"
+            "assemblyVersion": "0.2.3.0",
+            "fileVersion": "0.2.3.0"
           }
         }
       },
-      "reStation.Core/0.2.2": {
+      "reStation.Core/0.2.3": {
         "dependencies": {
-          "reStation.Contracts": "0.2.2"
+          "reStation.Contracts": "0.2.3"
         },
         "runtime": {
           "reStation.Core.dll": {
-            "assemblyVersion": "0.2.2.0",
-            "fileVersion": "0.2.2.0"
+            "assemblyVersion": "0.2.3.0",
+            "fileVersion": "0.2.3.0"
           }
         }
       },
@@ -800,7 +800,7 @@
     }
   },
   "libraries": {
-    "reStation.Player/0.2.2": {
+    "reStation.Player/0.2.3": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
@@ -817,12 +817,12 @@
       "path": "ppy.sdl3-cs/2026.1002.1",
       "hashPath": "ppy.sdl3-cs.2026.1002.1.nupkg.sha512"
     },
-    "reStation.Contracts/0.2.2": {
+    "reStation.Contracts/0.2.3": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
     },
-    "reStation.Core/0.2.2": {
+    "reStation.Core/0.2.3": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

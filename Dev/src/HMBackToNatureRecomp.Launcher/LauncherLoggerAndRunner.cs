@@ -94,13 +94,15 @@ internal static class LauncherLoggerAndRunner
         if (LaunchSeamForTests is { } seam) return seam(psi);
 
         using Process proc = Process.Start(psi) ?? throw new InvalidOperationException($"Failed to launch '{playerExe}'.");
-        bool shouldWait = options.WaitForExit || options.TestMode || headless || options.VisibleTest ||
-                          options.VerifyOnly || !string.IsNullOrWhiteSpace(options.FixturePath) || !string.IsNullOrWhiteSpace(options.InputScriptPath);
-        if (!shouldWait) return 0;
+        if (!ShouldWaitForPlayerExit(options, headless)) return 0;
         proc.WaitForExit();
         log.Info("EXIT", $"Player exited with code {proc.ExitCode}.");
         return proc.ExitCode;
     }
+
+    internal static bool ShouldWaitForPlayerExit(LauncherCliOptions options, bool headless) =>
+        options.WaitForExit || options.TestMode || headless || options.VisibleTest || options.JitBringup ||
+        options.VerifyOnly || !string.IsNullOrWhiteSpace(options.FixturePath) || !string.IsNullOrWhiteSpace(options.InputScriptPath);
 
     internal static void ReportMissingEngine(LauncherCliOptions options, string message, LauncherLogSession log)
     {

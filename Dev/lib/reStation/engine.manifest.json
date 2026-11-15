@@ -3,12 +3,12 @@
     "engineId":  "reStation",
     "appId":  "restation",
     "displayName":  "reStation",
-    "version":  "0.2.2",
+    "version":  "0.2.3",
     "compatibleEngineTrack":  "0.2.x",
     "supportedEngineTracks":  [
                                   "0.2.x",
                                   "0.1.x"
                               ],
     "platformId":  "ps1",
-    "updatedAtUtc":  "2026-11-15T16:00:42.517Z"
+    "updatedAtUtc":  "2026-11-15T20:06:13.772Z"
 }

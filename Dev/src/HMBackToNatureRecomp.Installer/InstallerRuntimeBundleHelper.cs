@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerRuntimeBundleHelper
-// @purpose: Extracts and executes optional bundled reEngine (v0.2.0) and reStation (v0.2.2) GZip payloads when Full profile is selected.
+// @purpose: Extracts and executes optional bundled reEngine (v0.2.0) and reStation (v0.2.3) GZip payloads when Full profile is selected.
 // @depends-on: System.Diagnostics, System.IO.Compression, System.Reflection, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap, reStation.Contracts
 // @exports: BundleRuntimeResult, InstallerRuntimeBundleHelper
 

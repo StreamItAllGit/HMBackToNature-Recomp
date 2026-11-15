@@ -6,7 +6,7 @@
   "platformId": "ps1",
   "version": "0.2.0",
   "engineId": "reStation",
-  "engineVersion": "0.2.2",
+  "engineVersion": "0.2.3",
   "compatibleEngineTrack": "0.2.x",
   "preloadRomDir": "data/rom",
   "serialNumber": "SLUS-01115",
@@ -101,8 +101,7 @@
     }
   ],
   "supportedEngineTracks": [
-    "0.2.x",
-    "0.1.x"
+    "0.2.x"
   ],
   "executionTierMode": "aotWithJitFallback",
   "aotRecipe": "aot-recipe.json"

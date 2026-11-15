@@ -34,9 +34,9 @@ public static class Slus01115ModuleConstants
     public const string PlatformId = "ps1";
     public const string Version = "0.2.0";
     public const string EngineId = "reStation";
-    public const string EngineVersion = "0.2.2";
+    public const string EngineVersion = "0.2.3";
     public const string CompatibleEngineTrack = "0.2.x";
-    public static readonly string[] SupportedEngineTracks = ["0.2.x", "0.1.x"];
+    public static readonly string[] SupportedEngineTracks = ["0.2.x"];
     public const string ExecutionTierMode = "aotWithJitFallback";
     public const string AotRecipeFileName = "aot-recipe.json";
     public const string PreloadRomDir = "data/rom";

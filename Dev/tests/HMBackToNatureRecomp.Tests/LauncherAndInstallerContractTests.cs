@@ -127,6 +127,48 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
     }
 
     [Fact]
+    public void LauncherExecutionHost_WaitsSynchronouslyAndPreservesExitCode5OnJitBringup()
+    {
+        LauncherCliOptions bringupOnly = LauncherCliAndContainment.ParseArgs(["--jit-bringup"]);
+        Assert.True(bringupOnly.JitBringup);
+        Assert.True(LauncherLoggerAndRunner.ShouldWaitForPlayerExit(bringupOnly, headless: false));
+
+        string bringupRoot = Path.Combine(_tempRoot, "bringup");
+        string appDir = Path.Combine(bringupRoot, "app");
+        string dataDir = Path.Combine(bringupRoot, "data");
+        string engineDir = Path.Combine(bringupRoot, "reStation");
+        Directory.CreateDirectory(appDir);
+        Directory.CreateDirectory(dataDir);
+        Directory.CreateDirectory(engineDir);
+        string repoRoot = ArchitectureAndHygieneTests.FindRepoRoot();
+        string recompPath = Path.Combine(appDir, "HMBackToNatureRecomp.recomp");
+        using (ZipArchive zip = ZipFile.Open(recompPath, ZipArchiveMode.Create))
+        {
+            zip.CreateEntryFromFile(Path.Combine(repoRoot, "Dev", "module.recomp.json"), "module.recomp.json");
+            zip.CreateEntryFromFile(Path.Combine(repoRoot, "Dev", "src", "HMBackToNatureRecomp.Module", "Manifests", "aot-recipe.json"), "aot-recipe.json");
+        }
+        File.WriteAllText(Path.Combine(engineDir, "reStation.Player.exe"), "stub");
+
+        ProcessStartInfo? capturedPsi = null;
+        LauncherLoggerAndRunner.LaunchSeamForTests = psi => { capturedPsi = psi; return 5; };
+        try
+        {
+            int rc = LauncherProgram.Run(
+                ["--jit-bringup", "--test-mode", "--headless", "--data-dir", dataDir, "--engine-dir", engineDir],
+                bringupRoot);
+
+            Assert.Equal(5, rc);
+            Assert.NotNull(capturedPsi);
+            Assert.Contains("--jit-bringup", capturedPsi!.ArgumentList);
+            Assert.Contains("--test-mode", capturedPsi.ArgumentList);
+        }
+        finally
+        {
+            LauncherLoggerAndRunner.LaunchSeamForTests = null;
+        }
+    }
+
+    [Fact]
     public void InstallerArgsAndContainment_EnforcesDescriptorSandboxAndTrampolineFlags()
     {
         InstallerAppDescriptor desc = InstallerProgram.CreateDescriptor();
@@ -190,7 +232,7 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
         JsonElement sdks = doc.RootElement.GetProperty("sdks");
         Assert.Equal("0.4.1", sdks.GetProperty("Foundation").GetProperty("version").GetString());
         Assert.Equal("0.2.0", sdks.GetProperty("reEngine").GetProperty("version").GetString());
-        Assert.Equal("0.2.2", sdks.GetProperty("reStation").GetProperty("version").GetString());
+        Assert.Equal("0.2.3", sdks.GetProperty("reStation").GetProperty("version").GetString());
 
         string[] forbiddenDirs = [Path.Combine(repoRoot, "Dev", "lib"), Path.Combine(repoRoot, "Dev", "assets")];
         foreach (string dir in forbiddenDirs)

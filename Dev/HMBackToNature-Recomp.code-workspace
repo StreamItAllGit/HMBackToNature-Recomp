@@ -52,7 +52,7 @@
           "-ExecutionPolicy",
           "Bypass",
           "-File",
-          "${userHome}/.gemini/config/skills/project-scaffold/scripts/scaffold_project.ps1",
+          "${userHome}/.gemini/config/skills/graduate/scripts/scaffold_project.ps1",
           "-ProjectName",
           "HMBackToNature-Recomp",
           "-Group",

@@ -66,7 +66,7 @@ public sealed class AotRecipeAndCacheTests : IDisposable
         await File.WriteAllBytesAsync(fakeDll, [0x4D, 0x5A, 0x90, 0x00, 0x01, 0x02, 0x03, 0x04]);
 
         var mgr = new AotCacheManager(dataDir);
-        var keyV1 = new AotCacheKey("hmbacktonature-recomp", "abc123def4567890abc123def4567890", "reStation", "0.2.2", "0.2.0");
+        var keyV1 = new AotCacheKey("hmbacktonature-recomp", "abc123def4567890abc123def4567890", "reStation", "0.2.3", "0.2.0");
         var keyOld = new AotCacheKey("hmbacktonature-recomp", "old0000000000000old0000000000000", "reStation", "0.2.1", "0.1.1");
 
         AotCompileResult storedOld = await mgr.StoreCompiledAssemblyAsync(keyOld, fakeDll);

@@ -25,6 +25,6 @@
     "isInspecterVerified": false,
     "isTessaSynced": false
   },
-  "notes": "Wave 3 v0.2.0 build & 65/65 tests complete (Foundation v0.4.1, reEngine v0.2.0, reStation v0.2.2, zero *.g.cs / local <dataDir>\\cache\\ AOT, Schema B 21-ID controls, visible-by-default --test-mode, Zero-PII); awaiting Wave 4 @dean Gate 2, @inspecter Sandbox verification, and Wave 5 @tessa / git-filter-repo release.",
+  "notes": "Wave 3 v0.2.0 build & 66/66 tests complete (Foundation v0.4.1, reEngine v0.2.0, reStation v0.2.3, zero *.g.cs / local <dataDir>\\cache\\ AOT, Schema B 21-ID controls, visible-by-default --test-mode, Zero-PII); awaiting Wave 4 @dean Gate 2, @inspecter Sandbox verification, and Wave 5 @tessa / git-filter-repo release.",
   "updatedAtUtc": "2026-11-15T19:35:00.000Z"
 }
