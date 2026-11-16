@@ -36,7 +36,7 @@
 - `--silent`: Non-interactive installation or upgrade.
 - `--verify`: Validate installed files and checksums without modifying user data.
 - `--uninstall` *(optional `--purge-data`)*: Remove program binaries (`data\rom\` and `saves\` kept unless `--purge-data` is set).
-- `--dry-run`, `--data-dir <path>`, `--log-dir <path>`, `--config <path>`, `--reengine-dir <path>`, `--engines-root <path>`, `--skip-bootstrap`, `-h|--help`, `-v|--version`.
+- `--dry-run`, `--data-dir <path>`, `--log-dir <path>`, `--config <path>`, `--reengine-dir <path>`, `--suite-dir <path>`, `--engine-dir <path>`, `--skip-bootstrap`, `-h|--help`, `-v|--version`.
 
 ## 3. Bring-Your-Own Retail Disc (`data\rom\`) & File Verification
 
@@ -101,9 +101,9 @@ Press **`F1`** during gameplay to open the slide-over **Settings & Keybinds** dr
 
 Common flags for advanced users and shortcuts:
 - **Media & Engine Discovery:** `--disc <path>`, `--preload-media <path>`, `--verify`, `--module <path>`, `--engine-dir <path>`, `--engines-root <path>`, `--reengine-dir <path>`, `--suite-dir <path>`, `--profile <lightweight|full|json>`, `--execution-tier <mode>`, `--jit-bringup`, `--force-zero-rwx`
-- **User Storage Paths:** `--data-dir <path>`, `--config <path>`, `--log-dir <path>`
+- **User Storage & Override Paths:** `--data-dir <path>`, `--config <path>`, `--log-dir <path>`, `--port <1..65535>`
 - **Display & Performance:** `--backend <opengl|vulkan|parallelCpu|software>`, `--scale <1..8>`, `--fps-mode <original|enhanced|lockedCap|unlocked>`, `--target-fps <hz>`, `--vsync`, `--no-vsync`, `--show-fps`
-- **Automation & Diagnostics:** `--frames <n>`, `--wait`, `--tray-only`, `--verify`, `--open-settings`, `--enable-logs`, `-h|--help`, `--version`
+- **Automation & Diagnostics:** `--frames <n>`, `--wait`, `--tray-only`, `--dry-run`, `--open-settings`, `--enable-logs`, `-h|--help`, `-v|--version`
 
 ### Launcher Exit Codes
 - `0` — Clean exit, `--verify` pass, `--help`, or `--version`

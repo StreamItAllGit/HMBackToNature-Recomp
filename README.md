@@ -5,7 +5,7 @@
 Clean-room static PlayStation 1 recompilation module for the North American retail release of *Harvest Moon: Back to Nature* (`SLUS-01115`). Built as the lockstep proving ground (**Gate #2**, alongside `KingsFieldRecomp`) on `reStation` and `reEngine`, consuming the read-only `HarvestMoonBackToNature-PlayStation` (`D4/S4`) research oracle without bundling any retail assets or generated retail C# code.
 
 > [!NOTE]
-> **100% Pure Simulation + Presentation Modernization:** Stamina, game clock, rucksack limits, shipping prices, RNG, and unshipped co-op remain completely authentic to retail `SLUS-01115`. `v0.1.1` achieves verified `R2` `OpenGL 3.3 Core` Title Screen execution (`1,200` frames, `67/67` unit tests, zero warnings, `RETAIL_LEAK_COUNT = 0`).
+> **100% Pure Simulation + Presentation Modernization:** Stamina, game clock, rucksack limits, shipping prices, RNG, and unshipped co-op remain completely authentic to retail `SLUS-01115`. Building on `v0.1.1`'s verified `R2` `OpenGL 3.3 Core` Title Screen execution (`1,200` frames), `v0.2.0-hf.1` ships a clean-room zero-`*.g.cs` module with local `<dataDir>\cache\` AOT, `21`-action `Schema B` controls, `4:3` default framing, offline suite discovery (`HM-12`), `72/72` zero-warning Release tests, and isolated `APP_ISOLATED_TEST=1` QA #5 `PASS` (`RETAIL_LEAK_COUNT = 0`).
 
 ---
 
@@ -45,8 +45,8 @@ Clean-room static PlayStation 1 recompilation module for the North American reta
 
 ## 3. Essential CLI Flags & Canonical Exit Codes
 
-- **Launcher (`HMBackToNatureRecomp.exe`):** `--disc`, `--preload-media`, `--verify`, `--module`, `--engine-dir`, `--engines-root`, `--reengine-dir`, `--suite-dir`, `--profile`, `--execution-tier`, `--jit-bringup`, `--force-zero-rwx`, `--migrate-legacy`, `--confirm-legacy-cleanup`, `--data-dir`, `--config`, `--log-dir`, `--backend`, `--scale`, `--fps-mode`, `--target-fps`, `--vsync`, `--no-vsync`, `--frames`, `--wait`, `--tray-only`, `--dry-run`, `--open-settings`, `--enable-logs`, `--show-fps`, `-h|--help`, `--version`.
-- **Installer (`HMBackToNatureRecomp-Setup-v0.2.0-hf.1-win-x64.exe`):** `--install-dir`/`--dir`, `--profile <lightweight|full>`, `--reengine-dir`, `--suite-dir`, `--silent`, `--verify`, `--uninstall`, `--purge-data`, `--dry-run`, `--data-dir`, `--log-dir`, `--config`, `--skip-bootstrap`, `--dump-ui-preview`, `-h|--help`, `-v|--version`.
+- **Launcher (`HMBackToNatureRecomp.exe`):** `--disc`, `--preload-media`, `--verify`, `--module`, `--engine-dir`, `--engines-root`, `--reengine-dir`, `--suite-dir`, `--profile`, `--execution-tier`, `--jit-bringup`, `--force-zero-rwx`, `--migrate-legacy`, `--confirm-legacy-cleanup`, `--data-dir`, `--config`, `--log-dir`, `--port`, `--backend`, `--scale`, `--fps-mode`, `--target-fps`, `--vsync`, `--no-vsync`, `--frames`, `--wait`, `--tray-only`, `--dry-run`, `--open-settings`, `--enable-logs`, `--show-fps`, `-h|--help`, `-v|--version`.
+- **Installer (`HMBackToNatureRecomp-Setup-v0.2.0-hf.1-win-x64.exe`):** `--install-dir`/`--dir`, `--profile <lightweight|full>`, `--reengine-dir`, `--suite-dir`, `--engine-dir`, `--silent`, `--verify`, `--uninstall`, `--purge-data`, `--dry-run`, `--data-dir`, `--log-dir`, `--config`, `--skip-bootstrap`, `--dump-ui-preview`, `-h|--help`, `-v|--version`.
 - **Exit Codes:** `0` Success / Help / Version · `1` Fatal runtime or `--verify` fault · `2` Bad CLI usage · `3` Fail-closed `AppEnvironment` / `InstallerRuntimeContext` containment violation · `4` Missing engine, module, or BYO `SLUS-01115` media / SHA mismatch · `5` `--jit-bringup` fail-fast assert/watchdog (`0x800129E8`) · `130` Cancelled (`SIGINT`).
 
 ---
@@ -55,7 +55,7 @@ Clean-room static PlayStation 1 recompilation module for the North American reta
 
 - **Root Quartet & State:** [FEATURES.md](FEATURES.md) | [ROADMAP.md](ROADMAP.md) | [CHANGELOG.md](CHANGELOG.md) | [AGENTS.md](AGENTS.md) | [active.state](active.state)
 - **Manual Shelf (`Dev\docs\`):** [ARCHITECTURE.md](Dev/docs/ARCHITECTURE.md) | [INTERFACES.md](Dev/docs/INTERFACES.md) | [USER_GUIDE.md](Dev/docs/USER_GUIDE.md) | [OPERATIONS.md](Dev/docs/OPERATIONS.md)
-- **Latest Build & Architecture Docs:** [0.2.0.2026-11-15.md](Dev/docs/plans/0.2.0.2026-11-15.md) | [v0.2.0-aot-and-schema-b.md](Dev/docs/architecture/v0.2.0-aot-and-schema-b.md)
+- **Latest Build, Architecture & QA Docs:** [0.2.0.2026-11-15.md](Dev/docs/plans/0.2.0.2026-11-15.md) | [v0.2.0-aot-and-schema-b.md](Dev/docs/architecture/v0.2.0-aot-and-schema-b.md) | [0.2.0-hf.1 QA #5 (`PASS`)](Dev/docs/reports/archive/0.2.0-hf.1.2026-11-15_05.-.isolated-verification-pass.md)
 
 ---
 
