@@ -6,7 +6,7 @@
   "platformId": "ps1",
   "version": "0.2.0",
   "engineId": "reStation",
-  "engineVersion": "0.2.5",
+  "engineVersion": "0.2.7",
   "compatibleEngineTrack": "0.2.x",
   "preloadRomDir": "data/rom",
   "serialNumber": "SLUS-01115",
@@ -68,36 +68,6 @@
       "expectedSha256": "6f76a9947cfacfca9ccffc68953de17a1e17bc0f4e72b35b8b11938b41b174b5",
       "expectedSizeBytes": 28032,
       "isRequired": false
-    }
-  ],
-  "saveStateFixtures": [
-    {
-      "fixtureId": "boot_title",
-      "sceneName": "Resident SLUS_011.15 Boot & Title Loop (Part 10)",
-      "saveStatePath": "fixtures/boot_title.rss",
-      "frameCount": 120,
-      "allowedPixelDelta": 0
-    },
-    {
-      "fixtureId": "farm_turnip_field",
-      "sceneName": "Mineral Town Farmstead Field & Tool Use (Slot A Part 11)",
-      "saveStatePath": "fixtures/farm_turnip_field.rss",
-      "frameCount": 180,
-      "allowedPixelDelta": 0
-    },
-    {
-      "fixtureId": "town_dual_slot_transition",
-      "sceneName": "Slot A Part 11 + Slot B Part 15 Indoor Co-Residency Transition",
-      "saveStatePath": "fixtures/town_dual_slot_transition.rss",
-      "frameCount": 180,
-      "allowedPixelDelta": 0
-    },
-    {
-      "fixtureId": "part9_vab_xa_audio",
-      "sceneName": "Part 9 pBAV/pQES Soundbank & STR/01.XA Audio Parity",
-      "saveStatePath": "fixtures/part9_vab_xa_audio.rss",
-      "frameCount": 240,
-      "allowedPixelDelta": 0
     }
   ],
   "supportedEngineTracks": [

@@ -24,7 +24,7 @@ internal static class InstallerSuiteDiscovery
         return null;
     }
 
-    internal static string DeriveDefaultReEngineDir(string installDir, bool testMode, string? sandboxBoundary)
+    internal static string DeriveDefaultReEngineDir(string installDir, bool isolatedTest, string? isolatedBoundary)
     {
         if (Directory.GetParent(Path.GetFullPath(installDir)) is { } p &&
             string.Equals(p.Name, "games", StringComparison.OrdinalIgnoreCase) &&
@@ -32,33 +32,33 @@ internal static class InstallerSuiteDiscovery
         {
             return Path.Combine(suite.FullName, ReEnginePackagingConstants.SuiteName);
         }
-        return ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(null, sandboxBoundary, testMode);
+        return ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(null, isolatedBoundary, isolatedTest);
     }
 
-    internal static IEnumerable<string> EnumerateReEngineCandidates(string installDir, bool testMode, string? boundary)
+    internal static IEnumerable<string> EnumerateReEngineCandidates(string installDir, bool isolatedTest, string? boundary)
     {
         string? inferred = Directory.GetParent(Path.GetFullPath(installDir))?.Parent?.FullName;
         if (!string.IsNullOrWhiteSpace(inferred))
             yield return Path.Combine(inferred, ReEnginePackagingConstants.SuiteName);
         string? envHome = Environment.GetEnvironmentVariable("REENGINE_HOME");
-        if (!string.IsNullOrWhiteSpace(envHome) && (!testMode || IsContained(envHome, boundary)))
+        if (!string.IsNullOrWhiteSpace(envHome) && (!isolatedTest || IsContained(envHome, boundary)))
             yield return Path.GetFullPath(envHome);
-        if (!testMode)
+        if (!isolatedTest)
             yield return ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir();
         else if (!string.IsNullOrWhiteSpace(boundary))
             yield return ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(null, boundary, true);
     }
 
-    internal static IEnumerable<string> EnumerateEnginesRoots(string installDir, string targetEnginesRoot, bool testMode, string? boundary)
+    internal static IEnumerable<string> EnumerateEnginesRoots(string installDir, string targetEnginesRoot, bool isolatedTest, string? boundary)
     {
         yield return targetEnginesRoot;
         string? inferred = Directory.GetParent(Path.GetFullPath(installDir))?.Parent?.FullName;
         if (!string.IsNullOrWhiteSpace(inferred)) yield return Path.Combine(inferred, "engines");
         yield return Path.Combine(Path.GetFullPath(installDir), "engines");
         string? envHome = Environment.GetEnvironmentVariable("REENGINE_HOME");
-        if (!string.IsNullOrWhiteSpace(envHome) && (!testMode || IsContained(envHome, boundary)))
+        if (!string.IsNullOrWhiteSpace(envHome) && (!isolatedTest || IsContained(envHome, boundary)))
             yield return ReEngineBootstrapHelper.ResolveEnginesRootDir(Path.GetFullPath(envHome));
-        if (!testMode) yield return Path.Combine(ReEngineBootstrapHelper.ResolveDefaultSuiteInstallDir(), "engines");
+        if (!isolatedTest) yield return Path.Combine(ReEngineBootstrapHelper.ResolveDefaultSuiteInstallDir(), "engines");
     }
 
     internal static bool TryReadInstalledReEngineVersion(string dir, out SemVer version)
@@ -135,7 +135,7 @@ internal static class InstallerSuiteDiscovery
     private static bool IsContained(string path, string? boundary)
     {
         if (string.IsNullOrWhiteSpace(boundary)) return false;
-        try { _ = SandboxEnvironment.AssertPathContained(Path.GetFullPath(path), boundary); return true; }
+        try { _ = AppEnvironment.AssertPathContained(Path.GetFullPath(path), boundary); return true; }
         catch (InvalidOperationException) { return false; }
     }
 }

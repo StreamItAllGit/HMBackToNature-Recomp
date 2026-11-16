@@ -22,7 +22,7 @@ namespace HMBackToNatureRecomp.Module;
 /// and <see cref="IRecompWidescreenProvider"/> entrypoint wiring clean-room <c>aot-recipe.json</c> runtime AOT discovery,
 /// A_FILE partition validation, dual-slot overlay tracking, VRAM/SPU guards, sub-tick camera smoothing, and Schema B controls.
 /// </summary>
-public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputProfileProvider, INativeGameActionHook, IRecompWidescreenProvider, IDisposable
+public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputProfileProvider, INativeGameActionHook, IRecompWidescreenProvider, IRecompQuickSaveProvider, IDisposable
 {
     private static readonly IReadOnlyList<RecompPatchDescriptor> s_timingPatches =
     [
@@ -186,6 +186,20 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
         return Task.CompletedTask;
     }
 
+    /// <inheritdoc />
+    public void CaptureQuickSaveChunks(IDictionary<string, byte[]> chunks)
+    {
+        ArgumentNullException.ThrowIfNull(chunks);
+        chunks[DualSlotOverlayTracker.RstxChunkTag] = OverlayTracker.SerializeOverlayChunk();
+    }
+
+    /// <inheritdoc />
+    public void OnQuickSaveLoaded(IReadOnlyDictionary<string, byte[]> chunks)
+    {
+        ArgumentNullException.ThrowIfNull(chunks);
+        RestoreQuickSaveChunksCore(chunks, "quick-save chunks", _host?.Cpu);
+    }
+
     /// <summary>Persists an <c>RST1+RSTX</c> snapshot including this module's dual-slot <c>"OVLY"</c> trailer chunk.</summary>
     public void SaveStateToFile(string saveStatePath)
     {
@@ -194,10 +208,8 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
         if (host.Cpu is not PsxCpu psxCpu)
             throw new InvalidOperationException("Quick-save persistence requires a concrete PsxCpu runtime host.");
 
-        var chunks = new Dictionary<string, byte[]>(QuickSaveTrailer.CaptureDefaultChunks(psxCpu), StringComparer.Ordinal)
-        {
-            [DualSlotOverlayTracker.RstxChunkTag] = OverlayTracker.SerializeOverlayChunk()
-        };
+        var chunks = new Dictionary<string, byte[]>(QuickSaveTrailer.CaptureDefaultChunks(psxCpu), StringComparer.Ordinal);
+        CaptureQuickSaveChunks(chunks);
         QuickSaveManager.SaveToFileWithTrailer(psxCpu, saveStatePath, _manifest.ModuleId, chunks, psxCpu.Logger);
     }
 
@@ -214,10 +226,16 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
         if (!result.Success)
             throw new FileNotFoundException($"Save-state fixture '{saveStatePath}' could not be loaded ({result.Format}).", saveStatePath);
 
-        if (result.RstxChunks is not null && result.RstxChunks.ContainsKey(DualSlotOverlayTracker.RstxChunkTag))
+        RestoreQuickSaveChunksCore(result.RstxChunks, $"save state '{saveStatePath}'", psxCpu);
+        return Task.CompletedTask;
+    }
+
+    private void RestoreQuickSaveChunksCore(IReadOnlyDictionary<string, byte[]>? chunks, string sourceLabel, IReStationCpu? cpu)
+    {
+        if (chunks is not null && chunks.ContainsKey(DualSlotOverlayTracker.RstxChunkTag))
         {
-            if (!OverlayTracker.TryRestoreFromQuickSaveChunks(result.RstxChunks, out string error))
-                throw new InvalidDataException($"Corrupt '{DualSlotOverlayTracker.RstxChunkTag}' trailer in save state '{saveStatePath}': {error}");
+            if (!OverlayTracker.TryRestoreFromQuickSaveChunks(chunks, out string error))
+                throw new InvalidDataException($"Corrupt '{DualSlotOverlayTracker.RstxChunkTag}' trailer in {sourceLabel}: {error}");
         }
         else
         {
@@ -226,9 +244,9 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
 
         _nativeActionHook.Reset();
         SubTickHook?.Reset();
-        VramGuard.UpdateFromCpu(psxCpu);
+        if (cpu is not null)
+            VramGuard.UpdateFromCpu(cpu);
         SoundbankInspector.Reset();
-        return Task.CompletedTask;
     }
 
     /// <inheritdoc />

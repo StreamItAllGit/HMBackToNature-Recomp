@@ -47,41 +47,43 @@ internal static class Program
         if (options.ShowVersion) { Console.WriteLine($"HMBackToNatureRecomp {LauncherCliAndContainment.ProductVersion}"); return 0; }
 
         string baseDir = string.IsNullOrWhiteSpace(baseDirOverride) ? AppContext.BaseDirectory : Path.GetFullPath(baseDirOverride);
-        SandboxEnvironment sandbox;
+        AppEnvironment env;
         try
         {
-            sandbox = new SandboxEnvironment("hmbacktonature-recomp", args, baseDir, "settings.json");
-            LauncherCliAndContainment.EnforceSandboxContainment(options, sandbox);
+            env = new AppEnvironment("hmbacktonature-recomp", args, baseDir, "settings.json");
+            LauncherCliAndContainment.EnforceIsolatedContainment(options, env);
         }
         catch (InvalidOperationException ex) { Console.Error.WriteLine(ex.Message); return 3; }
 
-        using var log = new LauncherLogSession(sandbox.LogDirectory, options.EnableLogs || sandbox.TestMode || sandbox.VisibleTest);
+        bool isolated = LauncherCliAndContainment.IsIsolatedTestEnabled();
+        bool suppressWindow = env.PresentationMode == UiPresentationMode.TrayOrBackground || options.TrayOnly;
+        using var log = new LauncherLogSession(env.LogDirectory, options.EnableLogs || isolated || options.TrayOnly || options.VerifyOnly);
         if (options.AutoStartIgnored)
             log.Warn("CLI", "--autostart ignored because AllowAutoStart is false.");
 
-        CrashBundleService.RegisterGlobalHandlers(sandbox.LogDirectory, "hmbacktonature-recomp", LauncherCliAndContainment.ProductVersion, () => log.RecentLines);
-        log.Info("BOOT", $"HMBackToNatureRecomp v{LauncherCliAndContainment.ProductVersion} testMode={sandbox.TestMode} headless={sandbox.Headless} visibleTest={sandbox.EffectiveVisibleTest} verify={options.VerifyOnly}");
+        CrashBundleService.RegisterGlobalHandlers(env.LogDirectory, "hmbacktonature-recomp", LauncherCliAndContainment.ProductVersion, () => log.RecentLines);
+        log.Info("BOOT", $"HMBackToNatureRecomp v{LauncherCliAndContainment.ProductVersion} isolated={isolated} mode={env.PresentationMode} dryRun={env.DryRun} verify={options.VerifyOnly}");
 
         try
         {
             if (!options.VerifyOnly)
             {
-                string fullDataDir = Path.GetFullPath(sandbox.DataDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-                if (Path.GetFullPath(sandbox.ConfigFilePath).StartsWith(fullDataDir, StringComparison.OrdinalIgnoreCase))
+                string fullDataDir = Path.GetFullPath(env.DataDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (Path.GetFullPath(env.ConfigFilePath).StartsWith(fullDataDir, StringComparison.OrdinalIgnoreCase))
                 {
-                    try { SettingsMigrator.MigrateAllIfNeeded(sandbox.DataDirectory, sandbox.ConfigFilePath, m => log.Info("MIGRATE", m), m => log.Warn("MIGRATE", m)); }
+                    try { SettingsMigrator.MigrateAllIfNeeded(env.DataDirectory, env.ConfigFilePath, m => log.Info("MIGRATE", m), m => log.Warn("MIGRATE", m)); }
                     catch (Exception mex) when (mex is IOException or UnauthorizedAccessException or InvalidOperationException) { log.Warn("MIGRATE", mex.Message); }
                 }
-                try { DiscManifestMigrator.MigrateIfNeeded(sandbox.DataDirectory, m => log.Info("MIGRATE", m), m => log.Warn("MIGRATE", m)); }
+                try { DiscManifestMigrator.MigrateIfNeeded(env.DataDirectory, m => log.Info("MIGRATE", m), m => log.Warn("MIGRATE", m)); }
                 catch (Exception dex) when (dex is IOException or UnauthorizedAccessException or InvalidOperationException) { log.Warn("MIGRATE", dex.Message); }
-                LauncherContainmentAndModule.TryRunOptInLegacyMigration(sandbox.DataDirectory, options, log);
+                LauncherContainmentAndModule.TryRunOptInLegacyMigration(env.DataDirectory, options, log);
             }
 
             string modulePath = LauncherContainmentAndModule.ResolveModulePackagePath(baseDir, options.ModulePath);
-            ReStationModuleManifest manifest = LauncherContainmentAndModule.ValidateCleanRoomAndLoadManifest(modulePath, baseDir, sandbox, options, log);
+            ReStationModuleManifest manifest = LauncherContainmentAndModule.ValidateCleanRoomAndLoadManifest(modulePath, baseDir, env, options, log);
 
-            string? preloadMedia = LauncherContainmentAndModule.SelectPrimaryPreloadMediaFile(sandbox.DataDirectory, baseDir, modulePath);
-            LauncherContainmentAndModule.ValidateByoMediaAvailability(options, sandbox, preloadMedia);
+            string? preloadMedia = LauncherContainmentAndModule.SelectPrimaryPreloadMediaFile(env.DataDirectory, baseDir, modulePath);
+            LauncherContainmentAndModule.ValidateByoMediaAvailability(options, env, preloadMedia);
 
             string? playerExe = LauncherLoggerAndRunner.ResolvePlayerExecutable(baseDir, options, manifest, out string engineDiag);
             if (playerExe is null)
@@ -104,17 +106,17 @@ internal static class Program
                 log.Info("ENGINE", engineDiag);
             }
 
-            string[] forwarded = LauncherContainmentAndModule.BuildEffectiveForwardedArgs(options, sandbox, modulePath, preloadMedia);
-            return LauncherLoggerAndRunner.LaunchPlayer(playerExe, forwarded, baseDir, options, log, sandbox.Headless);
+            string[] forwarded = LauncherContainmentAndModule.BuildEffectiveForwardedArgs(options, env, modulePath, preloadMedia);
+            return LauncherLoggerAndRunner.LaunchPlayer(playerExe, forwarded, baseDir, options, log, suppressWindow);
         }
         catch (OperationCanceledException)
         {
             Console.Error.WriteLine("Launch canceled.");
             return 130;
         }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("Sandbox Violation", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("Containment Violation", StringComparison.OrdinalIgnoreCase))
+        catch (InvalidOperationException ex) when (ex.Message.Contains("Containment Violation", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("Isolation Violation", StringComparison.OrdinalIgnoreCase))
         {
-            log.Error("SANDBOX", ex.Message);
+            log.Error("CONTAINMENT", ex.Message);
             Console.Error.WriteLine(ex.Message);
             return 3;
         }
@@ -127,7 +129,7 @@ internal static class Program
         catch (Exception ex)
         {
             log.Error("FATAL", $"{ex.GetType().Name}: {ex.Message}");
-            CrashBundleService.TryWriteCrashBundle(sandbox.LogDirectory, "hmbacktonature-recomp", LauncherCliAndContainment.ProductVersion, ex, log.RecentLines);
+            CrashBundleService.TryWriteCrashBundle(env.LogDirectory, "hmbacktonature-recomp", LauncherCliAndContainment.ProductVersion, ex, log.RecentLines);
             Console.Error.WriteLine(ex.Message);
             return 1;
         }

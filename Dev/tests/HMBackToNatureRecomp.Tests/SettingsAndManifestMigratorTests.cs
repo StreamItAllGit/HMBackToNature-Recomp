@@ -52,6 +52,7 @@ public sealed class SettingsAndManifestMigratorTests : IDisposable
         Assert.Equal("perGameModern", migrated["inputProfileMode"]!.GetValue<string>());
         Assert.Equal("quickActions", migrated["controllerDpadMode"]!.GetValue<string>());
         Assert.Equal("cropGrid", migrated["isometricMoveMode"]!.GetValue<string>());
+        Assert.Equal("original", migrated["frameRateMode"]!.GetValue<string>());
         Assert.Equal(29, migrated["keyBindings"]!["bindings"]!["Cross"]!.GetValue<int>());
         Assert.Equal(41, migrated["keyBindings"]!["bindings"]!["Start"]!.GetValue<int>());
     }
@@ -64,6 +65,7 @@ public sealed class SettingsAndManifestMigratorTests : IDisposable
         {
           "useGlobalFormatRules": false,
           "widescreen16By9": true,
+          "frameRateMode": "enhanced",
           "inputProfileMode": "perGameController",
           "controllerDpadMode": "dpadWalkStickRun",
           "isometricMoveMode": "screenSpace",
@@ -79,6 +81,7 @@ public sealed class SettingsAndManifestMigratorTests : IDisposable
         JsonObject migrated = JsonNode.Parse(File.ReadAllText(configPath))!.AsObject();
         Assert.False(migrated["useGlobalFormatRules"]!.GetValue<bool>());
         Assert.True(migrated["isWidescreen16By9"]!.GetValue<bool>());
+        Assert.Equal("enhanced", migrated["frameRateMode"]!.GetValue<string>());
         Assert.Equal("perGameController", migrated["inputProfileMode"]!.GetValue<string>());
         Assert.Equal("dpadWalkStickRun", migrated["controllerDpadMode"]!.GetValue<string>());
         Assert.Equal("screenSpace", migrated["isometricMoveMode"]!.GetValue<string>());

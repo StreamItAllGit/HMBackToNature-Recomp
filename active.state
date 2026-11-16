@@ -4,7 +4,7 @@
   "name": "HMBackToNature-Recomp",
   "projectGroup": "Personal",
   "relativePath": "Personal/HMBackToNature-Recomp",
-  "containerTier": "Tier A (6-Folder)",
+  "containerTier": "Tier A (5-Folder)",
   "ecosystemTier": "Tier3_Standalone",
   "appArchetype": "RECOMP",
   "version": "0.2.0",
@@ -25,6 +25,6 @@
     "isInspecterVerified": false,
     "isTessaSynced": false
   },
-  "notes": "Synced Dev\\lib to reEngine v0.2.1 + reStation v0.2.5 (O(1) tail-jump trampoline + Keybinds F3 HUD clamp) and added 0x80026CF0 (_spu_Fw1ts) to aot-recipe.json (3,811 entries); awaiting tests, @dean Gate 2 #4, and Sandbox QA #3.",
-  "updatedAtUtc": "2026-11-15T21:55:00.000Z"
+  "notes": "HMBackToNature-Recomp v0.2.0 (Tier A 5-Folder, Foundation v0.4.1-hf.1, reEngine v0.2.1-hf.1, reStation v0.2.7): applied Slus01115NativeActionHook (0x0DU/0x01U/0x1D), Slus01115SubTickHook (0x02U/0x06U + bounded pacing), SettingsMigrator (original default), HMBackToNatureGameModule (IRecompQuickSaveProvider OVLY), Installer --profile normalization, APP_ISOLATED_TEST=1 containment, and 71/71 tests. Pending Gate 2 #5 & @inspecter isolated OS-temp QA.",
+  "updatedAtUtc": "2026-11-16T01:05:00.000Z"
 }

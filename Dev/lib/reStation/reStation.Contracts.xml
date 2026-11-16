@@ -323,7 +323,7 @@
             <summary>Hardware OpenGL 3.3 Core backend (default).</summary>
         </member>
         <member name="F:reStation.Contracts.PsxRenderBackendIds.Software">
-            <summary>Deterministic CPU rasterizer oracle (headless-safe).</summary>
+            <summary>Deterministic CPU rasterizer oracle (offscreen CPU fallback).</summary>
         </member>
         <member name="T:reStation.Contracts.IPsxRenderBackend">
             <summary>
@@ -411,6 +411,18 @@
         </member>
         <member name="M:reStation.Contracts.IReStationHost.GetTelemetry">
             <summary>Latest engine telemetry snapshot.</summary>
+        </member>
+        <member name="T:reStation.Contracts.IRecompQuickSaveProvider">
+            <summary>
+            Optional contract implemented by <see cref="T:Foundation.Retro.IRecompGameModule"/> implementations that need to persist
+            and restore module-private state (such as dual-slot overlay tracking) alongside quick-save snapshots.
+            </summary>
+        </member>
+        <member name="M:reStation.Contracts.IRecompQuickSaveProvider.CaptureQuickSaveChunks(System.Collections.Generic.IDictionary{System.String,System.Byte[]})">
+            <summary>Writes module-private RSTX trailer chunks into <paramref name="chunks"/> right before saving.</summary>
+        </member>
+        <member name="M:reStation.Contracts.IRecompQuickSaveProvider.OnQuickSaveLoaded(System.Collections.Generic.IReadOnlyDictionary{System.String,System.Byte[]})">
+            <summary>Invoked immediately after quick-load completes with the decoded RSTX chunks.</summary>
         </member>
         <member name="T:reStation.Contracts.IRecompWidescreenProvider">
             <summary>
@@ -723,9 +735,6 @@
         <member name="T:reStation.Contracts.IReStationHostEx">
             <summary>Additive host surface enabling sub-tick pacing, high-Hz mouse look polling, and frame presentation from modules.</summary>
         </member>
-        <member name="P:reStation.Contracts.IReStationHostEx.IsHeadless">
-            <summary>True when running in headless verification mode without a visible window.</summary>
-        </member>
         <member name="P:reStation.Contracts.IReStationHostEx.HasPendingCapture">
             <summary>True when a screenshot/RGBA frame capture is pending for the current frame.</summary>
         </member>
@@ -803,9 +812,6 @@
         </member>
         <member name="P:reStation.Contracts.IReStationModuleManifest.PreloadRomDir">
             <summary>Relative preload media directory.</summary>
-        </member>
-        <member name="P:reStation.Contracts.IReStationModuleManifest.SaveStateFixtures">
-            <summary>Deterministic multi-scene save-state fixtures.</summary>
         </member>
         <member name="P:reStation.Contracts.IReStationModuleManifest.SupportedEngineTracks">
             <summary>Engine tracks accepted by this module (defaults to <see cref="P:reStation.Contracts.IReStationModuleManifest.CompatibleEngineTrack"/> for v0.1.5 implementers).</summary>
@@ -889,9 +895,6 @@
             <inheritdoc/>
         </member>
         <member name="P:reStation.Contracts.ReStationModuleManifest.RequiredDiscChecksums">
-            <inheritdoc/>
-        </member>
-        <member name="P:reStation.Contracts.ReStationModuleManifest.SaveStateFixtures">
             <inheritdoc/>
         </member>
         <member name="P:reStation.Contracts.ReStationModuleManifest.ExtensionData">

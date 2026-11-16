@@ -32,7 +32,7 @@ public static class Slus01115MediaAndAotHelper
         if (Path.IsPathRooted(rawRel)) throw new InvalidDataException($"AOT recipe path '{rawRel}' must be relative.");
         foreach (string root in EnumerateUniqueAssemblyBaseDirs())
         {
-            string candidate = SandboxEnvironment.AssertPathContained(Path.GetFullPath(Path.Combine(root, rawRel.Replace('/', Path.DirectorySeparatorChar))), root);
+            string candidate = AppEnvironment.AssertPathContained(Path.GetFullPath(Path.Combine(root, rawRel.Replace('/', Path.DirectorySeparatorChar))), root);
             if (!File.Exists(candidate)) continue;
             AotRecipeSpec parsed = JsonSerializer.Deserialize<AotRecipeSpec>(File.ReadAllText(candidate), ReStationModuleManifest.JsonOptions)
                 ?? throw new InvalidDataException($"Failed to deserialize AOT recipe '{candidate}'.");
@@ -76,7 +76,7 @@ public static class Slus01115MediaAndAotHelper
         string gameDataDir = Path.GetFullPath(host.GameDataDirectory);
         string? dataDir = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(gameDataDir));
         string rawBoot = Path.IsPathRooted(bootPath) ? Path.GetFullPath(bootPath) : Path.GetFullPath(Path.Combine(gameDataDir, bootPath));
-        string targetBoot = SandboxEnvironment.AssertPathContained(rawBoot, gameDataDir);
+        string targetBoot = AppEnvironment.AssertPathContained(rawBoot, gameDataDir);
 
         PsxCpu? psxCpu = host.Cpu as PsxCpu;
         if (File.Exists(targetBoot))
@@ -106,7 +106,7 @@ public static class Slus01115MediaAndAotHelper
 
     private static IEnumerable<string> EnumerateCandidateMediaDirs(string gameDataDir, string? dataDir)
     {
-        var candidates = new List<string> { SandboxEnvironment.AssertPathContained(Path.Combine(gameDataDir, "disc"), gameDataDir) };
+        var candidates = new List<string> { AppEnvironment.AssertPathContained(Path.Combine(gameDataDir, "disc"), gameDataDir) };
         if (!string.IsNullOrWhiteSpace(dataDir)) { candidates.Add(Path.Combine(dataDir, "rom")); candidates.Add(Path.Combine(dataDir, "data", "rom")); }
         foreach (string asmBase in EnumerateUniqueAssemblyBaseDirs()) candidates.Add(Path.Combine(asmBase, "data", "rom"));
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -169,7 +169,7 @@ public static class Slus01115MediaAndAotHelper
         {
             foreach (string media in Directory.GetFiles(candidateDir, $"*{ext}", SearchOption.TopDirectoryOnly).OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
             {
-                string contained = SandboxEnvironment.AssertPathContained(Path.GetFullPath(media), candidateDir);
+                string contained = AppEnvironment.AssertPathContained(Path.GetFullPath(media), candidateDir);
                 DiscIngestResult result = await DiscVerifierAndExtractor.IngestAsync(contained, dataDir, manifest, psxCpu?.Logger, AppContext.BaseDirectory, ct).ConfigureAwait(false);
                 if (!result.Success || result.Manifest is null) continue;
                 psxCpu?.AttachDisc(result.Manifest);
@@ -197,7 +197,7 @@ public static class Slus01115MediaAndAotHelper
                 string actual = Convert.ToHexString(await SHA256.HashDataAsync(stream, ct).ConfigureAwait(false));
                 if (!string.Equals(actual, entry.ExpectedSha256.Trim(), StringComparison.OrdinalIgnoreCase)) { logger?.Warn("DISC", $"SHA-256 mismatch for '{norm}'."); if (entry.IsRequired) return false; continue; }
             }
-            staged.Add((src, SandboxEnvironment.AssertPathContained(Path.Combine(gameDataDir, norm.Replace('/', Path.DirectorySeparatorChar)), gameDataDir)));
+            staged.Add((src, AppEnvironment.AssertPathContained(Path.Combine(gameDataDir, norm.Replace('/', Path.DirectorySeparatorChar)), gameDataDir)));
         }
         foreach ((string src, string dst) in staged) { Directory.CreateDirectory(Path.GetDirectoryName(dst)!); File.Copy(src, dst, overwrite: true); }
         return File.Exists(targetBoot);
@@ -205,11 +205,11 @@ public static class Slus01115MediaAndAotHelper
 
     private static string? ResolveContainedFile(string rootDir, string relativeUnixPath)
     {
-        string direct = SandboxEnvironment.AssertPathContained(Path.GetFullPath(Path.Combine(rootDir, relativeUnixPath.Replace('/', Path.DirectorySeparatorChar))), rootDir);
+        string direct = AppEnvironment.AssertPathContained(Path.GetFullPath(Path.Combine(rootDir, relativeUnixPath.Replace('/', Path.DirectorySeparatorChar))), rootDir);
         if (File.Exists(direct)) return direct;
         foreach (string candidate in Directory.EnumerateFiles(rootDir, "*", SearchOption.AllDirectories))
             if (string.Equals(Path.GetRelativePath(rootDir, candidate).Replace('\\', '/'), relativeUnixPath, StringComparison.OrdinalIgnoreCase))
-                return SandboxEnvironment.AssertPathContained(Path.GetFullPath(candidate), rootDir);
+                return AppEnvironment.AssertPathContained(Path.GetFullPath(candidate), rootDir);
         return null;
     }
 }

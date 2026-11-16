@@ -95,8 +95,7 @@ internal static class InstallerTrampolineHelper
             WorkingDirectory = tempDir,
             UseShellExecute = false,
             CreateNoWindow = InstallerArgsAndContainment.HasCliFlag(cleanArgs, "--silent") ||
-                             InstallerArgsAndContainment.HasCliFlag(cleanArgs, "--quiet") ||
-                             InstallerArgsAndContainment.HasCliFlag(cleanArgs, "--headless")
+                             InstallerArgsAndContainment.HasCliFlag(cleanArgs, "--quiet")
         };
         psi.ArgumentList.Add("--trampoline-wait-pid");
         psi.ArgumentList.Add(Environment.ProcessId.ToString());

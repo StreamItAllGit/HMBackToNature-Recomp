@@ -21,9 +21,10 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
     private const ushort PadL2 = 0x0100, PadR2 = 0x0200, PadL1 = 0x0400;
     private const ushort PadCircle = 0x2000, PadCross = 0x4000, PadSquare = 0x8000;
 
-    private const uint TitleOverlayId = 1U;
+    public const uint SplashOverlayId = 0x01U;
+    public const uint TitleOverlayId = 0x0DU;
     private const uint TitlePhaseAddr = 0x800C4A24U;
-    private const ushort TitlePhaseLogoIntro = 2, TitlePhasePressStart = 6, TitlePhaseMenuSelect = 7;
+    public const ushort TitlePhaseLogoIntro = 2, TitlePhasePressStart = 6, TitlePhaseMenuSelect = 7, TitlePhasePressStartAlt = 0x1D;
     private const uint HeldItemStateAddr = 0x80071A22U;
     private const float StickDeadzone = 0.25f, QuickModeRunMagSq = 0.72f, DpadWalkModeRunMagSq = 0.45f;
 
@@ -87,8 +88,8 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         uint activeOverlayId = cpu.Read32(Slus01115ModuleConstants.ActiveOverlayIdAddr);
         ushort titlePhase = cpu.Read16(TitlePhaseAddr);
 
-        bool onLogoOrPressStart = activeOverlayId == 0U ||
-            (activeOverlayId == TitleOverlayId && (titlePhase == TitlePhaseLogoIntro || titlePhase == TitlePhasePressStart));
+        bool onLogoOrPressStart = activeOverlayId is 0U or SplashOverlayId ||
+            (activeOverlayId == TitleOverlayId && titlePhase is TitlePhaseLogoIntro or TitlePhasePressStart or TitlePhasePressStartAlt);
         if (onLogoOrPressStart)
         {
             if (ContainsAny(activeActions, "menuConfirm", "primaryAttack") || ContainsAny(pressedActions, "menuConfirm", "primaryAttack"))

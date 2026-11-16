@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerRuntimeBundleHelper
-// @purpose: Extracts and executes optional bundled reEngine (v0.2.1) and reStation (v0.2.5) GZip payloads when Full profile is selected.
+// @purpose: Extracts and executes optional bundled reEngine (v0.2.1-hf.1) and reStation (v0.2.7) GZip payloads when Full profile is selected.
 // @depends-on: System.Diagnostics, System.IO.Compression, System.Reflection, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap, reStation.Contracts
 // @exports: BundleRuntimeResult, InstallerRuntimeBundleHelper
 
@@ -32,7 +32,7 @@ internal static class InstallerRuntimeBundleHelper
 
     internal static async Task<BundleRuntimeResult> EnsureBundledRuntimesIfFullAsync(
         HostCliOptions host,
-        InstallerSandboxContext ctx,
+        InstallerRuntimeContext ctx,
         string effectiveInstallDir,
         string selectedProfile,
         string? overrideReEngineDir,
@@ -46,11 +46,13 @@ internal static class InstallerRuntimeBundleHelper
             return new BundleRuntimeResult(true, null, "Lightweight profile selected; runtime bootstrap skipped.");
         }
 
-        string? sandboxBoundary = ctx.TestMode ? Path.GetFullPath(ctx.SandboxRoot ?? ctx.DataDirectory!) : null;
+        string? isolatedBoundary = ctx.IsIsolatedTestProcess && !string.IsNullOrWhiteSpace(ctx.DataDirectory)
+            ? InstallerArgsAndContainment.ResolveIsolatedBoundary(ctx.DataDirectory)
+            : null;
         SuiteBootstrapPlan plan = InstallerBootstrapHelper.InspectSuiteForProfile(host, ctx, effectiveInstallDir, overrideReEngineDir);
         string targetReEngineDir = Path.GetFullPath(plan.TargetReEngineDir);
-        if (sandboxBoundary is not null)
-            targetReEngineDir = SandboxEnvironment.AssertPathContained(targetReEngineDir, sandboxBoundary);
+        if (isolatedBoundary is not null)
+            targetReEngineDir = AppEnvironment.AssertPathContained(targetReEngineDir, isolatedBoundary);
 
         if (!plan.NeedsReEngine && !plan.NeedsReStation)
         {
@@ -58,8 +60,8 @@ internal static class InstallerRuntimeBundleHelper
             return new BundleRuntimeResult(true, targetReEngineDir, $"Verified suite {plan.Summary}.");
         }
 
-        string extractRoot = sandboxBoundary is not null
-            ? Path.Combine(sandboxBoundary, "_hmbtn_boot_" + Guid.NewGuid().ToString("N")[..8])
+        string extractRoot = isolatedBoundary is not null
+            ? Path.Combine(isolatedBoundary, "_hmbtn_boot_" + Guid.NewGuid().ToString("N")[..8])
             : Path.Combine(Path.GetTempPath(), "hmbtn-boot-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(extractRoot);
 
@@ -75,7 +77,7 @@ internal static class InstallerRuntimeBundleHelper
                         "Bundled reEngine setup payload is missing from this build. Run the published Setup EXE or choose Lightweight.");
 
                 BundleRuntimeResult reRes = await InstallBundledReEngineAsync(
-                    reEngineExe, targetReEngineDir, ctx.TestMode, sandboxBoundary, ct).ConfigureAwait(false);
+                    reEngineExe, targetReEngineDir, ctx.IsIsolatedTestProcess, isolatedBoundary, ct).ConfigureAwait(false);
                 if (!reRes.Success) return reRes;
                 ctx.WriteLog("BOOTSTRAP", reRes.Message);
             }
@@ -90,8 +92,8 @@ internal static class InstallerRuntimeBundleHelper
 
                 string targetStationDir = ReEngineBootstrapHelper.BuildEngineVersionInstallDir(
                     targetReEngineDir, ReStationEngineInfo.EngineId, ReStationEngineInfo.Version);
-                if (sandboxBoundary is not null)
-                    targetStationDir = SandboxEnvironment.AssertPathContained(targetStationDir, sandboxBoundary);
+                if (isolatedBoundary is not null)
+                    targetStationDir = AppEnvironment.AssertPathContained(targetStationDir, isolatedBoundary);
 
                 var args = new List<string>
                 {
@@ -99,14 +101,13 @@ internal static class InstallerRuntimeBundleHelper
                     "--reengine-dir", targetReEngineDir,
                     "--install-dir", targetStationDir
                 };
-                if (ctx.TestMode && sandboxBoundary is not null)
+                if (ctx.IsIsolatedTestProcess && isolatedBoundary is not null)
                 {
-                    args.Add("--test-mode");
                     args.Add("--data-dir");
-                    args.Add(sandboxBoundary);
+                    args.Add(isolatedBoundary);
                 }
 
-                int exitCode = await RunBootstrapExecutableAsync(reStationExe, args.ToArray(), ct).ConfigureAwait(false);
+                int exitCode = await RunBootstrapExecutableAsync(reStationExe, args.ToArray(), ctx.IsIsolatedTestProcess, ct).ConfigureAwait(false);
                 if (exitCode != 0)
                     return new BundleRuntimeResult(false, targetReEngineDir,
                         $"Bundled reStation v{InstallerBootstrapHelper.BundledReStationVersion} setup exited with code {exitCode}.");
@@ -123,16 +124,15 @@ internal static class InstallerRuntimeBundleHelper
     }
 
     private static async Task<BundleRuntimeResult> InstallBundledReEngineAsync(
-        string bootstrapExePath, string targetReEngineDir, bool testMode, string? sandboxBoundary, CancellationToken ct)
+        string bootstrapExePath, string targetReEngineDir, bool isolatedTest, string? isolatedBoundary, CancellationToken ct)
     {
         if (ExternalBootstrapRunnerForTests is { } runner)
         {
             var args = new List<string> { "--silent", "--no-launch", "--no-shortcuts", "--install-dir", targetReEngineDir };
-            if (testMode && !string.IsNullOrWhiteSpace(sandboxBoundary))
+            if (isolatedTest && !string.IsNullOrWhiteSpace(isolatedBoundary))
             {
-                args.Add("--test-mode");
                 args.Add("--data-dir");
-                args.Add(sandboxBoundary);
+                args.Add(isolatedBoundary);
             }
             int code = await runner(bootstrapExePath, args.ToArray(), ct).ConfigureAwait(false);
             return code == 0
@@ -141,7 +141,7 @@ internal static class InstallerRuntimeBundleHelper
         }
 
         ReEngineBootstrapResult res = await ReEngineBootstrapHelper.EnsureReEngineInstalledAsync(
-            bootstrapExePath, targetReEngineDir, !testMode, testMode, sandboxBoundary, ct).ConfigureAwait(false);
+            bootstrapExePath, targetReEngineDir, !isolatedTest, isolatedTest, isolatedBoundary, ct).ConfigureAwait(false);
         return new BundleRuntimeResult(res.Success, res.ReEngineInstallDir, res.DiagnosticMessage);
     }
 
@@ -159,12 +159,13 @@ internal static class InstallerRuntimeBundleHelper
         return File.Exists(destExePath);
     }
 
-    private static async Task<int> RunBootstrapExecutableAsync(string exePath, string[] args, CancellationToken ct)
+    private static async Task<int> RunBootstrapExecutableAsync(string exePath, string[] args, bool isolatedTest, CancellationToken ct)
     {
         if (ExternalBootstrapRunnerForTests is { } runner)
             return await runner(exePath, args, ct).ConfigureAwait(false);
 
         var psi = new ProcessStartInfo(exePath) { UseShellExecute = false, CreateNoWindow = true };
+        if (isolatedTest) psi.Environment["APP_ISOLATED_TEST"] = "1";
         foreach (string a in args) psi.ArgumentList.Add(a);
         using var guard = new JobObjectGuard();
         using Process? proc = Process.Start(psi);

@@ -88,8 +88,8 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
     /// <inheritdoc />
     public uint MaxSubTickCycles { get; set; } = 80_000U;
 
-    /// <summary>Gets or sets whether headless sub-tick execution runs deterministically for automated tests.</summary>
-    public bool DeterministicHeadless { get; set; }
+    /// <summary>Gets or sets whether sub-tick pacing runs deterministically for automated tests.</summary>
+    public bool DeterministicPacing { get; set; }
 
     /// <summary>Gets or sets the upper cap on synthesized sub-frames per emulated game tick.</summary>
     public int MaxSubFramesPerTick { get; set; } = 4;
@@ -241,8 +241,9 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         }
 
         long nowTicks = _timestampProvider();
-        long frameDurationTicks = _lastFrameTicks >= 0 ? nowTicks - _lastFrameTicks : 0L;
-        _lastFrameTicks = nowTicks;
+        long rawDelta = _lastFrameTicks >= 0 ? nowTicks - _lastFrameTicks : 0L;
+        long maxBudget = (TickFrequency * Math.Clamp((int)LastObservedVSyncStride, 1, 4)) / 60L;
+        long frameDurationTicks = Math.Clamp(rawDelta, 0L, maxBudget);
 
         _ramGuard.CaptureBaseline(cpuEx);
         _ramGuard.SaveCpuRegisters(cpuEx);
@@ -267,7 +268,7 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
                 {
                     _host!.PresentSubTickFrame();
                     executedSubFrames++;
-                    if (frameDurationTicks > 0 && !DeterministicHeadless)
+                    if (i + 1 < subFrames && frameDurationTicks > 0 && !DeterministicPacing)
                         _host.WaitUntilTimestamp(nowTicks + (frameDurationTicks * (i + 1)) / subFrames);
                 }
             }
@@ -278,6 +279,7 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
             _ramGuard.RestoreBaseline(cpuEx);
             _ramGuard.RestoreCpuRegisters(cpuEx);
             _ramGuard.CommitCurrentCameraAsPrevious();
+            _lastFrameTicks = _timestampProvider();
             LastSubFramesPresented = executedSubFrames;
             cpuEx.SkipPolygonRasterization = executedSubFrames > 0;
         }
@@ -327,7 +329,6 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         reason = _host is null ? "no-host"
             : !_host.IsEnhancedFrameRateEnabled ? "enhanced-fps-disabled"
             : _host.HasPendingCapture ? "capture-pending"
-            : (_host.IsHeadless && !DeterministicHeadless) ? "headless-disabled"
             : string.Empty;
         return reason.Length == 0;
     }
@@ -336,9 +337,8 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
     {
         if (cpu.Read32(FadeStateAddr) != 0U) { reason = "fade-transition"; return true; }
         uint ramOverlayId = cpu.Read32(Slus01115ModuleConstants.ActiveOverlayIdAddr);
-        if (ramOverlayId != 0U && !IsGameplayOverlayId(unchecked((byte)ramOverlayId))) { reason = $"non-gameplay-overlay-0x{ramOverlayId:X2}"; return true; }
-        byte activeOverlayId = OverlayTracker?.ActiveSlotASpec?.OverlayId ?? unchecked((byte)ramOverlayId);
-        if (!IsGameplayOverlayId(activeOverlayId)) { reason = $"non-gameplay-overlay-0x{activeOverlayId:X2}"; return true; }
+        if (ramOverlayId != 0U && ramOverlayId is not (0x02U or 0x06U)) { reason = $"non-gameplay-overlay-0x{ramOverlayId:X2}"; return true; }
+        if (OverlayTracker?.ActiveSlotASpec is { OverlayId: not 0x06 } slotA) { reason = $"non-gameplay-overlay-0x{slotA.OverlayId:X2}"; return true; }
         if (cpu.Read32(Slus01115ModuleConstants.DialogueActiveAddr) != 0U ||
             cpu.Read16(Slus01115ModuleConstants.Part11MapUiModalAddr) != 0 ||
             cpu.Read32(Slus01115ModuleConstants.Part11UiMenuModeAddr) != 0U ||
@@ -346,8 +346,6 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         reason = string.Empty;
         return false;
     }
-
-    private static bool IsGameplayOverlayId(byte overlayId) => overlayId is 0x02 or 0x06 or (>= 0x0A and <= 0x10);
 
     private void ApplyPendingPadOverride(IReStationCpuEx cpu)
     {

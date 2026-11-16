@@ -48,7 +48,6 @@ public sealed class ModuleCatalogAndOverlayTests : IDisposable
         public IReStationModuleManifest ModuleManifest { get; } = Slus01115ModuleConstants.CreateDefaultManifest();
         public string GameDataDirectory { get; }
         public string SaveDirectory { get; }
-        public bool IsHeadless => true;
         public bool HasPendingCapture => false;
         public int TargetFps => 120;
         public bool IsEnhancedFrameRateEnabled => true;
@@ -266,5 +265,32 @@ public sealed class ModuleCatalogAndOverlayTests : IDisposable
         QuickSaveManager.SaveToFileWithTrailer(cpu, corruptPath, module.ModuleManifest.ModuleId, badChunks, cpu.Logger);
 
         await Assert.ThrowsAsync<InvalidDataException>(() => module.LoadSaveStateAsync(corruptPath));
+    }
+
+    [Fact]
+    public async Task GameModule_IRecompQuickSaveProvider_RoundTripsOvlyChunksInHostMemory()
+    {
+        using var backend = new SoftwareCpuRenderBackend();
+        using var cpu = new PsxCpu(new RecompSettings { BackendId = PsxRenderBackendIds.Software }, _tempRoot, backend);
+        var host = new FakeReStationHost(cpu, Path.Combine(_tempRoot, "gamedata"), Path.Combine(_tempRoot, "saves"));
+        using var module = new HMBackToNatureGameModule();
+        await module.InitializeAsync(host);
+
+        IRecompQuickSaveProvider provider = Assert.IsAssignableFrom<IRecompQuickSaveProvider>(module);
+        module.OverlayTracker.ActivateOverlay(3);
+        module.OverlayTracker.ActivateOverlay(12);
+        var chunks = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        provider.CaptureQuickSaveChunks(chunks);
+        Assert.True(chunks.TryGetValue(DualSlotOverlayTracker.RstxChunkTag, out byte[]? ovly));
+        Assert.Equal(24, ovly!.Length);
+
+        module.OverlayTracker.Reset();
+        Assert.Null(module.OverlayTracker.ActiveSlotAExeId);
+        Assert.Null(module.OverlayTracker.ActiveSlotBExeId);
+
+        provider.OnQuickSaveLoaded(chunks);
+        Assert.Equal(3, module.OverlayTracker.ActiveSlotAExeId);
+        Assert.Equal(12, module.OverlayTracker.ActiveSlotBExeId);
+        Assert.Equal((byte)0x0F, module.OverlayTracker.ActiveGameOverlayId);
     }
 }

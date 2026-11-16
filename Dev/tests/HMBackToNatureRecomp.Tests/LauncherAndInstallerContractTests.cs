@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Tests.LauncherAndInstallerContractTests
-// @purpose: Verifies v0.2.0 Launcher/Installer fail-closed containment, visible-by-default --test-mode normalization, Foundation v0.4.1 wizard bitmap capture, and SDK pin integrity.
+// @purpose: Verifies v0.2.0 Launcher/Installer APP_ISOLATED_TEST=1 fail-closed containment, --tray-only/--dry-run forwarding, Foundation v0.4.1-hf.1 wizard bitmap, and SDK pin integrity.
 // @depends-on: xunit, Foundation.Core, Foundation.Installer, HMBackToNatureRecomp.Launcher, HMBackToNatureRecomp.Installer
 // @exports: LauncherAndInstallerContractTests
 
@@ -38,58 +38,54 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
     }
 
     [Fact]
-    public void LauncherCli_ParsesValidFlagsRejectsUnknownAndBlocksTestModeEscapes()
+    public void LauncherCli_ParsesValidFlagsRejectsUnknownAndBlocksIsolatedEscapes()
     {
         LauncherCliOptions parsed = LauncherCliAndContainment.ParseArgs(
         [
-            "--test-mode", "--data-dir", _tempRoot, "--backend", "opengl", "--scale", "4",
-            "--fps-mode", "lockedCap", "--execution-tier", "aotWithJitFallback", "--jit-bringup", "--dump-ui-preview"
+            "--tray-only", "--dry-run", "--data-dir", _tempRoot, "--port", "18080", "--backend", "opengl",
+            "--scale", "4", "--fps-mode", "lockedCap", "--execution-tier", "aotWithJitFallback", "--jit-bringup", "--dump-ui-preview"
         ]);
-        Assert.True(parsed.TestMode);
+        Assert.True(parsed.TrayOnly);
+        Assert.True(parsed.DryRun);
         Assert.True(parsed.OpenSettings);
         Assert.True(parsed.JitBringup);
         Assert.Equal("aotWithJitFallback", parsed.ExecutionTierMode);
 
         Assert.Equal(2, LauncherProgram.Run(["--unknown-invalid-switch"], _tempRoot));
-        Assert.Equal(3, LauncherProgram.Run(["--test-mode"], _tempRoot));
-
-        string outsideDir = Path.Combine(Path.GetTempPath(), "hmbtn_outside_" + Guid.NewGuid().ToString("N"));
-        Assert.Equal(3, LauncherProgram.Run(["--test-mode", "--data-dir", _tempRoot, "--log-dir", outsideDir], _tempRoot));
         Assert.Equal(0, LauncherProgram.Run(["--version"], _tempRoot));
         Assert.Equal(0, LauncherProgram.Run(["--help"], _tempRoot));
+
+        WithIsolatedTestEnv(() =>
+        {
+            Assert.Equal(3, LauncherProgram.Run(["--tray-only"], _tempRoot));
+
+            string outsideDir = Path.Combine(Path.GetTempPath(), "hmbtn_outside_" + Guid.NewGuid().ToString("N"));
+            Assert.Equal(3, LauncherProgram.Run(["--tray-only", "--data-dir", _tempRoot, "--log-dir", outsideDir], _tempRoot));
+        });
     }
 
     [Fact]
-    public void Launcher_NormalizesTestModeToVisibleTestByDefaultAndOmitsWhenHeadless()
+    public void Launcher_ForwardsTrayOnlyAndDryRunArgsCleanlyWithAppEnvironment()
     {
         string modulePath = Path.Combine(_tempRoot, "app", "HMBackToNatureRecomp.recomp");
         Directory.CreateDirectory(Path.GetDirectoryName(modulePath)!);
 
-        // 1. Bare --test-mode (without --headless) -> forwards --visible-test (visible-by-default)
-        string[] visibleRaw = ["--test-mode", "--data-dir", _tempRoot, "--frames", "30"];
-        LauncherCliOptions visibleCli = LauncherCliAndContainment.ParseArgs(visibleRaw);
-        var visibleSandbox = new SandboxEnvironment("hmbacktonature-recomp", visibleRaw);
-        Assert.True(visibleSandbox.EffectiveVisibleTest);
+        string[] raw = ["--tray-only", "--dry-run", "--data-dir", _tempRoot, "--frames", "30"];
+        LauncherCliOptions cli = LauncherCliAndContainment.ParseArgs(raw);
+        var env = new AppEnvironment("hmbacktonature-recomp", raw, _tempRoot, "settings.json");
+        Assert.True(env.TrayOnly);
+        Assert.True(env.DryRun);
+        Assert.Equal(UiPresentationMode.TrayOrBackground, env.PresentationMode);
 
-        string[] visibleForwarded = LauncherContainmentAndModule.BuildEffectiveForwardedArgs(visibleCli, visibleSandbox, modulePath, null);
-        Assert.Contains("--test-mode", visibleForwarded);
-        Assert.Contains("--visible-test", visibleForwarded);
-        Assert.DoesNotContain("--headless", visibleForwarded);
-
-        // 2. --test-mode --headless (or explicit --visible-test + --headless) -> keeps --headless, OMITS --visible-test
-        string[] headlessRaw = ["--test-mode", "--visible-test", "--headless", "--data-dir", _tempRoot, "--frames", "30"];
-        LauncherCliOptions headlessCli = LauncherCliAndContainment.ParseArgs(headlessRaw);
-        var headlessSandbox = new SandboxEnvironment("hmbacktonature-recomp", headlessRaw);
-        Assert.False(headlessSandbox.EffectiveVisibleTest);
-
-        string[] headlessForwarded = LauncherContainmentAndModule.BuildEffectiveForwardedArgs(headlessCli, headlessSandbox, modulePath, null);
-        Assert.Contains("--test-mode", headlessForwarded);
-        Assert.Contains("--headless", headlessForwarded);
-        Assert.DoesNotContain("--visible-test", headlessForwarded);
+        string[] forwarded = LauncherContainmentAndModule.BuildEffectiveForwardedArgs(cli, env, modulePath, null);
+        Assert.Contains("--tray-only", forwarded);
+        Assert.Contains("--dry-run", forwarded);
+        Assert.Contains("--data-dir", forwarded);
+        Assert.Contains(_tempRoot, forwarded);
     }
 
     [Fact]
-    public void LauncherExecutionHost_LaunchesViaSeamWithNormalizedVisibleTestArgs()
+    public void LauncherExecutionHost_LaunchesViaSeamWithIsolatedContainmentArgs()
     {
         string appDir = Path.Combine(_tempRoot, "app");
         string dataDir = Path.Combine(_tempRoot, "data");
@@ -110,16 +106,18 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
         LauncherLoggerAndRunner.LaunchSeamForTests = psi => { capturedPsi = psi; return 0; };
         try
         {
-            int rc = LauncherProgram.Run(
-                ["--test-mode", "--data-dir", dataDir, "--engine-dir", engineDir, "--frames", "10"],
-                _tempRoot);
+            WithIsolatedTestEnv(() =>
+            {
+                int rc = LauncherProgram.Run(
+                    ["--tray-only", "--data-dir", dataDir, "--engine-dir", engineDir, "--frames", "10"],
+                    _tempRoot);
 
-            Assert.Equal(0, rc);
-            Assert.NotNull(capturedPsi);
-            Assert.Contains("--test-mode", capturedPsi!.ArgumentList);
-            Assert.Contains("--visible-test", capturedPsi.ArgumentList);
-            Assert.DoesNotContain("--headless", capturedPsi.ArgumentList);
-            Assert.False(capturedPsi.CreateNoWindow);
+                Assert.Equal(0, rc);
+                Assert.NotNull(capturedPsi);
+                Assert.Contains("--tray-only", capturedPsi!.ArgumentList);
+                Assert.Contains("--data-dir", capturedPsi.ArgumentList);
+                Assert.True(capturedPsi.CreateNoWindow);
+            });
         }
         finally
         {
@@ -132,7 +130,7 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
     {
         LauncherCliOptions bringupOnly = LauncherCliAndContainment.ParseArgs(["--jit-bringup"]);
         Assert.True(bringupOnly.JitBringup);
-        Assert.True(LauncherLoggerAndRunner.ShouldWaitForPlayerExit(bringupOnly, headless: false));
+        Assert.True(LauncherLoggerAndRunner.ShouldWaitForPlayerExit(bringupOnly));
 
         string bringupRoot = Path.Combine(_tempRoot, "bringup");
         string appDir = Path.Combine(bringupRoot, "app");
@@ -154,14 +152,17 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
         LauncherLoggerAndRunner.LaunchSeamForTests = psi => { capturedPsi = psi; return 5; };
         try
         {
-            int rc = LauncherProgram.Run(
-                ["--jit-bringup", "--test-mode", "--headless", "--data-dir", dataDir, "--engine-dir", engineDir],
-                bringupRoot);
+            WithIsolatedTestEnv(() =>
+            {
+                int rc = LauncherProgram.Run(
+                    ["--jit-bringup", "--tray-only", "--data-dir", dataDir, "--engine-dir", engineDir],
+                    bringupRoot);
 
-            Assert.Equal(5, rc);
-            Assert.NotNull(capturedPsi);
-            Assert.Contains("--jit-bringup", capturedPsi!.ArgumentList);
-            Assert.Contains("--test-mode", capturedPsi.ArgumentList);
+                Assert.Equal(5, rc);
+                Assert.NotNull(capturedPsi);
+                Assert.Contains("--jit-bringup", capturedPsi!.ArgumentList);
+                Assert.Contains("--tray-only", capturedPsi.ArgumentList);
+            });
         }
         finally
         {
@@ -170,7 +171,7 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
     }
 
     [Fact]
-    public void InstallerArgsAndContainment_EnforcesDescriptorSandboxAndTrampolineFlags()
+    public void InstallerArgsAndContainment_EnforcesDescriptorContainmentAndTrampolineFlags()
     {
         InstallerAppDescriptor desc = InstallerProgram.CreateDescriptor();
         Assert.Equal("HMBackToNatureRecomp", desc.ProductName);
@@ -180,95 +181,119 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
         Assert.False(desc.AllowAutoStart);
 
         HostCliOptions host = InstallerArgsAndContainment.ExtractHostArgs(
-            ["--test-mode", "--data-dir", _tempRoot, "--install-dir", Path.Combine(_tempRoot, "app")]);
-        Assert.True(host.TestMode);
-        Assert.False(host.Headless);
+            ["--dry-run", "--profile", "Full", "--data-dir", _tempRoot, "--install-dir", Path.Combine(_tempRoot, "app")]);
+        Assert.True(host.DryRun);
+        Assert.Equal("full", host.ProfileId);
+        int profIdx = Array.IndexOf(host.ForwardedArgs, "--profile");
+        Assert.True(profIdx >= 0 && profIdx + 1 < host.ForwardedArgs.Length);
+        Assert.Equal("full", host.ForwardedArgs[profIdx + 1]);
 
-        Assert.Throws<InvalidOperationException>(() =>
-            InstallerArgsAndContainment.ValidateContainmentSync(desc, ["--test-mode"], typeof(InstallerProgram).Assembly));
+        WithIsolatedTestEnv(() =>
+        {
+            Assert.Throws<InvalidOperationException>(() =>
+                InstallerArgsAndContainment.ValidateContainmentSync(desc, ["--silent"], typeof(InstallerProgram).Assembly));
 
-        string escapeDir = Path.Combine(Path.GetTempPath(), "hmbtn_escape_" + Guid.NewGuid().ToString("N"));
-        Assert.Throws<InvalidOperationException>(() =>
-            InstallerArgsAndContainment.ValidateContainmentSync(
-                desc,
-                ["--test-mode", "--data-dir", _tempRoot, "--install-dir", escapeDir],
-                typeof(InstallerProgram).Assembly));
+            string escapeDir = Path.Combine(Path.GetTempPath(), "hmbtn_escape_" + Guid.NewGuid().ToString("N"));
+            Assert.Throws<InvalidOperationException>(() =>
+                InstallerArgsAndContainment.ValidateContainmentSync(
+                    desc,
+                    ["--data-dir", _tempRoot, "--install-dir", escapeDir],
+                    typeof(InstallerProgram).Assembly));
+        });
 
-        // --visible-test must NOT cause in-place trampoline bypass when --uninstall is passed
-        Assert.False(InstallerTrampolineHelper.TryHandleInPlaceUninstallTrampoline(desc, ["--visible-test"], typeof(InstallerProgram).Assembly, out _));
+        Assert.False(InstallerTrampolineHelper.TryHandleInPlaceUninstallTrampoline(desc, ["--silent"], typeof(InstallerProgram).Assembly, out _));
     }
 
     [Fact]
-    public void InstallerWizard_RendersNonEmptyPreviewBitmapAndAcceptsVisibleTestMode()
+    public void InstallerWizard_RendersNonEmptyPreviewBitmap()
     {
-        RunOnStaThread(() =>
+        WithIsolatedTestEnv(() =>
         {
-            InstallerAppDescriptor desc = InstallerProgram.CreateDescriptor();
-            string dataDir = Path.Combine(_tempRoot, "wiz_data");
-            string installDir = Path.Combine(dataDir, "installed");
-            string logDir = Path.Combine(dataDir, "logs");
-            Directory.CreateDirectory(dataDir);
-            Directory.CreateDirectory(logDir);
+            RunOnStaThread(() =>
+            {
+                InstallerAppDescriptor desc = InstallerProgram.CreateDescriptor();
+                string dataDir = Path.Combine(_tempRoot, "wiz_data");
+                string installDir = Path.Combine(dataDir, "installed");
+                string logDir = Path.Combine(dataDir, "logs");
+                Directory.CreateDirectory(dataDir);
+                Directory.CreateDirectory(logDir);
 
-            var ctx = new InstallerSandboxContext(dataDir, null, logDir, true, true, false, desc.EnvPrefix, installDir, false, dataDir);
-            Assert.True(ctx.EffectiveVisibleTest);
+                var ctx = new InstallerRuntimeContext(dataDir, null, logDir, true, desc.EnvPrefix);
+                Assert.True(ctx.IsIsolatedTestProcess);
 
-            using InstallerWizardForm wizard = InstallerProgram.CreateConfiguredWizard(
-                desc, ctx, installDir, null, "lightweight", null, false, 0, null, autoRunVisibleTest: true);
-            wizard.CreateControl();
-            using Bitmap bmp = wizard.CaptureWizardPreviewBitmap();
-            Assert.True(bmp.Width >= 600);
-            Assert.True(bmp.Height >= 400);
+                using InstallerWizardForm wizard = InstallerProgram.CreateConfiguredWizard(
+                    desc, ctx, installDir, null, "lightweight", null, false, null);
+                wizard.ShowInTaskbar = false;
+                wizard.StartPosition = FormStartPosition.Manual;
+                wizard.Location = new Point(-32000, -32000);
+                wizard.Show();
+                wizard.CreateControl();
+                wizard.UpdateLayoutBounds();
+                using var bmp = new Bitmap(wizard.Width, wizard.Height);
+                wizard.DrawToBitmap(bmp, new Rectangle(0, 0, wizard.Width, wizard.Height));
+                wizard.Close();
+                Assert.True(bmp.Width >= 600);
+                Assert.True(bmp.Height >= 400);
+            });
         });
     }
 
     [Fact]
-    public async Task InstallerWizard_SupportsSiblingSandboxRootShortcutsAndNonOverlappingHeaderBadge()
+    public async Task InstallerWizard_SupportsIsolatedDataRootShortcutsAndNonOverlappingHeaderBadge()
     {
-        string sbxRoot = Path.Combine(_tempRoot, "sbx");
-        string dataDir = Path.Combine(sbxRoot, "data");
-        string installDir = Path.Combine(sbxRoot, "app");
-        string logDir = Path.Combine(sbxRoot, "logs");
-        string reEngineDir = Path.Combine(sbxRoot, "reEngine");
+        string isoRoot = Path.Combine(_tempRoot, "iso");
+        string dataDir = Path.Combine(isoRoot, "data");
+        string installDir = Path.Combine(isoRoot, "app");
+        string logDir = Path.Combine(isoRoot, "logs");
+        string reEngineDir = Path.Combine(isoRoot, "reEngine");
         Directory.CreateDirectory(dataDir);
         Directory.CreateDirectory(logDir);
 
         InstallerAppDescriptor desc = InstallerProgram.CreateDescriptor();
-        var ctx = new InstallerSandboxContext(dataDir, null, logDir, true, false, true, desc.EnvPrefix, installDir, false, sbxRoot);
-
-        string payloadZip = Path.Combine(dataDir, "payload.zip");
-        using (ZipArchive zip = ZipFile.Open(payloadZip, ZipArchiveMode.Create))
+        string? prevIso = Environment.GetEnvironmentVariable("APP_ISOLATED_TEST");
+        Environment.SetEnvironmentVariable("APP_ISOLATED_TEST", "1");
+        try
         {
-            ZipArchiveEntry exeEntry = zip.CreateEntry("HMBackToNatureRecomp.exe");
-            await using var writer = new StreamWriter(exeEntry.Open());
-            await writer.WriteAsync("stub");
+            var ctx = new InstallerRuntimeContext(dataDir, null, logDir, false, desc.EnvPrefix);
+
+            string payloadZip = Path.Combine(dataDir, "payload.zip");
+            using (ZipArchive zip = ZipFile.Open(payloadZip, ZipArchiveMode.Create))
+            {
+                ZipArchiveEntry exeEntry = zip.CreateEntry("HMBackToNatureRecomp.exe");
+                await using var writer = new StreamWriter(exeEntry.Open());
+                await writer.WriteAsync("stub");
+            }
+
+            InstallerOperationResult result = await new InstallerEngine(desc, ctx, typeof(InstallerProgram).Assembly)
+                .InstallAsync(installDir, createShortcuts: true, registerAutoStart: false, externalPayloadPath: payloadZip);
+            Assert.True(result.Success, result.Message);
+            Assert.Contains(Directory.EnumerateFiles(Path.Combine(dataDir, "shortcuts"), "*.lnk", SearchOption.AllDirectories),
+                f => Path.GetFileName(f).Equals("Harvest Moon - Back to Nature Recompiled.lnk", StringComparison.OrdinalIgnoreCase));
+
+            InstallerLegacyMigrationHelper.PersistInstallProfileSettings(dataDir, installDir, "full", reEngineDir, null, ctx);
+            using JsonDocument settingsDoc = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(dataDir, "settings.json")));
+            Assert.Equal(isoRoot, settingsDoc.RootElement.GetProperty("suiteInstallDir").GetString());
+            Assert.Equal(reEngineDir, settingsDoc.RootElement.GetProperty("reEngineInstallDir").GetString());
+
+            RunOnStaThread(() =>
+            {
+                var visCtx = new InstallerRuntimeContext(dataDir, null, logDir, true, desc.EnvPrefix);
+                using InstallerWizardForm wizard = InstallerProgram.CreateConfiguredWizard(
+                    desc, visCtx, installDir, payloadZip, "full", reEngineDir, false, null);
+                wizard.CreateControl();
+                wizard.UpdateLayoutBounds();
+
+                Label? titleLbl = wizard.HeaderPanel.Controls.OfType<Label>()
+                    .FirstOrDefault(l => !ReferenceEquals(l, wizard.ModeBadgeLabel) && l.Top < 30);
+                Assert.NotNull(titleLbl);
+                Assert.True(titleLbl!.Right <= wizard.ModeBadgeLabel.Left - 8,
+                    $"Header title Right ({titleLbl.Right}) overlaps ModeBadgeLabel Left ({wizard.ModeBadgeLabel.Left}).");
+            });
         }
-
-        InstallerOperationResult result = await new InstallerEngine(desc, ctx, typeof(InstallerProgram).Assembly)
-            .InstallAsync(installDir, createShortcuts: true, registerAutoStart: false, externalPayloadPath: payloadZip);
-        Assert.True(result.Success, result.Message);
-        Assert.Contains(Directory.EnumerateFiles(Path.Combine(dataDir, "shortcuts"), "*.lnk", SearchOption.AllDirectories),
-            f => Path.GetFileName(f).Equals("Harvest Moon - Back to Nature Recompiled.lnk", StringComparison.OrdinalIgnoreCase));
-
-        InstallerLegacyMigrationHelper.PersistInstallProfileSettings(dataDir, installDir, "full", reEngineDir, null, ctx);
-        using JsonDocument settingsDoc = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(dataDir, "settings.json")));
-        Assert.Equal(sbxRoot, settingsDoc.RootElement.GetProperty("suiteInstallDir").GetString());
-        Assert.Equal(reEngineDir, settingsDoc.RootElement.GetProperty("reEngineInstallDir").GetString());
-
-        RunOnStaThread(() =>
+        finally
         {
-            var visCtx = new InstallerSandboxContext(dataDir, null, logDir, true, true, false, desc.EnvPrefix, installDir, true, sbxRoot);
-            using InstallerWizardForm wizard = InstallerProgram.CreateConfiguredWizard(
-                desc, visCtx, installDir, payloadZip, "full", reEngineDir, false, 0, null, autoRunVisibleTest: true);
-            wizard.CreateControl();
-            wizard.UpdateLayoutBounds();
-
-            Label? titleLbl = wizard.HeaderPanel.Controls.OfType<Label>()
-                .FirstOrDefault(l => !ReferenceEquals(l, wizard.ModeBadgeLabel) && l.Top < 30);
-            Assert.NotNull(titleLbl);
-            Assert.True(titleLbl!.Right <= wizard.ModeBadgeLabel.Left - 8,
-                $"Header title Right ({titleLbl.Right}) overlaps ModeBadgeLabel Left ({wizard.ModeBadgeLabel.Left}).");
-        });
+            Environment.SetEnvironmentVariable("APP_ISOLATED_TEST", prevIso);
+        }
     }
 
     [Fact]
@@ -280,9 +305,9 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
 
         using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(sdkManifestPath));
         JsonElement sdks = doc.RootElement.GetProperty("sdks");
-        Assert.Equal("0.4.1", sdks.GetProperty("Foundation").GetProperty("version").GetString());
-        Assert.Equal("0.2.1", sdks.GetProperty("reEngine").GetProperty("version").GetString());
-        Assert.Equal("0.2.5", sdks.GetProperty("reStation").GetProperty("version").GetString());
+        Assert.Equal("0.4.1-hf.1", sdks.GetProperty("Foundation").GetProperty("version").GetString());
+        Assert.Equal("0.2.1-hf.1", sdks.GetProperty("reEngine").GetProperty("version").GetString());
+        Assert.Equal("0.2.7", sdks.GetProperty("reStation").GetProperty("version").GetString());
 
         string[] forbiddenDirs = [Path.Combine(repoRoot, "Dev", "lib"), Path.Combine(repoRoot, "Dev", "assets")];
         foreach (string dir in forbiddenDirs)
@@ -290,6 +315,14 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
             var nestedSetups = Directory.EnumerateFiles(dir, "*Setup*.exe", SearchOption.AllDirectories).ToList();
             Assert.Empty(nestedSetups);
         }
+    }
+
+    private static void WithIsolatedTestEnv(Action action)
+    {
+        string? prev = Environment.GetEnvironmentVariable("APP_ISOLATED_TEST");
+        Environment.SetEnvironmentVariable("APP_ISOLATED_TEST", "1");
+        try { action(); }
+        finally { Environment.SetEnvironmentVariable("APP_ISOLATED_TEST", prev); }
     }
 
     private static void RunOnStaThread(Action action)

@@ -34,7 +34,7 @@ public static class Slus01115ModuleConstants
     public const string PlatformId = "ps1";
     public const string Version = "0.2.0";
     public const string EngineId = "reStation";
-    public const string EngineVersion = "0.2.5";
+    public const string EngineVersion = "0.2.7";
     public const string CompatibleEngineTrack = "0.2.x";
     public static readonly string[] SupportedEngineTracks = ["0.2.x"];
     public const string ExecutionTierMode = "aotWithJitFallback";
@@ -127,17 +127,6 @@ public static class Slus01115ModuleConstants
         EntryAssembly = EntryAssembly,
         DefaultBootExecutable = DefaultBootExecutable,
         ModuleTypeName = ModuleTypeName,
-        DefaultFramerateMode = RecompTimingMode.LockedCap,
-        SaveStateFixtures =
-        [
-            new SaveStateFixtureSpec(
-                "hmbtn-title-boot",
-                "Resident Boot & Title Screen (SLUS-01115)",
-                "fixtures/slus01115-title-60f.rst",
-                60,
-                null,
-                null,
-                4)
-        ]
+        DefaultFramerateMode = RecompTimingMode.LockedCap
     };
 }

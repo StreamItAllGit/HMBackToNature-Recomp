@@ -43,16 +43,18 @@ internal static class InstallerBootstrapHelper
     }
 
     internal static SuiteBootstrapPlan InspectSuiteForProfile(
-        HostCliOptions host, InstallerSandboxContext ctx, string effectiveInstallDir, string? overrideReEngineDir = null)
+        HostCliOptions host, InstallerRuntimeContext ctx, string effectiveInstallDir, string? overrideReEngineDir = null)
     {
-        string? sandboxBoundary = ctx.TestMode ? (ctx.SandboxRoot ?? ctx.DataDirectory) : null;
+        string? isolatedBoundary = ctx.IsIsolatedTestProcess && !string.IsNullOrWhiteSpace(ctx.DataDirectory)
+            ? InstallerArgsAndContainment.ResolveIsolatedBoundary(ctx.DataDirectory)
+            : null;
         string? explicitReTarget = InstallerSuiteDiscovery.ResolveExplicitReEngineTarget(host, overrideReEngineDir);
         string? foundReDir = null;
         SemVer? foundReVer = null;
 
         IEnumerable<string> reCandidates = explicitReTarget is not null
             ? [explicitReTarget]
-            : InstallerSuiteDiscovery.EnumerateReEngineCandidates(effectiveInstallDir, ctx.TestMode, sandboxBoundary);
+            : InstallerSuiteDiscovery.EnumerateReEngineCandidates(effectiveInstallDir, ctx.IsIsolatedTestProcess, isolatedBoundary);
         foreach (string candidate in reCandidates)
         {
             if (InstallerSuiteDiscovery.TryReadInstalledReEngineVersion(candidate, out SemVer ver))
@@ -64,7 +66,7 @@ internal static class InstallerBootstrapHelper
         }
 
         string targetReEngineDir = explicitReTarget ?? foundReDir ??
-            InstallerSuiteDiscovery.DeriveDefaultReEngineDir(effectiveInstallDir, ctx.TestMode, sandboxBoundary);
+            InstallerSuiteDiscovery.DeriveDefaultReEngineDir(effectiveInstallDir, ctx.IsIsolatedTestProcess, isolatedBoundary);
         string targetEnginesRoot = ReEngineBootstrapHelper.ResolveEnginesRootDir(targetReEngineDir);
 
         string? explicitEngine = InstallerSuiteDiscovery.TryResolveDirectEngineDir(host.EngineDir, out SemVer? explicitVer);
@@ -76,7 +78,7 @@ internal static class InstallerBootstrapHelper
         {
             IEnumerable<string> roots = explicitReTarget is not null
                 ? [targetEnginesRoot]
-                : InstallerSuiteDiscovery.EnumerateEnginesRoots(effectiveInstallDir, targetEnginesRoot, ctx.TestMode, sandboxBoundary);
+                : InstallerSuiteDiscovery.EnumerateEnginesRoots(effectiveInstallDir, targetEnginesRoot, ctx.IsIsolatedTestProcess, isolatedBoundary);
             (resolvedExe, foundStationVer) = InstallerSuiteDiscovery.FindBestInstalledReStation(roots);
         }
 
@@ -98,7 +100,7 @@ internal static class InstallerBootstrapHelper
             : host.SkipBootstrap ? "lightweight"
             : (plan.NeedsReEngine || plan.NeedsReStation ? "full" : "lightweight");
 
-    internal static PrerequisiteCheckResult CheckOfflinePrerequisites(HostCliOptions host, InstallerSandboxContext ctx, string effectiveInstallDir)
+    internal static PrerequisiteCheckResult CheckOfflinePrerequisites(HostCliOptions host, InstallerRuntimeContext ctx, string effectiveInstallDir)
     {
         SuiteBootstrapPlan plan = InspectSuiteForProfile(host, ctx, effectiveInstallDir);
         if (plan.HasExplicitInvalidEngineDir)

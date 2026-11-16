@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Installer.Program
-// @purpose: 4-pillar Windows Setup/Upgrade/Uninstall host for Harvest Moon: Back to Nature Recompiled v0.2.0 (optional bundled reEngine v0.2.1 + reStation v0.2.5 with smart auto-default).
+// @purpose: 4-pillar Windows Setup/Upgrade/Uninstall host for Harvest Moon: Back to Nature Recompiled v0.2.0 (optional bundled reEngine v0.2.1-hf.1 + reStation v0.2.7 with smart auto-default).
 // @depends-on: System.Drawing, System.Reflection, System.Windows.Forms, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap
 // @exports: Program
 
@@ -43,12 +43,11 @@ internal static class Program
         try { cli = InstallerEngine.ParseCliArgs(host.ForwardedArgs, descriptor); }
         catch (Exception ex) { Console.Error.WriteLine($"Setup argument error: {ex.Message}"); return 2; }
 
-        var ctx = new InstallerSandboxContext(cli.DataDir, cli.ConfigPath, cli.LogDir, cli.TestMode, cli.DryRun, cli.Headless,
-            descriptor.EnvPrefix, cli.InstallDir, cli.VisibleTest, cli.SandboxRoot);
+        var ctx = new InstallerRuntimeContext(cli.DataDir, cli.ConfigPath, cli.LogDir, cli.DryRun, descriptor.EnvPrefix);
         try { InstallerArgsAndContainment.ValidateContainmentSync(ctx, host); }
         catch (InvalidOperationException ex) { Console.Error.WriteLine(ex.Message); return 3; }
 
-        string effectiveInstallDir = InstallerArgsAndContainment.ResolveEffectiveInstallDir(host, ctx, descriptor);
+        string effectiveInstallDir = InstallerArgsAndContainment.ResolveEffectiveInstallDir(host, ctx, descriptor, cli.InstallDir);
         string effectiveDataDir = InstallerArgsAndContainment.ResolveEffectiveDataDir(host, ctx, effectiveInstallDir);
 
         SuiteBootstrapPlan plan = InstallerBootstrapHelper.InspectSuiteForProfile(host, ctx, effectiveInstallDir);
@@ -56,33 +55,17 @@ internal static class Program
         ctx.WriteLog("PROFILE", $"Selected profile='{selectedProfile}' (explicit={host.HasExplicitProfile}; {plan.Summary})");
 
         string? secondaryDir = !string.IsNullOrWhiteSpace(host.ReEngineDir) ? Path.GetFullPath(host.ReEngineDir)
-            : (!string.IsNullOrWhiteSpace(host.SuiteDir) || !ctx.TestMode ? plan.TargetReEngineDir : null);
-        bool runVisibleTest = ctx.EffectiveVisibleTest && !host.Silent && !host.VerifyOnly && !host.DryRun && !host.ShowHelp && !host.ShowVersion && OperatingSystem.IsWindows();
-        bool interactiveGui = !host.Silent && !host.Headless && !host.TestMode && !host.DryRun && !host.VerifyOnly
-            && !host.Uninstall && !ctx.EffectiveVisibleTest && !host.ShowHelp && !host.ShowVersion
+            : (!string.IsNullOrWhiteSpace(host.SuiteDir) || !ctx.IsIsolatedTestProcess ? plan.TargetReEngineDir : null);
+        bool interactiveGui = !host.Silent && !ctx.IsIsolatedTestProcess && !host.DryRun && !host.VerifyOnly
+            && !host.Uninstall && !host.ShowHelp && !host.ShowVersion
             && string.IsNullOrWhiteSpace(cli.InstallDir) && OperatingSystem.IsWindows();
 
         int exitCode;
-        if ((runVisibleTest && !host.Uninstall) || interactiveGui)
+        if (interactiveGui)
         {
             InitializeWinForms();
-            if (runVisibleTest && string.IsNullOrWhiteSpace(ctx.LogDirectory) && InstallerSandboxContext.IsSafeTestInstallDirectory(effectiveInstallDir))
-                ctx.EnsureDefaultLogDirectory(effectiveInstallDir);
             using InstallerWizardForm wizard = CreateConfiguredWizard(descriptor, ctx, effectiveInstallDir, cli.PayloadPath,
-                selectedProfile, secondaryDir, host.MigrateLegacy, 0, host, runVisibleTest);
-            if (runVisibleTest)
-            {
-                wizard.FormClosing += (_, _) =>
-                {
-                    if (!string.IsNullOrWhiteSpace(wizard.LastVisibleTestScreenshotPath) || string.IsNullOrWhiteSpace(ctx.LogDirectory)) return;
-                    string shotsDir = Path.Combine(ctx.LogDirectory, "screenshots");
-                    Directory.CreateDirectory(shotsDir);
-                    string targetPng = Path.Combine(shotsDir, "installer-visible-test.png");
-                    using Bitmap bmp = wizard.CaptureWizardPreviewBitmap();
-                    bmp.Save(targetPng, System.Drawing.Imaging.ImageFormat.Png);
-                    ctx.WriteLog("INFO", $"Saved visible test installer screenshot: {targetPng}");
-                };
-            }
+                selectedProfile, secondaryDir, host.MigrateLegacy, host);
             Application.Run(wizard);
             exitCode = wizard.ExitCode;
         }
@@ -98,7 +81,7 @@ internal static class Program
             }
             string[] cliArgs = (!host.HasExplicitProfile && runInstall) ? [.. host.ForwardedArgs, "--profile", selectedProfile] : host.ForwardedArgs;
             exitCode = StandardInstallerHost.Run(descriptor, cliArgs, typeof(Program).Assembly);
-            if (exitCode == 0 && runInstall && !host.VisibleTest)
+            if (exitCode == 0 && runInstall)
             {
                 InstallerBootstrapHelper.EnsureInstalledPreloadRomDir(effectiveInstallDir);
                 InstallerLegacyMigrationHelper.PersistInstallProfileSettings(effectiveDataDir, effectiveInstallDir, selectedProfile, secondaryDir, host.SuiteDir, ctx);
@@ -118,7 +101,7 @@ internal static class Program
         UmbrellaSubpath: InstallerArgsAndContainment.UmbrellaSubpath, DefaultProfile: ReEnginePackagingConstants.DefaultInstallProfile);
 
     internal static InstallerThemeOptions CreateThemeOptions(
-        InstallerAppDescriptor? descriptor = null, InstallerSandboxContext? ctx = null,
+        InstallerAppDescriptor? descriptor = null, InstallerRuntimeContext? ctx = null,
         string? initialSecondaryDir = null, bool allowLegacyMigration = false)
     {
         InstallerAppDescriptor desc = descriptor ?? CreateDescriptor();
@@ -145,20 +128,16 @@ internal static class Program
     }
 
     internal static InstallerWizardForm CreateConfiguredWizard(
-        InstallerAppDescriptor descriptor, InstallerSandboxContext ctx, string? initialInstallDir = null,
+        InstallerAppDescriptor descriptor, InstallerRuntimeContext ctx, string? initialInstallDir = null,
         string? externalPayloadPath = null, string? initialProfileId = null, string? initialSecondaryDir = null,
-        bool initialMigrateLegacy = false, int showShowcaseAutoCloseMs = 0, HostCliOptions? host = null,
-        bool autoRunVisibleTest = false)
+        bool initialMigrateLegacy = false, HostCliOptions? host = null)
     {
         InstallerThemeOptions theme = CreateThemeOptions(descriptor, ctx, initialSecondaryDir, initialMigrateLegacy);
-        var sbxArgs = new List<string>();
-        if (ctx.TestMode) sbxArgs.Add("--test-mode");
-        if (ctx.ExplicitVisibleTest) sbxArgs.Add("--visible-test");
-        if (ctx.Headless) sbxArgs.Add("--headless");
-        string? sbxRoot = !string.IsNullOrWhiteSpace(ctx.SandboxRoot) ? ctx.SandboxRoot : ctx.DataDirectory;
-        if (!string.IsNullOrWhiteSpace(sbxRoot)) { sbxArgs.Add("--data-dir"); sbxArgs.Add(sbxRoot); }
+        var envArgs = new List<string>();
+        if (ctx.DryRun) envArgs.Add("--dry-run");
+        if (!string.IsNullOrWhiteSpace(ctx.DataDirectory)) { envArgs.Add("--data-dir"); envArgs.Add(ctx.DataDirectory); }
 
-        var coreEngine = new InstallerEngineCore(theme, new SandboxEnvironment("hmbacktonature-recomp", sbxArgs));
+        var coreEngine = new InstallerEngineCore(theme, new AppEnvironment("hmbacktonature-recomp", envArgs));
         string effectiveProfile = initialProfileId ?? ctx.ConfigOverride?.InstallProfile ?? descriptor.DefaultProfile;
         bool hasPayload = new InstallerEngine(descriptor, ctx, typeof(Program).Assembly).HasPayloadSource(externalPayloadPath);
         InstallerWizardForm? wizardRef = null;
@@ -189,10 +168,9 @@ internal static class Program
             }, ct);
         }
         Func<CancellationToken, Action<int, string>, Task<FoundationInstallResult>>? customAction =
-            (!autoRunVisibleTest || hasPayload) ? RunWizardInstallAsync : null;
+            hasPayload || !ctx.IsIsolatedTestProcess ? RunWizardInstallAsync : null;
         wizardRef = new InstallerWizardForm(coreEngine, false, initialInstallDir, customAction,
-            showShowcaseAutoCloseMs, effectiveProfile, initialSecondaryDir, initialMigrateLegacy,
-            theme.AllowLegacyMigration, autoRunVisibleTest);
+            effectiveProfile, initialSecondaryDir, initialMigrateLegacy, theme.AllowLegacyMigration);
         ApplyBrandAssets(wizardRef, typeof(Program).Assembly);
         wizardRef.LightweightProfileRadioButton.Text = "Lightweight (Module Only)";
         wizardRef.FullProfileRadioButton.Text = "Full (Bundle reEngine + reStation)";
@@ -241,9 +219,7 @@ internal static class Program
     private static int RunUiPreviewDump(InstallerAppDescriptor descriptor, HostCliOptions host)
     {
         string outPath = Path.GetFullPath(host.DumpUiPreviewPath!);
-        string? sandboxRoot = InstallerArgsAndContainment.ReadCliValue(host.ForwardedArgs, "--sandbox-root");
-        var ctx = new InstallerSandboxContext(host.DataDir, host.ConfigPath, host.LogDir, host.TestMode, true, false,
-            descriptor.EnvPrefix, host.InstallDir, host.VisibleTest, sandboxRoot);
+        var ctx = new InstallerRuntimeContext(host.DataDir, host.ConfigPath, host.LogDir, true, descriptor.EnvPrefix);
         try { InstallerArgsAndContainment.ValidateContainmentSync(ctx, host); }
         catch (InvalidOperationException ex) { Console.Error.WriteLine(ex.Message); return 3; }
 
@@ -252,11 +228,15 @@ internal static class Program
         SuiteBootstrapPlan plan = InstallerBootstrapHelper.InspectSuiteForProfile(host, ctx, InstallerArgsAndContainment.ResolveEffectiveInstallDir(host, ctx, descriptor));
         string effectiveProfile = InstallerBootstrapHelper.ResolveEffectiveProfile(host, plan);
         InitializeWinForms();
-        using InstallerWizardForm wizard = CreateConfiguredWizard(descriptor, ctx, host.InstallDir, null, effectiveProfile, host.ReEngineDir ?? host.SuiteDir, host.MigrateLegacy, 0, host);
-        if (host.VisibleTest) { wizard.StartPosition = FormStartPosition.CenterScreen; wizard.TopMost = true; }
-        else { wizard.ShowInTaskbar = false; wizard.StartPosition = FormStartPosition.Manual; wizard.Location = new Point(-32000, -32000); }
+        using InstallerWizardForm wizard = CreateConfiguredWizard(descriptor, ctx, host.InstallDir, null, effectiveProfile, host.ReEngineDir ?? host.SuiteDir, host.MigrateLegacy, host);
+        wizard.ShowInTaskbar = false;
+        wizard.StartPosition = FormStartPosition.Manual;
+        wizard.Location = new Point(-32000, -32000);
         wizard.Show();
-        using Bitmap bmp = wizard.CaptureWizardPreviewBitmap();
+        wizard.CreateControl();
+        wizard.UpdateLayoutBounds();
+        using var bmp = new Bitmap(wizard.Width, wizard.Height);
+        wizard.DrawToBitmap(bmp, new Rectangle(0, 0, wizard.Width, wizard.Height));
         wizard.Close();
         bmp.Save(outPath, System.Drawing.Imaging.ImageFormat.Png);
         return 0;

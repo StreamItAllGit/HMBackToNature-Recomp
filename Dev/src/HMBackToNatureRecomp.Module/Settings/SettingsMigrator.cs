@@ -91,7 +91,7 @@ static class SettingsMigrator
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDir);
         ArgumentException.ThrowIfNullOrWhiteSpace(configFilePath);
         string resolvedDataDir = Path.GetFullPath(dataDir), resolvedConfig = Path.GetFullPath(configFilePath);
-        SandboxEnvironment.AssertPathContained(resolvedConfig, resolvedDataDir);
+        AppEnvironment.AssertPathContained(resolvedConfig, resolvedDataDir);
 
         List<string> warnings = [];
         if (!File.Exists(resolvedConfig)) return new SettingsMigrationReport(false, resolvedConfig, null, warnings);
@@ -175,7 +175,7 @@ static class SettingsMigrator
             ["masterVolume"] = Math.Clamp(GetDouble(root, "masterVolume") ?? 0.85, 0.0, 1.0),
             ["isFpsOverlayEnabled"] = GetBool(root, "isFpsOverlayEnabled") ?? false,
             ["shouldEnableRuntimeLogs"] = GetBool(root, "shouldEnableRuntimeLogs") ?? GetBool(root, "isRuntimeLoggingEnabled") ?? false,
-            ["frameRateMode"] = string.Equals(mode, "original", StringComparison.OrdinalIgnoreCase) || mode == "0" || modeNum == 0 ? "original" : "enhanced",
+            ["frameRateMode"] = string.Equals(mode, "enhanced", StringComparison.OrdinalIgnoreCase) || string.Equals(mode, "unlocked", StringComparison.OrdinalIgnoreCase) || mode == "1" || modeNum == 1 ? "enhanced" : "original",
             ["targetFps"] = rawFps <= 0 ? 0 : Math.Clamp(rawFps, 30, 500),
             ["isVsyncEnabled"] = GetBool(root, "isVsyncEnabled") ?? false,
             ["controllerDpadMode"] = NormalizeControllerDpadMode(GetString(root, "controllerDpadMode")),
@@ -267,12 +267,12 @@ static class SettingsMigrator
     internal static string WriteHistoryBackup(string resolvedDataDir, string prefix, string rawContent)
     {
         string historyDir = Path.Combine(resolvedDataDir, "config_history");
-        SandboxEnvironment.AssertPathContained(historyDir, resolvedDataDir);
+        AppEnvironment.AssertPathContained(historyDir, resolvedDataDir);
         Directory.CreateDirectory(historyDir);
         string stamp = DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffZ", CultureInfo.InvariantCulture);
         string backupPath = Path.Combine(historyDir, $"{prefix}.{stamp}.bak.json");
         for (int n = 1; File.Exists(backupPath); n++) backupPath = Path.Combine(historyDir, $"{prefix}.{stamp}.{n}.bak.json");
-        SandboxEnvironment.AssertPathContained(backupPath, historyDir);
+        AppEnvironment.AssertPathContained(backupPath, historyDir);
         WriteFileAtomically(backupPath, rawContent);
         return backupPath;
     }

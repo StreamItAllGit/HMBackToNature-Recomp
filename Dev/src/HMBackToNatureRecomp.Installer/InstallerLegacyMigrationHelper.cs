@@ -19,7 +19,7 @@ internal static class InstallerLegacyMigrationHelper
         string.Equals(raw?.Trim(), "full", StringComparison.OrdinalIgnoreCase) ? "full" : "lightweight";
 
     internal static void PersistInstallProfileSettings(
-        string dataDir, string installDir, string profileId, string? reEngineDir, string? suiteDir, InstallerSandboxContext ctx)
+        string dataDir, string installDir, string profileId, string? reEngineDir, string? suiteDir, InstallerRuntimeContext ctx)
     {
         if (string.IsNullOrWhiteSpace(dataDir) || ctx.DryRun) return;
         string fullData = Path.GetFullPath(dataDir);
@@ -60,7 +60,7 @@ internal static class InstallerLegacyMigrationHelper
     }
 
     internal static void TryMigrateLegacyInstall(
-        string targetDataDir, string targetInstallDir, HostCliOptions host, InstallerSandboxContext ctx)
+        string targetDataDir, string targetInstallDir, HostCliOptions host, InstallerRuntimeContext ctx)
     {
         if (ctx.DryRun) return;
         string fullTargetInstall = Path.GetFullPath(targetInstallDir);
@@ -87,18 +87,20 @@ internal static class InstallerLegacyMigrationHelper
                 copiedFiles++;
             }
 
-            if (copiedFiles > 0 && ShouldCleanupLegacyInstall(legacyRoot, host))
+            if (copiedFiles > 0 && ShouldCleanupLegacyInstall(legacyRoot, host, ctx))
                 TryCleanupNonUserLegacyFiles(legacyRoot);
         }
 
         ctx.WriteLog("MIGRATE", $"Legacy migration checked (copiedFiles={copiedFiles}).");
     }
 
-    private static IEnumerable<string> EnumerateLegacyRoots(InstallerSandboxContext ctx)
+    private static IEnumerable<string> EnumerateLegacyRoots(InstallerRuntimeContext ctx)
     {
-        if (ctx.TestMode)
+        if (ctx.IsIsolatedTestProcess)
         {
-            string? root = ctx.SandboxRoot ?? ctx.DataDirectory;
+            string? root = !string.IsNullOrWhiteSpace(ctx.DataDirectory)
+                ? InstallerArgsAndContainment.ResolveIsolatedBoundary(ctx.DataDirectory)
+                : null;
             if (!string.IsNullOrWhiteSpace(root))
             {
                 yield return Path.Combine(Path.GetFullPath(root), "legacy", "HMBackToNatureRecomp");
@@ -114,9 +116,9 @@ internal static class InstallerLegacyMigrationHelper
         yield return Path.Combine(localAppData, "Programs", "StreamItAll", "HMBackToNatureRecomp");
     }
 
-    private static bool ShouldCleanupLegacyInstall(string legacyRoot, HostCliOptions host)
+    private static bool ShouldCleanupLegacyInstall(string legacyRoot, HostCliOptions host, InstallerRuntimeContext ctx)
     {
-        if (!host.Silent && !host.Headless && !host.TestMode && Environment.UserInteractive && OperatingSystem.IsWindows())
+        if (!host.Silent && !ctx.IsIsolatedTestProcess && Environment.UserInteractive && OperatingSystem.IsWindows())
         {
             return MessageBox.Show(
                 $"Migrated your ROMs, saves, and memory cards from '{legacyRoot}'.\n\nRemove legacy non-user application binaries from that old folder? (Your data\\rom\\, saves\\, and memcards\\ will not be deleted.)",

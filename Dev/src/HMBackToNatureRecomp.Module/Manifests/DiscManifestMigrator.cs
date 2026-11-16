@@ -86,7 +86,7 @@ static class DiscManifestMigrator
             && rel.StartsWith("data/", StringComparison.OrdinalIgnoreCase))
             rel = rel[5..];
         string candidate = Path.GetFullPath(Path.Combine(resolvedDataDir, rel.Replace('/', Path.DirectorySeparatorChar)));
-        return SandboxEnvironment.AssertPathContained(candidate, resolvedDataDir);
+        return AppEnvironment.AssertPathContained(candidate, resolvedDataDir);
     }
 
     /// <summary>Migrates <c>&lt;dataDir&gt;\gamedata\disc_manifest.json</c> when legacy keys or unnormalized paths exist, and verifies disc metadata.</summary>
@@ -95,7 +95,7 @@ static class DiscManifestMigrator
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDir);
         string resolvedDataDir = Path.GetFullPath(dataDir), gameDataDir = Path.Combine(resolvedDataDir, "gamedata");
         string manifestPath = Path.Combine(gameDataDir, "disc_manifest.json");
-        SandboxEnvironment.AssertPathContained(manifestPath, resolvedDataDir);
+        AppEnvironment.AssertPathContained(manifestPath, resolvedDataDir);
 
         List<string> warnings = [];
         if (!File.Exists(manifestPath)) return new DiscManifestMigrationResult(false, manifestPath, 0, warnings);
@@ -171,7 +171,7 @@ static class DiscManifestMigrator
         if (!string.Equals(serial, DefaultSerialNumber, StringComparison.OrdinalIgnoreCase))
             AddWarn($"[DISC_SERIAL_MISMATCH] Expected '{DefaultSerialNumber}', got '{serial ?? "<missing>"}'.", warnings, logWarn);
         string? primary = SettingsMigrator.GetString(root, "primaryImagePath");
-        if (string.IsNullOrWhiteSpace(primary) || !File.Exists(SandboxEnvironment.AssertPathContained(Path.GetFullPath(primary), resolvedDataDir)))
+        if (string.IsNullOrWhiteSpace(primary) || !File.Exists(AppEnvironment.AssertPathContained(Path.GetFullPath(primary), resolvedDataDir)))
             AddWarn($"[DISC_REINGEST_REQUIRED] Manifest ({serial ?? DefaultSerialNumber}) lacks verified raw disc image under '{gameDataDir}' or '{DefaultPreloadRomDir}'; re-ingest {DefaultSerialNumber}.", warnings, logWarn);
         if (!SettingsMigrator.TryFindProperty(root, "files", out JsonNode? fNode) || fNode is not JsonArray files) return;
         foreach (JsonNode? item in files)
@@ -221,7 +221,7 @@ static class DiscManifestMigrator
             {
                 string[] matches = Array.FindAll(Directory.GetFiles(searchRoot, $"*{ext}", SearchOption.AllDirectories), p => !IsExcludedMetaPath(gameDataDir, p));
                 Array.Sort(matches, StringComparer.OrdinalIgnoreCase);
-                if (matches.Length > 0) return SandboxEnvironment.AssertPathContained(matches[0], resolvedDataDir);
+                if (matches.Length > 0) return AppEnvironment.AssertPathContained(matches[0], resolvedDataDir);
             }
         }
         return normalized;
@@ -233,7 +233,7 @@ static class DiscManifestMigrator
         string contained;
         if (Path.IsPathRooted(raw))
         {
-            contained = SandboxEnvironment.AssertPathContained(Path.GetFullPath(raw), resolvedDataDir);
+            contained = AppEnvironment.AssertPathContained(Path.GetFullPath(raw), resolvedDataDir);
         }
         else
         {
@@ -241,8 +241,8 @@ static class DiscManifestMigrator
             contained = norm.StartsWith("data/", StringComparison.OrdinalIgnoreCase)
                 ? ResolveUnderDataDir(resolvedDataDir, norm)
                 : norm.StartsWith("gamedata/", StringComparison.OrdinalIgnoreCase)
-                    ? SandboxEnvironment.AssertPathContained(Path.GetFullPath(Path.Combine(resolvedDataDir, norm.Replace('/', Path.DirectorySeparatorChar))), resolvedDataDir)
-                    : SandboxEnvironment.AssertPathContained(Path.GetFullPath(Path.Combine(gameDataDir, norm.Replace('/', Path.DirectorySeparatorChar))), resolvedDataDir);
+                    ? AppEnvironment.AssertPathContained(Path.GetFullPath(Path.Combine(resolvedDataDir, norm.Replace('/', Path.DirectorySeparatorChar))), resolvedDataDir)
+                    : AppEnvironment.AssertPathContained(Path.GetFullPath(Path.Combine(gameDataDir, norm.Replace('/', Path.DirectorySeparatorChar))), resolvedDataDir);
         }
         return IsExcludedMetaPath(gameDataDir, contained) ? null : contained;
     }

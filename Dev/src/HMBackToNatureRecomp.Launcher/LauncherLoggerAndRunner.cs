@@ -67,9 +67,10 @@ internal static class LauncherLoggerAndRunner
 
         var recompManifest = new RecompPackageManifest { ModuleId = manifest.ModuleId, Title = manifest.Title, EngineId = manifest.EngineId, EngineVersion = minVerStr, CompatibleEngineTrack = track };
         var resolver = new EngineVersionResolver();
-        string? sandboxBoundary = options.TestMode && !string.IsNullOrWhiteSpace(options.DataDir) ? LauncherCliAndContainment.ResolveSandboxBoundary(options.DataDir) : null;
+        bool isolated = LauncherCliAndContainment.IsIsolatedTestEnabled();
+        string? isolatedBoundary = isolated && !string.IsNullOrWhiteSpace(options.DataDir) ? LauncherCliAndContainment.ResolveIsolatedBoundary(options.DataDir) : null;
 
-        foreach (string enginesRoot in EnumerateEnginesRoots(baseDir, options, sandboxBoundary))
+        foreach (string enginesRoot in EnumerateEnginesRoots(baseDir, options, isolated, isolatedBoundary))
         {
             if (!Directory.Exists(enginesRoot)) continue;
             EngineResolutionResult res = resolver.ResolveForManifest(enginesRoot, recompManifest);
@@ -84,35 +85,35 @@ internal static class LauncherLoggerAndRunner
         return null;
     }
 
-    internal static int LaunchPlayer(string playerExe, string[] forwardedArgs, string workingDir, LauncherCliOptions options, LauncherLogSession log, bool? headlessOverride = null)
+    internal static int LaunchPlayer(string playerExe, string[] forwardedArgs, string workingDir, LauncherCliOptions options, LauncherLogSession log, bool? suppressWindowOverride = null)
     {
-        bool headless = headlessOverride ?? options.Headless;
-        var psi = new ProcessStartInfo { FileName = playerExe, WorkingDirectory = Directory.Exists(workingDir) ? workingDir : Path.GetDirectoryName(playerExe) ?? AppContext.BaseDirectory, UseShellExecute = false, CreateNoWindow = headless };
+        bool suppressWindow = suppressWindowOverride ?? options.TrayOnly;
+        var psi = new ProcessStartInfo { FileName = playerExe, WorkingDirectory = Directory.Exists(workingDir) ? workingDir : Path.GetDirectoryName(playerExe) ?? AppContext.BaseDirectory, UseShellExecute = false, CreateNoWindow = suppressWindow };
         foreach (string arg in forwardedArgs) psi.ArgumentList.Add(arg);
 
         log.Info("LAUNCH", $"Starting '{playerExe}' ({forwardedArgs.Length} args).");
         if (LaunchSeamForTests is { } seam) return seam(psi);
 
         using Process proc = Process.Start(psi) ?? throw new InvalidOperationException($"Failed to launch '{playerExe}'.");
-        if (!ShouldWaitForPlayerExit(options, headless)) return 0;
+        if (!ShouldWaitForPlayerExit(options, suppressWindow)) return 0;
         proc.WaitForExit();
         log.Info("EXIT", $"Player exited with code {proc.ExitCode}.");
         return proc.ExitCode;
     }
 
-    internal static bool ShouldWaitForPlayerExit(LauncherCliOptions options, bool headless) =>
-        options.WaitForExit || options.TestMode || headless || options.VisibleTest || options.JitBringup ||
-        options.VerifyOnly || !string.IsNullOrWhiteSpace(options.FixturePath) || !string.IsNullOrWhiteSpace(options.InputScriptPath);
+    internal static bool ShouldWaitForPlayerExit(LauncherCliOptions options, bool suppressWindow = false) =>
+        options.WaitForExit || suppressWindow || options.TrayOnly || options.DryRun ||
+        options.JitBringup || options.VerifyOnly || LauncherCliAndContainment.IsIsolatedTestEnabled();
 
     internal static void ReportMissingEngine(LauncherCliOptions options, string message, LauncherLogSession log)
     {
         log.Error("ENGINE", message);
         Console.Error.WriteLine(message);
-        if (!options.Headless && !options.TestMode && !options.VerifyOnly && Environment.UserInteractive && OperatingSystem.IsWindows())
+        if (!options.TrayOnly && !options.DryRun && !options.VerifyOnly && !LauncherCliAndContainment.IsIsolatedTestEnabled() && Environment.UserInteractive && OperatingSystem.IsWindows())
             _ = MessageBoxW(IntPtr.Zero, message, $"Harvest Moon: Back to Nature Recompiled v{LauncherCliAndContainment.ProductVersion} — Missing reStation Engine", 0x00000030);
     }
 
-    private static IEnumerable<string> EnumerateEnginesRoots(string baseDir, LauncherCliOptions options, string? boundary)
+    private static IEnumerable<string> EnumerateEnginesRoots(string baseDir, LauncherCliOptions options, bool isolated, string? boundary)
     {
         if (!string.IsNullOrWhiteSpace(options.EnginesRootDir)) yield return Path.GetFullPath(options.EnginesRootDir);
         if (!string.IsNullOrWhiteSpace(options.ReEngineDir)) yield return ReEngineBootstrapHelper.ResolveEnginesRootDir(Path.GetFullPath(options.ReEngineDir));
@@ -122,9 +123,9 @@ internal static class LauncherLoggerAndRunner
         string? suiteFromGame = Directory.GetParent(fullBase)?.Parent?.FullName;
         if (!string.IsNullOrWhiteSpace(suiteFromGame)) yield return Path.Combine(suiteFromGame, "engines");
         string? envHome = Environment.GetEnvironmentVariable("REENGINE_HOME");
-        if (!string.IsNullOrWhiteSpace(envHome) && (!options.TestMode || IsContained(envHome, boundary)))
+        if (!string.IsNullOrWhiteSpace(envHome) && (!isolated || IsContained(envHome, boundary)))
             yield return ReEngineBootstrapHelper.ResolveEnginesRootDir(Path.GetFullPath(envHome));
-        if (!options.TestMode) yield return Path.Combine(ReEngineBootstrapHelper.ResolveDefaultSuiteInstallDir(), "engines");
+        if (!isolated) yield return Path.Combine(ReEngineBootstrapHelper.ResolveDefaultSuiteInstallDir(), "engines");
     }
 
     private static string? TryResolveExplicitEnginePath(string rawPath, string track, string minVerStr)
@@ -166,7 +167,7 @@ internal static class LauncherLoggerAndRunner
     private static bool IsContained(string path, string? boundary)
     {
         if (string.IsNullOrWhiteSpace(boundary)) return false;
-        try { _ = SandboxEnvironment.AssertPathContained(Path.GetFullPath(path), boundary); return true; }
+        try { _ = AppEnvironment.AssertPathContained(Path.GetFullPath(path), boundary); return true; }
         catch (InvalidOperationException) { return false; }
     }
 }

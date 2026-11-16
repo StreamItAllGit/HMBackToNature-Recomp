@@ -110,7 +110,6 @@ public sealed class ArchitectureAndHygieneTests
 
             string rel = Path.GetRelativePath(RepoRoot, file).Replace('\\', '/');
             if (rel.StartsWith("Builds/", StringComparison.OrdinalIgnoreCase) ||
-                rel.StartsWith("Sandbox/", StringComparison.OrdinalIgnoreCase) ||
                 rel.StartsWith("Installers/", StringComparison.OrdinalIgnoreCase) ||
                 rel.StartsWith("Releases/", StringComparison.OrdinalIgnoreCase) ||
                 rel.StartsWith("Archive/", StringComparison.OrdinalIgnoreCase))
@@ -128,7 +127,31 @@ public sealed class ArchitectureAndHygieneTests
     }
 
     [Fact]
-    public void Manifests_BindToReStationV025AndPreloadRomDir()
+    public void RepositoryRoot_FollowsTierA5FolderAndCleanSrcSurface()
+    {
+        Assert.False(Directory.Exists(Path.Combine(RepoRoot, "Sandbox")), "Legacy Sandbox directory must be absent.");
+        string[] allowedDirs = ["Archive", "Builds", "Dev", "Installers", "Releases"];
+        var unexpectedDirs = Directory.EnumerateDirectories(RepoRoot)
+            .Select(Path.GetFileName)
+            .Where(name => !string.IsNullOrWhiteSpace(name) && !name.StartsWith('.') && !allowedDirs.Contains(name, StringComparer.OrdinalIgnoreCase))
+            .ToList();
+        Assert.Empty(unexpectedDirs);
+
+        string[] retiredTokens = ["SandboxEnvironment", "InstallerSandboxContext", "--test-mode", "--visible-test", "--headless", "--sandbox-root", "--fixture", "--input-script"];
+        var tokenHits = new List<string>();
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(RepoRoot, "Dev", "src"), "*.cs", SearchOption.AllDirectories))
+        {
+            if (IsIgnoredBuildOrVendorPath(file)) continue;
+            string text = File.ReadAllText(file);
+            foreach (string tok in retiredTokens)
+                if (text.Contains(tok, StringComparison.OrdinalIgnoreCase))
+                    tokenHits.Add($"{Path.GetRelativePath(RepoRoot, file)}: {tok}");
+        }
+        Assert.Empty(tokenHits);
+    }
+
+    [Fact]
+    public void Manifests_BindToReStationV027AndPreloadRomDir()
     {
         string[] manifestPaths =
         [
@@ -144,7 +167,7 @@ public sealed class ArchitectureAndHygieneTests
             Assert.Equal("hmbacktonature-recomp", root.GetProperty("moduleId").GetString());
             Assert.Equal("0.2.0", root.GetProperty("version").GetString());
             Assert.Equal("reStation", root.GetProperty("engineId").GetString());
-            Assert.Equal("0.2.5", root.GetProperty("engineVersion").GetString());
+            Assert.Equal("0.2.7", root.GetProperty("engineVersion").GetString());
             Assert.Equal("0.2.x", root.GetProperty("compatibleEngineTrack").GetString());
             Assert.Equal("data/rom", root.GetProperty("preloadRomDir").GetString());
             Assert.Equal("aotWithJitFallback", root.GetProperty("executionTierMode").GetString());
@@ -176,11 +199,11 @@ public sealed class ArchitectureAndHygieneTests
         JsonElement appRoot = appDoc.RootElement;
         Assert.Equal("0.2.0", appRoot.GetProperty("version").GetString());
         Assert.Equal("0.2.0", appRoot.GetProperty("activeMilestone").GetString());
-        Assert.Equal("0.4.1", appRoot.GetProperty("sdkVersion").GetString());
+        Assert.Equal("0.4.1-hf.1", appRoot.GetProperty("sdkVersion").GetString());
         Assert.Equal("reStation", appRoot.GetProperty("engineId").GetString());
-        Assert.Equal("0.2.5", appRoot.GetProperty("engineVersion").GetString());
+        Assert.Equal("0.2.7", appRoot.GetProperty("engineVersion").GetString());
         Assert.Equal("0.2.x", appRoot.GetProperty("compatibleEngineTrack").GetString());
-        Assert.Equal("0.2.1", appRoot.GetProperty("reEngineVersion").GetString());
+        Assert.Equal("0.2.1-hf.1", appRoot.GetProperty("reEngineVersion").GetString());
         Assert.Equal("aotWithJitFallback", appRoot.GetProperty("executionTierMode").GetString());
         Assert.Equal("data/rom", appRoot.GetProperty("preloadRomDir").GetString());
 

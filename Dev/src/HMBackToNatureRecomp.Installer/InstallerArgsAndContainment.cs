@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerArgsAndContainment
-// @purpose: Fail-closed CLI arg extraction, --dir/--flag=value normalization, umbrella subpath routing, and sandbox containment checks.
+// @purpose: Fail-closed CLI arg extraction, --dir/--flag=value normalization, umbrella subpath routing, and APP_ISOLATED_TEST=1 containment checks.
 // @depends-on: System.Reflection, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap
 // @exports: HostCliOptions, InstallerArgsAndContainment
 
@@ -12,10 +12,9 @@ namespace HMBackToNatureRecomp.Installer;
 
 internal sealed record HostCliOptions(
     string ProfileId, bool HasExplicitProfile, string? SuiteDir, string? ReEngineDir, string? EngineDir,
-    bool MigrateLegacy, bool ConfirmLegacyCleanup, bool SkipBootstrap, bool TestMode, bool Silent,
-    bool Headless, bool DryRun, bool VerifyOnly, bool Uninstall, bool VisibleTest,
-    bool ShowHelp, bool ShowVersion, string? InstallDir, string? DataDir,
-    string? ConfigPath, string? LogDir, string? DumpUiPreviewPath, string[] ForwardedArgs);
+    bool MigrateLegacy, bool ConfirmLegacyCleanup, bool SkipBootstrap, bool Silent,
+    bool DryRun, bool VerifyOnly, bool Uninstall, bool ShowHelp, bool ShowVersion,
+    string? InstallDir, string? DataDir, string? ConfigPath, string? LogDir, string? DumpUiPreviewPath, string[] ForwardedArgs);
 
 internal static class InstallerArgsAndContainment
 {
@@ -24,15 +23,15 @@ internal static class InstallerArgsAndContainment
 
     private static readonly HashSet<string> ValueFlags = new(StringComparer.OrdinalIgnoreCase)
     {
-        "--install-dir", "--dir", "--target-dir", "--data-dir", "--sandbox-root", "--config", "--log-dir",
+        "--install-dir", "--dir", "--target-dir", "--data-dir", "--config", "--log-dir",
         "--payload", "--profile", "--reengine-dir", "--suite-dir", "--engine-dir", "--dump-ui-preview", "--screenshot-out"
     };
 
     private static readonly HashSet<string> BoolFlags = new(StringComparer.OrdinalIgnoreCase)
     {
         "--uninstall", "--purge-data", "--verify", "--no-shortcuts", "--create-shortcuts", "--autostart", "--no-auto-start",
-        "--launch", "--launch-after", "--no-launch", "--no-restart", "--silent", "--quiet", "--test-mode", "--dry-run",
-        "--headless", "--visible-test", "--migrate-legacy", "--confirm-legacy-cleanup", "--skip-bootstrap",
+        "--launch", "--launch-after", "--no-launch", "--no-restart", "--silent", "--quiet", "--dry-run",
+        "--migrate-legacy", "--confirm-legacy-cleanup", "--skip-bootstrap",
         "--version", "-v", "--help", "-h", "/?", "help"
     };
 
@@ -122,6 +121,12 @@ internal static class InstallerArgsAndContainment
             string lower = clean[i].Trim().ToLowerInvariant();
             if (lower is "--engine-dir" or "--dump-ui-preview" or "--screenshot-out") { i++; continue; }
             if (lower is "--confirm-legacy-cleanup" or "--skip-bootstrap" or "--create-shortcuts" or "--launch-after") continue;
+            if (lower == "--profile" && i + 1 < clean.Length)
+            {
+                forwarded.Add("--profile");
+                forwarded.Add(InstallerLegacyMigrationHelper.NormalizeProfileId(clean[++i]));
+                continue;
+            }
             forwarded.Add(clean[i]);
         }
 
@@ -134,9 +139,9 @@ internal static class InstallerArgsAndContainment
 
         return new HostCliOptions(
             profileId, hasExplicitProfile, suiteDir, reEngineDir, engineDir, HasCliFlag(clean, "--migrate-legacy"),
-            HasCliFlag(clean, "--confirm-legacy-cleanup"), HasCliFlag(clean, "--skip-bootstrap"), HasCliFlag(clean, "--test-mode"),
-            HasCliFlag(clean, "--silent") || HasCliFlag(clean, "--quiet"), HasCliFlag(clean, "--headless"),
-            HasCliFlag(clean, "--dry-run"), HasCliFlag(clean, "--verify"), uninstall, HasCliFlag(clean, "--visible-test"),
+            HasCliFlag(clean, "--confirm-legacy-cleanup"), HasCliFlag(clean, "--skip-bootstrap"),
+            HasCliFlag(clean, "--silent") || HasCliFlag(clean, "--quiet"),
+            HasCliFlag(clean, "--dry-run"), HasCliFlag(clean, "--verify"), uninstall,
             HasCliFlag(clean, "--help") || HasCliFlag(clean, "-h") || HasCliFlag(clean, "/?") || HasCliFlag(clean, "help"),
             HasCliFlag(clean, "--version") || HasCliFlag(clean, "-v"), installDir,
             ReadCliValue(clean, "--data-dir"), ReadCliValue(clean, "--config"), ReadCliValue(clean, "--log-dir"),
@@ -159,29 +164,43 @@ internal static class InstallerArgsAndContainment
     {
         HostCliOptions host = ExtractHostArgs(cleanArgs.ToArray());
         InstallerCliOptions cli = InstallerEngine.ParseCliArgs(host.ForwardedArgs, descriptor);
-        var ctx = new InstallerSandboxContext(cli.DataDir, cli.ConfigPath, cli.LogDir, cli.TestMode, cli.DryRun, cli.Headless, descriptor.EnvPrefix, cli.InstallDir ?? inferredInstallDir, cli.VisibleTest, cli.SandboxRoot);
+        var ctx = new InstallerRuntimeContext(cli.DataDir, cli.ConfigPath, cli.LogDir, cli.DryRun, descriptor.EnvPrefix);
         ValidateContainmentSync(ctx, host);
         _ = new InstallerEngine(descriptor, ctx, payloadAssembly);
-        return ResolveEffectiveInstallDir(host, ctx, descriptor);
+        return ResolveEffectiveInstallDir(host, ctx, descriptor, cli.InstallDir ?? inferredInstallDir);
     }
 
-    internal static void ValidateContainmentSync(InstallerSandboxContext ctx, HostCliOptions host)
+    internal static void ValidateContainmentSync(InstallerRuntimeContext ctx, HostCliOptions host)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(host);
-        if (!ctx.TestMode) return;
-        string boundary = ctx.SandboxRoot ?? ctx.DataDirectory
-            ?? throw new InvalidOperationException("Fail-Closed Sandbox Violation: --test-mode requires explicit --data-dir or --sandbox-root.");
+        if (!ctx.IsIsolatedTestProcess) return;
+        string boundary = ResolveIsolatedBoundary(ctx.DataDirectory
+            ?? throw new InvalidOperationException("Fail-Closed Containment Violation: APP_ISOLATED_TEST=1 requires explicit --data-dir."));
         foreach (string? candidate in new[] { host.InstallDir, host.ReEngineDir, host.SuiteDir, host.EngineDir, host.ConfigPath, host.LogDir, host.DumpUiPreviewPath })
-            if (!string.IsNullOrWhiteSpace(candidate)) _ = SandboxEnvironment.AssertPathContained(Path.GetFullPath(candidate), boundary);
+            if (!string.IsNullOrWhiteSpace(candidate)) _ = AppEnvironment.AssertPathContained(Path.GetFullPath(candidate), boundary);
     }
 
-    internal static string ResolveEffectiveInstallDir(HostCliOptions host, InstallerSandboxContext ctx, InstallerAppDescriptor desc) =>
+    internal static string ResolveIsolatedBoundary(string dataDir)
+    {
+        string full = Path.GetFullPath(dataDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string? parent = Path.GetDirectoryName(full);
+        if (!string.IsNullOrWhiteSpace(parent) && string.Equals(Path.GetFileName(full), "data", StringComparison.OrdinalIgnoreCase))
+        {
+            string? root = Path.GetPathRoot(parent)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (!string.Equals(root, parent.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+                return parent;
+        }
+        return full;
+    }
+
+    internal static string ResolveEffectiveInstallDir(HostCliOptions host, InstallerRuntimeContext ctx, InstallerAppDescriptor desc, string? explicitCliInstall = null) =>
         !string.IsNullOrWhiteSpace(host.InstallDir) ? Path.GetFullPath(host.InstallDir)
-        : ctx.TestMode && !string.IsNullOrWhiteSpace(ctx.DataDirectory) ? Path.GetFullPath(Path.Combine(ctx.DataDirectory, "installed-app"))
+        : !string.IsNullOrWhiteSpace(explicitCliInstall) ? Path.GetFullPath(explicitCliInstall)
+        : ctx.IsIsolatedTestProcess && !string.IsNullOrWhiteSpace(ctx.DataDirectory) ? Path.GetFullPath(Path.Combine(ctx.DataDirectory, "installed-app"))
         : desc.CanonicalDefaultInstallDir;
 
-    internal static string ResolveEffectiveDataDir(HostCliOptions host, InstallerSandboxContext ctx, string installDir) =>
+    internal static string ResolveEffectiveDataDir(HostCliOptions host, InstallerRuntimeContext ctx, string installDir) =>
         !string.IsNullOrWhiteSpace(ctx.DataDirectory) ? Path.GetFullPath(ctx.DataDirectory)
         : !string.IsNullOrWhiteSpace(host.DataDir) ? Path.GetFullPath(host.DataDir)
         : Path.Combine(Path.GetFullPath(installDir), "data");

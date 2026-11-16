@@ -38,21 +38,21 @@ internal static class LauncherContainmentAndModule
     }
 
     internal static ReStationModuleManifest ValidateCleanRoomAndLoadManifest(
-        string modulePath, string baseDir, SandboxEnvironment sandbox, LauncherCliOptions options, LauncherLogSession log)
+        string modulePath, string baseDir, AppEnvironment env, LauncherCliOptions options, LauncherLogSession log)
     {
-        Directory.CreateDirectory(Path.Combine(sandbox.DataDirectory, "cache"));
-        string romDir = Path.Combine(sandbox.DataDirectory, "rom");
+        Directory.CreateDirectory(Path.Combine(env.DataDirectory, "cache"));
+        string romDir = Path.Combine(env.DataDirectory, "rom");
         Directory.CreateDirectory(romDir);
         string keepPath = Path.Combine(romDir, ".keep");
         if (!File.Exists(keepPath)) File.WriteAllText(keepPath, "# Place legally dumped SLUS-01115 disc image here.\n");
 
-        CleanRoomRecompCheckResult cleanCheck = new AotCacheManager(sandbox.DataDirectory).ValidateCleanRoomRecompPackage(modulePath);
+        CleanRoomRecompCheckResult cleanCheck = new AotCacheManager(env.DataDirectory).ValidateCleanRoomRecompPackage(modulePath);
         if (!cleanCheck.IsClean)
             throw new InvalidDataException($"Clean-room package check failed for '{modulePath}': {cleanCheck.Summary}");
 
         ReStationModuleManifest manifest = ReStationModuleManifest.LoadFromFile(modulePath);
         EnsureAotRecipePresent(modulePath, manifest);
-        if (!options.VerifyOnly) SeedAndApplyLauncherSettings(sandbox, baseDir, options, log);
+        if (!options.VerifyOnly && !env.DryRun) SeedAndApplyLauncherSettings(env, baseDir, options, log);
 
         log.Info("CLEANROOM", $"Verified clean-room module '{manifest.ModuleId}' v{manifest.Version} (recipe='{manifest.AotRecipe ?? ReStationEngineInfo.DefaultAotRecipePath}').");
         return manifest;
@@ -74,7 +74,7 @@ internal static class LauncherContainmentAndModule
         return null;
     }
 
-    internal static void ValidateByoMediaAvailability(LauncherCliOptions options, SandboxEnvironment sandbox, string? preloadMedia)
+    internal static void ValidateByoMediaAvailability(LauncherCliOptions options, AppEnvironment env, string? preloadMedia)
     {
         if (!string.IsNullOrWhiteSpace(options.DiscPath))
         {
@@ -91,19 +91,19 @@ internal static class LauncherContainmentAndModule
                 throw new FileNotFoundException($"Explicit --preload-media target contains no disc image: '{fullMedia}'.", fullMedia);
         }
         if (options.VerifyOnly && string.IsNullOrWhiteSpace(options.DiscPath) && string.IsNullOrWhiteSpace(options.PreloadMediaPath) &&
-            string.IsNullOrWhiteSpace(preloadMedia) && !File.Exists(Path.Combine(sandbox.DataDirectory, "gamedata", "disc_manifest.json")))
+            string.IsNullOrWhiteSpace(preloadMedia) && !File.Exists(Path.Combine(env.DataDirectory, "gamedata", "disc_manifest.json")))
         {
             throw new FileNotFoundException(
                 "BYO SLUS-01115 retail disc media missing. Place your legally dumped disc image in data\\rom\\ or pass --disc <path>.",
-                Path.Combine(sandbox.DataDirectory, "rom"));
+                Path.Combine(env.DataDirectory, "rom"));
         }
     }
 
-    internal static string[] BuildEffectiveForwardedArgs(LauncherCliOptions options, SandboxEnvironment sandbox, string resolvedModulePath, string? preloadMediaPath)
+    internal static string[] BuildEffectiveForwardedArgs(LauncherCliOptions options, AppEnvironment env, string resolvedModulePath, string? preloadMediaPath)
     {
-        var args = new List<string>(options.PlayerForwardedArgs.Length + 12)
+        var args = new List<string>(options.PlayerForwardedArgs.Length + 10)
         {
-            "--module", resolvedModulePath, "--data-dir", sandbox.DataDirectory, "--config", sandbox.ConfigFilePath, "--log-dir", sandbox.LogDirectory
+            "--module", resolvedModulePath, "--data-dir", env.DataDirectory, "--config", env.ConfigFilePath, "--log-dir", env.LogDirectory
         };
         if (string.IsNullOrWhiteSpace(options.DiscPath) && string.IsNullOrWhiteSpace(options.PreloadMediaPath) && !string.IsNullOrWhiteSpace(preloadMediaPath))
         {
@@ -111,16 +111,7 @@ internal static class LauncherContainmentAndModule
             args.Add(preloadMediaPath);
         }
         foreach (string item in options.PlayerForwardedArgs)
-        {
-            if (item.Equals("--test-mode", StringComparison.OrdinalIgnoreCase) ||
-                item.Equals("--headless", StringComparison.OrdinalIgnoreCase) ||
-                item.Equals("--visible-test", StringComparison.OrdinalIgnoreCase))
-                continue;
             args.Add(item);
-        }
-        if (sandbox.TestMode) args.Add("--test-mode");
-        if (sandbox.Headless) args.Add("--headless");
-        if (sandbox.EffectiveVisibleTest) args.Add("--visible-test");
         return args.ToArray();
     }
 
@@ -142,18 +133,18 @@ internal static class LauncherContainmentAndModule
         if (!File.Exists(fullRecipe)) throw new FileNotFoundException($"Missing clean-room AOT recipe: '{fullRecipe}'.", fullRecipe);
     }
 
-    private static void SeedAndApplyLauncherSettings(SandboxEnvironment sandbox, string baseDir, LauncherCliOptions options, LauncherLogSession log)
+    private static void SeedAndApplyLauncherSettings(AppEnvironment env, string baseDir, LauncherCliOptions options, LauncherLogSession log)
     {
-        bool exists = File.Exists(sandbox.ConfigFilePath);
+        bool exists = File.Exists(env.ConfigFilePath);
         if (exists && options.InstallProfile is null && options.ExecutionTierMode is null) return;
-        JsonObject? root = exists ? TryParseObject(File.ReadAllText(sandbox.ConfigFilePath, Encoding.UTF8)) : TryLoadExampleTemplate(baseDir);
+        JsonObject? root = exists ? TryParseObject(File.ReadAllText(env.ConfigFilePath, Encoding.UTF8)) : TryLoadExampleTemplate(baseDir);
         root ??= new JsonObject { ["schemaVersion"] = 2, ["appId"] = "hmbacktonature-recomp", ["isWidescreen16By9"] = false, ["controllerDpadMode"] = "quickActions", ["isometricMoveMode"] = "cropGrid" };
         if (options.InstallProfile is not null) root["installProfile"] = options.InstallProfile;
         if (options.ExecutionTierMode is not null) root["executionTierMode"] = options.ExecutionTierMode;
         if (options.SuiteDir is not null) root["suiteInstallDir"] = Path.GetFullPath(options.SuiteDir);
         if (options.ReEngineDir is not null) root["reEngineInstallDir"] = Path.GetFullPath(options.ReEngineDir);
-        Directory.CreateDirectory(Path.GetDirectoryName(sandbox.ConfigFilePath) ?? sandbox.DataDirectory);
-        File.WriteAllText(sandbox.ConfigFilePath, root.ToJsonString(new() { WriteIndented = true }), new UTF8Encoding(false));
+        Directory.CreateDirectory(Path.GetDirectoryName(env.ConfigFilePath) ?? env.DataDirectory);
+        File.WriteAllText(env.ConfigFilePath, root.ToJsonString(new() { WriteIndented = true }), new UTF8Encoding(false));
         log.Info("CONFIG", exists ? "Updated settings overrides cleanly." : "Seeded clean-room settings defaults.");
     }
 

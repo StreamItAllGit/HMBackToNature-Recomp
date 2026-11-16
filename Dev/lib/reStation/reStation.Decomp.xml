@@ -19,11 +19,11 @@
         <member name="T:reStation.Decomp.PsxAssetExtractors">
             <summary>
             Clean-room PS1 TIM/VAB/SEQ binary parsers and local cache extractors.
-            Refuses to write outside gitignored <c>&lt;dataDir&gt;\cache\</c> or <c>Sandbox\</c> directories.
+            Refuses to write outside gitignored <c>&lt;dataDir&gt;\cache\</c> directories.
             </summary>
         </member>
         <member name="M:reStation.Decomp.PsxAssetExtractors.AssertGitignoredCacheTarget(System.String,System.String)">
-            <summary>Asserts that <paramref name="targetDir"/> resolves strictly inside gitignored <c>cache\</c> or <c>Sandbox\</c>.</summary>
+            <summary>Asserts that <paramref name="targetDir"/> resolves strictly inside gitignored <c>cache\</c>.</summary>
         </member>
         <member name="M:reStation.Decomp.PsxAssetExtractors.ExtractTim(System.ReadOnlySpan{System.Byte},System.String,System.String,System.String)">
             <summary>Extracts a PS1 TIM texture (<c>0x10</c> magic) into a lossless PNG + metadata JSON inside cache.</summary>
@@ -69,14 +69,14 @@
         <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.LocateOfflineToolchain(System.String,reEngine.Core.Decomp.ReEngineInstallProfile,System.String,reEngine.Core.Manifests.DecompToolchainRequirements)">
             <summary>Locates the offline Ghidra + OpenJDK toolchain via <see cref="T:reEngine.Core.Decomp.OfflineToolchainLocator"/> with zero internet calls.</summary>
         </member>
-        <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.GenerateGhidraHeadlessArtifacts(reStation.Decomp.PsxLoadedProgramLayout,reEngine.Core.Decomp.OfflineToolchainStatus,System.String,reEngine.Core.Decomp.DecompRunOptions)">
+        <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.GenerateGhidraBatchArtifacts(reStation.Decomp.PsxLoadedProgramLayout,reEngine.Core.Decomp.OfflineToolchainStatus,System.String,reEngine.Core.Decomp.DecompRunOptions)">
             <summary>
             Generates clean-room SLEIGH language files, <c>psx-layout.json</c>, <c>PsxCleanExeLoader.py</c>,
-            and an offline <c>ghidra-headless-plan.json</c> inside <paramref name="outputDir"/>.
+            and an offline <c>ghidra-batch-plan.json</c> inside <paramref name="outputDir"/>.
             </summary>
         </member>
-        <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.ExecuteGhidraHeadlessAsync(reStation.Decomp.PsxGhidraHeadlessPlan,System.String,System.Threading.CancellationToken)">
-            <summary>Executes Ghidra headless strictly offline when available; fails closed if the toolchain is incomplete.</summary>
+        <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.ExecuteGhidraBatchAsync(reStation.Decomp.PsxGhidraBatchPlan,System.String,System.Threading.CancellationToken)">
+            <summary>Executes Ghidra batch analysis strictly offline when available; fails closed if the toolchain is incomplete.</summary>
         </member>
         <member name="T:reStation.Decomp.PsxCleanRoomValidator">
             <summary>
@@ -273,19 +273,19 @@
         </member>
         <member name="T:reStation.Decomp.PsxGhidraScriptTemplates">
             <summary>
-            Generates original clean-room <c>MPL-2.0</c> Ghidra headless Jython scripts and deterministic JSON descriptors
+            Generates original clean-room <c>MPL-2.0</c> Ghidra batch Jython scripts and deterministic JSON descriptors
             for PS-X EXE memory mapping, BSS zero-clearing, overlay loading, and normalized C / <c>functions.json</c> export.
             </summary>
         </member>
         <member name="M:reStation.Decomp.PsxGhidraScriptTemplates.WriteLayoutJson(System.String,reStation.Decomp.PsxLoadedProgramLayout)">
             <summary>Writes <c>psx-layout.json</c> describing boot executable, overlays, and initial memory blocks.</summary>
         </member>
-        <member name="M:reStation.Decomp.PsxGhidraScriptTemplates.WriteHeadlessPlanJson(System.String,reEngine.Core.Decomp.OfflineToolchainStatus,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.String)">
-            <summary>Writes deterministic offline <c>ghidra-headless-plan.json</c> metadata.</summary>
+        <member name="M:reStation.Decomp.PsxGhidraScriptTemplates.WriteBatchPlanJson(System.String,reEngine.Core.Decomp.OfflineToolchainStatus,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.String)">
+            <summary>Writes deterministic offline <c>ghidra-batch-plan.json</c> metadata.</summary>
         </member>
         <member name="M:reStation.Decomp.PsxGhidraScriptTemplates.GenerateCleanExeLoaderScript">
             <summary>
-            Emits an original clean-room Ghidra headless script reading <c>psx-layout.json</c> without external GPLv3 plugins.
+            Emits an original clean-room Ghidra batch script reading <c>psx-layout.json</c> without external GPLv3 plugins.
             </summary>
         </member>
         <member name="T:reStation.Decomp.PsxSlaValidationResult">
@@ -484,7 +484,7 @@
         </member>
         <member name="M:reStation.Decomp.PsxParityAndByteMatchVerifier.VerifyExeFileContained(System.String,System.String,System.Boolean,System.String)">
             <summary>
-            Enforces containment inside <paramref name="allowedRootDir"/> (e.g. <c>data\rom\</c> or <c>Sandbox\</c>)
+            Enforces containment inside <paramref name="allowedRootDir"/> (e.g. <c>data\rom\</c>)
             and executes <c>D5</c> verification against the verified PS-X EXE file.
             </summary>
         </member>
@@ -663,51 +663,51 @@
         <member name="P:reStation.Decomp.PsxLoadedProgramLayout.AllExeImages">
             <summary>All discovered PS-X EXEs starting with <paramref name="BootExe"/>.</summary>
         </member>
-        <member name="T:reStation.Decomp.PsxGhidraHeadlessPlan">
-            <summary>Deterministic offline Ghidra headless invocation plan and clean-room loader scripts.</summary>
+        <member name="T:reStation.Decomp.PsxGhidraBatchPlan">
+            <summary>Deterministic offline Ghidra batch invocation plan and clean-room loader scripts.</summary>
             <param name="Toolchain">Resolved offline Ghidra + JDK toolchain status.</param>
             <param name="LayoutJsonPath">Path to generated <c>psx-layout.json</c>.</param>
             <param name="ScriptDirectory">Path to generated Jython script directory.</param>
             <param name="LoaderScriptPath">Path to generated <c>PsxCleanExeLoader.py</c>.</param>
             <param name="ExtensionDirectory">Path to provisioned clean-room Sleigh extension folder.</param>
             <param name="ExportDirectory">Path where Ghidra exports <c>functions.json</c> and C files.</param>
-            <param name="HeadlessArguments">Deterministic offline <c>analyzeHeadless</c> argument list.</param>
-            <param name="CommandLinePreview">Human-readable preview of the headless command line.</param>
+            <param name="BatchArguments">Deterministic offline <c>analyzeHeadless</c> argument list.</param>
+            <param name="CommandLinePreview">Human-readable preview of the batch command line.</param>
         </member>
-        <member name="M:reStation.Decomp.PsxGhidraHeadlessPlan.#ctor(reEngine.Core.Decomp.OfflineToolchainStatus,System.String,System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.String)">
-            <summary>Deterministic offline Ghidra headless invocation plan and clean-room loader scripts.</summary>
+        <member name="M:reStation.Decomp.PsxGhidraBatchPlan.#ctor(reEngine.Core.Decomp.OfflineToolchainStatus,System.String,System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.String)">
+            <summary>Deterministic offline Ghidra batch invocation plan and clean-room loader scripts.</summary>
             <param name="Toolchain">Resolved offline Ghidra + JDK toolchain status.</param>
             <param name="LayoutJsonPath">Path to generated <c>psx-layout.json</c>.</param>
             <param name="ScriptDirectory">Path to generated Jython script directory.</param>
             <param name="LoaderScriptPath">Path to generated <c>PsxCleanExeLoader.py</c>.</param>
             <param name="ExtensionDirectory">Path to provisioned clean-room Sleigh extension folder.</param>
             <param name="ExportDirectory">Path where Ghidra exports <c>functions.json</c> and C files.</param>
-            <param name="HeadlessArguments">Deterministic offline <c>analyzeHeadless</c> argument list.</param>
-            <param name="CommandLinePreview">Human-readable preview of the headless command line.</param>
+            <param name="BatchArguments">Deterministic offline <c>analyzeHeadless</c> argument list.</param>
+            <param name="CommandLinePreview">Human-readable preview of the batch command line.</param>
         </member>
-        <member name="P:reStation.Decomp.PsxGhidraHeadlessPlan.Toolchain">
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.Toolchain">
             <summary>Resolved offline Ghidra + JDK toolchain status.</summary>
         </member>
-        <member name="P:reStation.Decomp.PsxGhidraHeadlessPlan.LayoutJsonPath">
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.LayoutJsonPath">
             <summary>Path to generated <c>psx-layout.json</c>.</summary>
         </member>
-        <member name="P:reStation.Decomp.PsxGhidraHeadlessPlan.ScriptDirectory">
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.ScriptDirectory">
             <summary>Path to generated Jython script directory.</summary>
         </member>
-        <member name="P:reStation.Decomp.PsxGhidraHeadlessPlan.LoaderScriptPath">
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.LoaderScriptPath">
             <summary>Path to generated <c>PsxCleanExeLoader.py</c>.</summary>
         </member>
-        <member name="P:reStation.Decomp.PsxGhidraHeadlessPlan.ExtensionDirectory">
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.ExtensionDirectory">
             <summary>Path to provisioned clean-room Sleigh extension folder.</summary>
         </member>
-        <member name="P:reStation.Decomp.PsxGhidraHeadlessPlan.ExportDirectory">
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.ExportDirectory">
             <summary>Path where Ghidra exports <c>functions.json</c> and C files.</summary>
         </member>
-        <member name="P:reStation.Decomp.PsxGhidraHeadlessPlan.HeadlessArguments">
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.BatchArguments">
             <summary>Deterministic offline <c>analyzeHeadless</c> argument list.</summary>
         </member>
-        <member name="P:reStation.Decomp.PsxGhidraHeadlessPlan.CommandLinePreview">
-            <summary>Human-readable preview of the headless command line.</summary>
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.CommandLinePreview">
+            <summary>Human-readable preview of the batch command line.</summary>
         </member>
         <member name="T:reStation.Decomp.R3000AInsnKind">
             <summary>Instruction decoding category for MIPS R3000A and PS1 COP2/GTE words.</summary>

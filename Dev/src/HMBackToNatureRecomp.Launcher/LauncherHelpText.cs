@@ -30,10 +30,9 @@ internal static class LauncherHelpText
           --backend opengl|vulkan|parallelCpu|software  --scale 1|2|4|8  --fps-mode original|enhanced|lockedCap|unlocked
           --target-fps <n|unlocked>          --vsync [on|off]     --no-vsync   --frames <n>
 
-        Testing, Sandboxing & Diagnostics:
-          --data-dir <dir>  --config <path>  --log-dir <dir>
-          --fixture <spec.json>  --input-script <spec.json>  --dump-screenshot <png>
-          --test-mode  --headless  --visible-test  --verify  --open-settings  --dump-ui-preview
+        Testing, Isolation & Diagnostics (APP_ISOLATED_TEST=1 requires explicit --data-dir):
+          --data-dir <dir>  --config <path>  --log-dir <dir>  --port <n>  --dump-screenshot <png>
+          --tray-only  --dry-run  --verify  --open-settings  --dump-ui-preview
           --enable-logs  --show-fps  --wait  --version  --help
         """;
 }

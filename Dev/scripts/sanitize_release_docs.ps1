@@ -35,15 +35,14 @@ function Sanitize-MarkdownForEndUser([string]$Text) {
     $normalized = [regex]::Replace($normalized, '[A-Za-z]:[\\/]+Games[\\/]+[^\s)\"`>]+', '<local-media-path>', 'IgnoreCase')
 
     $userEsc = if ([string]::IsNullOrWhiteSpace($env:USERNAME)) { '(?!a)a' } else { [regex]::Escape($env:USERNAME) }
-    $dropLinePattern = "(?i)Dev[\\/](?:src|tests|docs|scripts|lib|assets)|Sandbox[\\/]|SharedLibs[\\/]|--test-mode|--dump-ui-preview|audit_installer\.ps1|audit_dossier\.ps1|[CD]:[\\/](?:Projects|Users|Programs)|_DevBible|\bNotion\b|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|$userEsc"
+    $dropLinePattern = "(?i)Dev[\\/](?:src|tests|docs|scripts|lib|assets)|SharedLibs[\\/]|--dump-ui-preview|audit_installer\.ps1|audit_dossier\.ps1|[CD]:[\\/](?:Projects|Users|Programs)|_DevBible|\bNotion\b|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|$userEsc"
     $handlePattern = Get-AgentHandlePattern
     $stdPattern = '(?i)(?:per\s+)?`?\bStandards?\s+\d+(?:\s*(?:-|to)\s*\d+)?(?:\s*(?:\u00A7|Sec\.)[\d.]+)?`?'
 
     $lines = $normalized -split "\r?\n"
     $filtered = foreach ($line in $lines) {
         if ($line -match $dropLinePattern) { continue }
-        $clean = [regex]::Replace($line, '(?:,\s*)?`?--visible-test`?(?:\s*,)?', '')
-        $clean = [regex]::Replace($clean, $handlePattern, '')
+        $clean = [regex]::Replace($line, $handlePattern, '')
         $clean = [regex]::Replace($clean, $stdPattern, '')
         $clean = [regex]::Replace($clean, '(?i)\bDev\s+Bible\b', '')
         $clean = [regex]::Replace($clean, '>\s*Maintained by\s*\.\s*', '> ')
@@ -91,7 +90,7 @@ function Assert-EndUserMarkdownClean([string[]]$Paths) {
     $fileUri = 'file:' + '///'
     $userPart = if ([string]::IsNullOrWhiteSpace($env:USERNAME)) { '' } else { '|' + [regex]::Escape($env:USERNAME) }
     $names = @("pland", "dean", "devv", "inspecter", "tessa", "nora", "milo", "simon", "julian", "holly", "rowan", "coordinator", "monitor") -join "|"
-    $leakPattern = "(?i)$fileUri|@(?:$names)\b|Dev[\\/](?:src|tests|docs|scripts|lib|assets)|Sandbox[\\/]|SharedLibs[\\/]|--test-mode|--visible-test|--dump-ui-preview|audit_installer\.ps1|audit_dossier\.ps1|[CD]:[\\/](?:Projects|Users|Programs)|\bStandards?\s+\d|_DevBible|\bDev\s+Bible\b$userPart"
+    $leakPattern = "(?i)$fileUri|@(?:$names)\b|Dev[\\/](?:src|tests|docs|scripts|lib|assets)|SharedLibs[\\/]|--dump-ui-preview|audit_installer\.ps1|audit_dossier\.ps1|[CD]:[\\/](?:Projects|Users|Programs)|\bStandards?\s+\d|_DevBible|\bDev\s+Bible\b$userPart"
     foreach ($p in $Paths) {
         $text = Read-Utf8Text $p
         $m = [regex]::Match($text, $leakPattern)

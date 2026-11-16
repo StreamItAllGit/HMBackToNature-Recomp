@@ -40,27 +40,45 @@ public sealed class NativeActionHookAndSchemaBTests
         (ushort orMask, _) = hook.ConsumePendingPadOverride();
         Assert.Equal(PadStart, orMask);
 
-        // Title overlay id=1 at TitlePhase = 2 -> menuConfirm maps to PadStart
-        cpu.Write32(Slus01115ModuleConstants.ActiveOverlayIdAddr, 1U);
+        // Splash overlay id=0x01 -> menuConfirm maps to PadStart regardless of TitlePhase
+        cpu.Write32(Slus01115ModuleConstants.ActiveOverlayIdAddr, Slus01115NativeActionHook.SplashOverlayId);
+        cpu.Write32(0x800C4A24U, 99U);
+        hook.ApplyNativeActions(cpu, ["menuConfirm"], ["menuConfirm"], ctx, false, out _);
+        (orMask, _) = hook.ConsumePendingPadOverride();
+        Assert.Equal(PadStart, orMask);
+
+        // Title overlay id=0x0D at TitlePhase = 2 -> menuConfirm maps to PadStart
+        cpu.Write32(Slus01115ModuleConstants.ActiveOverlayIdAddr, Slus01115NativeActionHook.TitleOverlayId);
         cpu.Write32(0x800C4A24U, 2U);
         hook.ApplyNativeActions(cpu, ["menuConfirm"], ["menuConfirm"], ctx, false, out _);
         (orMask, _) = hook.ConsumePendingPadOverride();
         Assert.Equal(PadStart, orMask);
 
-        // Title overlay id=1 at TitlePhase = 6 -> primaryAttack maps to PadStart
+        // Title overlay id=0x0D at TitlePhase = 6 or 0x1D -> primaryAttack maps to PadStart
         cpu.Write32(0x800C4A24U, 6U);
         hook.ApplyNativeActions(cpu, ["primaryAttack"], [], ctx, false, out _);
         (orMask, _) = hook.ConsumePendingPadOverride();
         Assert.Equal(PadStart, orMask);
 
-        // Title overlay id=1 at TitlePhase = 7 (menu select) -> primaryAttack maps to PadCross
+        cpu.Write32(0x800C4A24U, Slus01115NativeActionHook.TitlePhasePressStartAlt);
+        hook.ApplyNativeActions(cpu, ["menuConfirm"], ["menuConfirm"], ctx, false, out _);
+        (orMask, _) = hook.ConsumePendingPadOverride();
+        Assert.Equal(PadStart, orMask);
+
+        // Title overlay id=0x0D at TitlePhase = 7 (menu select) -> primaryAttack maps to PadCross
         cpu.Write32(0x800C4A24U, 7U);
         hook.ApplyNativeActions(cpu, ["primaryAttack"], ["primaryAttack"], ctx, false, out _);
         (orMask, _) = hook.ConsumePendingPadOverride();
         Assert.Equal(PadCross, orMask);
 
-        // Name Entry overlay (id=3) must NOT force PadStart
+        // Name Entry / non-title overlays (id=3, id=0x0C) must NOT force PadStart
         cpu.Write32(Slus01115ModuleConstants.ActiveOverlayIdAddr, 3U);
+        cpu.Write32(0x800C4A24U, 2U);
+        hook.ApplyNativeActions(cpu, ["primaryAttack"], ["primaryAttack"], ctx, false, out _);
+        (orMask, _) = hook.ConsumePendingPadOverride();
+        Assert.Equal(0, orMask);
+
+        cpu.Write32(Slus01115ModuleConstants.ActiveOverlayIdAddr, 0x0CU);
         cpu.Write32(0x800C4A24U, 2U);
         hook.ApplyNativeActions(cpu, ["primaryAttack"], ["primaryAttack"], ctx, false, out _);
         (orMask, _) = hook.ConsumePendingPadOverride();

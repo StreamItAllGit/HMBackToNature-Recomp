@@ -39,7 +39,6 @@ public sealed class AFileAndMediaPipelineTests : IDisposable
         public IReStationModuleManifest ModuleManifest { get; } = Slus01115ModuleConstants.CreateDefaultManifest();
         public string GameDataDirectory => string.Empty;
         public string SaveDirectory => string.Empty;
-        public bool IsHeadless => false;
         public bool HasPendingCapture => false;
         public int TargetFps { get; set; } = 120;
         public bool IsEnhancedFrameRateEnabled { get; set; } = true;
@@ -53,7 +52,8 @@ public sealed class AFileAndMediaPipelineTests : IDisposable
         public PsxTelemetrySnapshot GetTelemetry() => PsxTelemetrySnapshot.Empty;
         public RecompFrameStats GetFrameStats() => new(0, 8.3, 120.0, 8.4, 0.5, 0);
         public void SetTargetFps(double targetFps, bool unlock = false) { }
-        public void WaitUntilTimestamp(long targetStopwatchTicks) { }
+        public List<long> WaitedTargets { get; } = [];
+        public void WaitUntilTimestamp(long targetStopwatchTicks) => WaitedTargets.Add(targetStopwatchTicks);
         public (float MouseDx, float MouseDy, float StickX, float StickY) PollSubTickLook() => (0, 0, 0, 0);
         public void PresentSubTickFrame() { }
     }
@@ -283,5 +283,64 @@ public sealed class AFileAndMediaPipelineTests : IDisposable
         Assert.True(cpu.ShouldUnwind);
         Assert.Equal(0x80090000U, hook.LastViolationGuestAddress);
         Assert.Equal(0xCAFEBABEU, cpu.Read32(0x80090000U));
+    }
+
+    private sealed class StubSubTickTargetModule : IRecompModule
+    {
+        public int ExeId => 0;
+        public string ExeName => "SLUS_011.15";
+        public uint TextStart => Slus01115SubTickHook.HmGpuSwapBuffersAndDrawOtPc;
+        public uint TextEnd => Slus01115SubTickHook.HmGpuSwapBuffersAndDrawOtPc + 0x100U;
+        public bool TryExecuteFunction(IReStationCpu cpu, uint pc)
+        {
+            if (pc != Slus01115SubTickHook.HmGpuSwapBuffersAndDrawOtPc) return false;
+            cpu.Pc = cpu.R[31];
+            return true;
+        }
+    }
+
+    [Fact]
+    public void Slus01115SubTickHook_RejectsTitleAndClockOverlaysAndClampsStallPacing()
+    {
+        using var backend = new SoftwareCpuRenderBackend();
+        using var cpu = new PsxCpu(new RecompSettings { BackendId = PsxRenderBackendIds.Software }, _tempRoot, backend);
+        cpu.RegisterModule(new StubSubTickTargetModule());
+        var vram = new IsometricVramGuard();
+        var tracker = new DualSlotOverlayTracker();
+        var host = new MockSubTickHost();
+
+        long now = 0L;
+        using var hook = new Slus01115SubTickHook(host, vram, tracker, timestampProvider: () => now, tickFrequency: 1_000_000L);
+        cpu.R[28] = Slus01115ModuleConstants.VSyncStrideAddr;
+        cpu.Write8(Slus01115ModuleConstants.VSyncStrideAddr, 2);
+
+        // Slot A non-gameplay overlay 0x05 must block smoothing even when RAM overlay id is 0
+        tracker.ActivateOverlay(Slus01115ModuleConstants.TitlePart10ExeId);
+        cpu.Write32(Slus01115ModuleConstants.ActiveOverlayIdAddr, 0U);
+        Assert.False(hook.IsSubTickAllowed(cpu, out string slotAReason, out _));
+        Assert.Equal("non-gameplay-overlay-0x05", slotAReason);
+
+        // Activate Part 11 (0x06) in Slot A, then verify RAM overlays 0x0D and 0x0C are rejected
+        tracker.ActivateOverlay(Slus01115ModuleConstants.CorePart11ExeId);
+        cpu.Write32(Slus01115ModuleConstants.ActiveOverlayIdAddr, 0x0DU);
+        Assert.False(hook.IsSubTickAllowed(cpu, out string titleReason, out _));
+        Assert.Equal("non-gameplay-overlay-0x0D", titleReason);
+
+        cpu.Write32(Slus01115ModuleConstants.ActiveOverlayIdAddr, 0x0CU);
+        Assert.False(hook.IsSubTickAllowed(cpu, out string clockReason, out _));
+        Assert.Equal("non-gameplay-overlay-0x0C", clockReason);
+
+        // First gameplay frame at 0x06 primes camera history and records _lastFrameTicks = 0
+        cpu.Write32(Slus01115ModuleConstants.ActiveOverlayIdAddr, 0x06U);
+        Assert.False(hook.TryInterceptCall(cpu, Slus01115SubTickHook.HmGpuSwapBuffersAndDrawOtPc));
+
+        // Simulate a 10-second stall before next sub-tick invocation; budget must clamp to <= 2/60s and skip sleeping on last sub-frame
+        now = 10_000_000L;
+        host.WaitedTargets.Clear();
+        Assert.False(hook.TryInterceptCall(cpu, Slus01115SubTickHook.HmGpuSwapBuffersAndDrawOtPc));
+        Assert.Equal(4, hook.LastSubFramesPresented);
+        Assert.Equal(3, host.WaitedTargets.Count);
+        long maxBudget = (1_000_000L * 2L) / 60L;
+        Assert.All(host.WaitedTargets, target => Assert.InRange(target - now, 1L, maxBudget));
     }
 }

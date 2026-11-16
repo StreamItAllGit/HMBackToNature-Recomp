@@ -29,9 +29,9 @@ internal static class LauncherLegacyMigrationHelper
 
     private static IEnumerable<string> EnumerateLegacyRoots(LauncherCliOptions options)
     {
-        if (options.TestMode && !string.IsNullOrWhiteSpace(options.DataDir))
+        if (LauncherCliAndContainment.IsIsolatedTestEnabled() && !string.IsNullOrWhiteSpace(options.DataDir))
         {
-            string b = LauncherCliAndContainment.ResolveSandboxBoundary(options.DataDir);
+            string b = LauncherCliAndContainment.ResolveIsolatedBoundary(options.DataDir);
             yield return Path.Combine(b, "legacy", "HMBackToNatureRecomp");
             yield return Path.Combine(b, "legacy", "HMBackToNature-Recomp");
             yield break;

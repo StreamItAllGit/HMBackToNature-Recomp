@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Launcher.LauncherCliAndContainment
-// @purpose: Fail-closed launcher CLI parser, execution-tier normalization, and --test-mode path containment checks.
+// @purpose: Fail-closed launcher CLI parser, execution-tier normalization, and APP_ISOLATED_TEST=1 containment checks.
 // @depends-on: Foundation.Core, reStation.Contracts
 // @exports: LauncherCliOptions, LauncherCliAndContainment
 
@@ -12,11 +12,10 @@ namespace HMBackToNatureRecomp.Launcher;
 internal sealed record LauncherCliOptions(
     string[] RawArgs, string[] PlayerForwardedArgs, string? DataDir, string? ConfigPath, string? LogDir,
     string? ModulePath, string? DiscPath, string? PreloadMediaPath, string? EngineDir, string? EnginesRootDir,
-    string? ReEngineDir, string? SuiteDir, string? FixturePath, string? InputScriptPath, string? DumpScreenshotPath,
-    string? InstallProfile, string? ProfileJsonPath, string? ExecutionTierMode, bool TestMode, bool Headless,
-    bool VisibleTest, bool VerifyOnly, bool OpenSettings, bool MigrateLegacy, bool ConfirmLegacyCleanup,
-    bool WaitForExit, bool EnableLogs, bool JitBringup, bool ForceZeroRwx, bool ShowHelp, bool ShowVersion,
-    bool AutoStartIgnored);
+    string? ReEngineDir, string? SuiteDir, string? DumpScreenshotPath, string? InstallProfile, string? ProfileJsonPath,
+    string? ExecutionTierMode, bool TrayOnly, bool DryRun, bool VerifyOnly, bool OpenSettings, bool MigrateLegacy,
+    bool ConfirmLegacyCleanup, bool WaitForExit, bool EnableLogs, bool JitBringup, bool ForceZeroRwx,
+    bool ShowHelp, bool ShowVersion, bool AutoStartIgnored);
 
 internal static class LauncherCliAndContainment
 {
@@ -24,14 +23,17 @@ internal static class LauncherCliAndContainment
     internal const bool AllowAutoStart = false;
     internal const string UmbrellaSubpath = @"StreamItAll\reEngine\games\HMBackToNatureRecomp";
 
+    internal static bool IsIsolatedTestEnabled() =>
+        Environment.GetEnvironmentVariable("APP_ISOLATED_TEST")?.Trim().ToLowerInvariant() is "1" or "true" or "yes" or "on";
+
     internal static LauncherCliOptions ParseArgs(IReadOnlyList<string> rawArgs)
     {
         ArgumentNullException.ThrowIfNull(rawArgs);
         List<string> args = ExpandEqualsTokens(rawArgs);
         string? dataDir = null, configPath = null, logDir = null, modulePath = null, discPath = null;
         string? preloadMedia = null, engineDir = null, enginesRootDir = null, reEngineDir = null, suiteDir = null;
-        string? fixturePath = null, inputScriptPath = null, dumpPath = null, installProfile = null, profileJson = null, tierMode = null;
-        bool test = false, headless = false, visible = false, verify = false, openSettings = false, dumpPreview = false;
+        string? dumpPath = null, installProfile = null, profileJson = null, tierMode = null;
+        bool trayOnly = false, dryRun = false, verify = false, openSettings = false, dumpPreview = false;
         bool migrate = false, confirmCleanup = false, wait = false, logs = false, jitBringup = false, zeroRwx = false;
         bool help = false, version = false, autoStartIgnored = false, hasFrames = false;
         var forwarded = new List<string>(args.Count);
@@ -67,11 +69,10 @@ internal static class LauncherCliAndContainment
                 case "--data-dir": dataDir = RequirePath(args, ref i, arg); break;
                 case "--config": configPath = RequirePath(args, ref i, arg); break;
                 case "--log-dir": logDir = RequirePath(args, ref i, arg); break;
+                case "--port": forwarded.Add(arg); forwarded.Add(ValidatePort(RequireValue(args, ref i, arg))); break;
                 case "--module": modulePath = RequirePath(args, ref i, arg); break;
                 case "--disc": discPath = AddPathFlag(forwarded, args, ref i, arg); break;
                 case "--preload-media": preloadMedia = AddPathFlag(forwarded, args, ref i, arg); break;
-                case "--fixture": fixturePath = AddPathFlag(forwarded, args, ref i, arg); break;
-                case "--input-script": inputScriptPath = AddPathFlag(forwarded, args, ref i, arg); break;
                 case "--dump-screenshot": dumpPath = AddPathFlag(forwarded, args, ref i, arg); break;
                 case "--backend": forwarded.Add(arg); forwarded.Add(ValidateEnum(RequireValue(args, ref i, arg), arg, "opengl", "vulkan", "parallelCpu", "software")); break;
                 case "--scale": forwarded.Add(arg); forwarded.Add(ValidateEnum(RequireValue(args, ref i, arg), arg, "1", "2", "4", "8")); break;
@@ -84,11 +85,10 @@ internal static class LauncherCliAndContainment
                         forwarded.Add(args[++i].Trim());
                     break;
                 case "--no-vsync": case "--show-fps": forwarded.Add(arg); break;
+                case "--tray-only": trayOnly = true; forwarded.Add(arg); break;
+                case "--dry-run": dryRun = true; forwarded.Add(arg); break;
                 case "--open-settings": openSettings = true; forwarded.Add(arg); break;
                 case "--dump-ui-preview": dumpPreview = true; openSettings = true; break;
-                case "--test-mode": test = true; forwarded.Add(arg); break;
-                case "--headless": headless = true; forwarded.Add(arg); break;
-                case "--visible-test": visible = true; forwarded.Add(arg); break;
                 case "--verify": verify = true; forwarded.Add(arg); break;
                 case "--enable-logs": logs = true; forwarded.Add(arg); break;
                 case "--jit-bringup": jitBringup = true; forwarded.Add(arg); break;
@@ -104,37 +104,35 @@ internal static class LauncherCliAndContainment
 
         return new LauncherCliOptions(
             rawArgs.ToArray(), forwarded.ToArray(), dataDir, configPath, logDir, modulePath, discPath, preloadMedia,
-            engineDir, enginesRootDir, reEngineDir, suiteDir, fixturePath, inputScriptPath, dumpPath, installProfile,
-            profileJson, tierMode, test, headless, visible, verify, openSettings, migrate, confirmCleanup, wait, logs,
-            jitBringup, zeroRwx, help, version, autoStartIgnored);
+            engineDir, enginesRootDir, reEngineDir, suiteDir, dumpPath, installProfile, profileJson, tierMode,
+            trayOnly, dryRun, verify, openSettings, migrate, confirmCleanup, wait, logs, jitBringup, zeroRwx,
+            help, version, autoStartIgnored);
     }
 
-    internal static void EnforceSandboxContainment(LauncherCliOptions options, SandboxEnvironment sandbox)
+    internal static void EnforceIsolatedContainment(LauncherCliOptions options, AppEnvironment env)
     {
         ArgumentNullException.ThrowIfNull(options);
-        ArgumentNullException.ThrowIfNull(sandbox);
-        if (!sandbox.TestMode) return;
+        ArgumentNullException.ThrowIfNull(env);
+        if (!IsIsolatedTestEnabled()) return;
         if (string.IsNullOrWhiteSpace(options.DataDir))
-            throw new InvalidOperationException("Fail-Closed Sandbox Violation: --test-mode requires explicit --data-dir.");
+            throw new InvalidOperationException("Fail-Closed Containment Violation: APP_ISOLATED_TEST=1 requires explicit --data-dir.");
 
-        string boundary = ResolveSandboxBoundary(sandbox.DataDirectory);
+        string boundary = ResolveIsolatedBoundary(env.DataDirectory);
         foreach (string? candidate in new[]
         {
-            sandbox.DataDirectory, sandbox.ConfigFilePath, sandbox.LogDirectory, options.ModulePath, options.DiscPath,
+            env.DataDirectory, env.ConfigFilePath, env.LogDirectory, options.ModulePath, options.DiscPath,
             options.PreloadMediaPath, options.EngineDir, options.EnginesRootDir, options.ReEngineDir, options.SuiteDir,
-            options.FixturePath, options.InputScriptPath, options.DumpScreenshotPath, options.ProfileJsonPath
+            options.DumpScreenshotPath, options.ProfileJsonPath
         })
         {
             if (!string.IsNullOrWhiteSpace(candidate))
-                _ = SandboxEnvironment.AssertPathContained(Path.GetFullPath(candidate), boundary);
+                _ = AppEnvironment.AssertPathContained(Path.GetFullPath(candidate), boundary);
         }
     }
 
-    internal static string ResolveSandboxBoundary(string dataDir)
+    internal static string ResolveIsolatedBoundary(string dataDir)
     {
         string full = Path.GetFullPath(dataDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        for (string? cur = full; !string.IsNullOrWhiteSpace(cur); cur = Path.GetDirectoryName(cur))
-            if (string.Equals(Path.GetFileName(cur), "Sandbox", StringComparison.OrdinalIgnoreCase)) return cur;
         string? parent = Path.GetDirectoryName(full);
         if (!string.IsNullOrWhiteSpace(parent) && string.Equals(Path.GetFileName(full), "data", StringComparison.OrdinalIgnoreCase))
         {
@@ -170,5 +168,6 @@ internal static class LauncherCliAndContainment
     private static string RequireValue(IReadOnlyList<string> args, ref int i, string flag) => (i + 1 >= args.Count || string.IsNullOrWhiteSpace(args[i + 1])) ? throw new ArgumentException($"Option '{flag}' requires a value.") : args[++i].Trim().Trim('"');
     private static string ValidateEnum(string val, string flag, params string[] allowed) => allowed.FirstOrDefault(a => a.Equals(val, StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException($"Unsupported value '{val}' for {flag}.");
     private static string ValidateTargetFps(string val) => val.Equals("unlocked", StringComparison.OrdinalIgnoreCase) ? "unlocked" : ValidatePositiveInt(val, "--target-fps");
+    private static string ValidatePort(string val) => int.TryParse(val, NumberStyles.None, CultureInfo.InvariantCulture, out int p) && p is >= 1 and <= 65535 ? val : throw new ArgumentException($"Option '--port' requires 1..65535, got '{val}'.");
     private static string ValidatePositiveInt(string val, string flag) => int.TryParse(val, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n > 0 ? val : throw new ArgumentException($"Option '{flag}' requires a positive integer, got '{val}'.");
 }

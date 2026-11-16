@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 # @module: Dev/scripts/build_release.ps1
-# @purpose: Single-pass clean-room build & release packager for HMBackToNature-Recomp (bundles reEngine v0.2.1 + reStation v0.2.5 at package time; zero *.Generated.dll).
+# @purpose: Single-pass clean-room build & release packager for HMBackToNature-Recomp (bundles reEngine v0.2.1-hf.1 + reStation v0.2.7 at package time; zero *.Generated.dll).
 # @depends-on: Dev/scripts/sanitize_release_docs.ps1, dotnet, 7z.exe, SharedLibs
 # @exports: Remove-DesktopJunk, Assert-CleanRoomTree, Assert-CleanRoomRecompArchive, Invoke-Sign
 
@@ -227,8 +227,8 @@ $buildAgents = (@'
 
 - **Suite Root:** `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\` (`AllowAutoStart = false`)
 - **Cartridge & Cache:** Clean-room `app\HMBackToNatureRecomp.recomp` (`module.recomp.json` + `aot-recipe.json`); local AOT cache generated under `<dataDir>\cache\`.
-- **Engine Requirement:** Optional bundled `reEngine` v0.2.1 + `reStation` v0.2.5 (Full or Lightweight setup); zero network fallback.
-- **Data & Logs:** Place owned SLUS-01115 image in `data\rom\`; tests use `--test-mode --data-dir <dir>` containment.
+- **Engine Requirement:** Optional bundled `reEngine` v0.2.1-hf.1 + `reStation` v0.2.7 (Full or Lightweight setup); zero network fallback.
+- **Data & Logs:** Place owned SLUS-01115 image in `data\rom\`; isolated tests set `APP_ISOLATED_TEST=1` with `--data-dir <dir>` containment.
 '@).Replace('__VER__', $Version)
 Write-Utf8Text (Join-Path $stageDir "AGENTS.md") ($buildAgents + "`r`n")
 
@@ -250,8 +250,8 @@ if ($LASTEXITCODE -ne 0 -or ($helpOut -notmatch "--execution-tier")) {
 Write-Host "[4/6] Publishing & auditing single-EXE installer (bundling reEngine + reStation)..."
 $projectsRoot = Resolve-EcosystemRoot $root
 $sharedRoot = if ([string]::IsNullOrWhiteSpace($SharedLibsRoot)) { Join-Path $projectsRoot "SharedLibs" } else { $SharedLibsRoot }
-$reEngineSetup = Join-Path $sharedRoot "reEngine\v0.2.1\reEngine-Setup-v0.2.1-win-x64.exe"
-$reStationSetup = Join-Path $sharedRoot "reStation\v0.2.5\reStation-Setup-v0.2.5-win-x64.exe"
+$reEngineSetup = Join-Path $sharedRoot "reEngine\v0.2.1-hf.1\reEngine-Setup-v0.2.1-hf.1-win-x64.exe"
+$reStationSetup = Join-Path $sharedRoot "reStation\v0.2.7\reStation-Setup-v0.2.7-win-x64.exe"
 if (-not (Test-Path -LiteralPath $reEngineSetup)) { throw "Missing upstream reEngine installer: $reEngineSetup" }
 if (-not (Test-Path -LiteralPath $reStationSetup)) { throw "Missing upstream reStation installer: $reStationSetup" }
 
@@ -286,7 +286,7 @@ New-Item -ItemType Directory -Force -Path $centralInstallers | Out-Null
 Get-ChildItem -LiteralPath $centralInstallers -Filter "HMBackToNatureRecomp-*Setup-*.exe" -File | Remove-Item -Force
 Copy-Item -LiteralPath $installerPath -Destination (Join-Path $centralInstallers $installerName) -Force
 
-$instReleaseNotes = Sanitize-MarkdownForEndUser ("# Harvest Moon: Back to Nature Recompiled v$Version`r`n`r`nClean-room SLUS-01115 PS1 recomp module with optional bundled reEngine v0.2.1 + reStation v0.2.5 setups (Full vs. Lightweight) and local `<dataDir>\cache\` AOT.")
+$instReleaseNotes = Sanitize-MarkdownForEndUser ("# Harvest Moon: Back to Nature Recompiled v$Version`r`n`r`nClean-room SLUS-01115 PS1 recomp module with optional bundled reEngine v0.2.1-hf.1 + reStation v0.2.7 setups (Full vs. Lightweight) and local `<dataDir>\cache\` AOT.")
 $instNotesPath = Join-Path $installersDir "RELEASE_NOTES.md"
 Write-Utf8Text $instNotesPath $instReleaseNotes
 Assert-EndUserMarkdownClean @($instNotesPath)
