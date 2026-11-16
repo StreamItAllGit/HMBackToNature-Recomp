@@ -1,6 +1,6 @@
 # Interfaces & Contracts — HMBackToNature-Recomp
 
-- **Last Updated:** `2026-11-15` (`v0.2.0`)
+- **Last Updated:** `2026-11-15` (`v0.2.0-hf.1`)
 - **Primary Architecture Doc:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - **SDK Pins (`Dev/lib/sdk-manifest.json`):** `Foundation v0.4.1-hf.1` · `reEngine v0.2.1-hf.1` · `reStation v0.2.7`
 
@@ -10,10 +10,10 @@
 
 | Artifact | Purpose | Required Keys / Constraints |
 | :--- | :--- | :--- |
-| [`Dev/module.recomp.json`](../module.recomp.json) | `ReStationModuleManifest` entry metadata | `moduleId: "hmbacktonature-recomp"`, `version: "0.2.0"`, `engineId: "reStation"`, `engineVersion: "0.2.7"`, `compatibleEngineTrack: "0.2.x"`, `preloadRomDir: "data/rom"`, `aotRecipe: "aot-recipe.json"` |
+| [`Dev/module.recomp.json`](../module.recomp.json) | `ReStationModuleManifest` entry metadata | `moduleId: "hmbacktonature-recomp"`, `version: "0.2.0-hf.1"`, `engineId: "reStation"`, `engineVersion: "0.2.7"`, `compatibleEngineTrack: "0.2.x"`, `preloadRomDir: "data/rom"`, `aotRecipe: "aot-recipe.json"` |
 | [`Dev/src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json`](../src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json) | Clean-room static lift recipe (`14` modules, `3,811` entry addresses) | Resident `Slus01115` (`ExeId = 0`, `loadAddress = 0x80010000`, `textSizeBytes = 0x4E800` / `0x80010000..0x8005E800`, `1,682` entry addresses across `0x80011270..0x80048AE4`, incl. `0x80026CF0`) + `13` overlays (`ExeId = 1..13`), zero retail bytes or `*.g.cs` |
 | [`Dev/decomp.manifest.json`](../decomp.manifest.json) | Tier R research linkage & execution mode | `decompSchemaVersion: "1.0.0"`, `platformId: "ps1"`, `goalDecompTier: "D5"`, `targetDecompTier: "D4"`, `executionTierMode: "aotWithJitFallback"`, `aotRecipe: "src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json"` |
-| [`Dev/app.manifest.json`](../app.manifest.json) | Application packaging metadata | `appId: "hmbacktonature-recomp"`, `sdkVersion: "0.4.1-hf.1"`, `version: "0.2.0"`, `engineVersion: "0.2.7"`, `reEngineVersion: "0.2.1-hf.1"` |
+| [`Dev/app.manifest.json`](../app.manifest.json) | Application packaging metadata | `appId: "hmbacktonature-recomp"`, `sdkVersion: "0.4.1-hf.1"`, `version: "0.2.0-hf.1"`, `engineVersion: "0.2.7"`, `reEngineVersion: "0.2.1-hf.1"` |
 | [`Dev/assets/byo_media_sha256.json`](../assets/byo_media_sha256.json) | Local retail `SLUS-01115` validation table | `8` required ISO entries + optional `license_data.dat` (`28,032` B) |
 
 ---
@@ -50,5 +50,5 @@ Implements `IRecompGameModule`, `IModuleInputProfileProvider`, `INativeGameActio
 
 - **Fail-Closed Isolation (`APP_ISOLATED_TEST=1`):** When `APP_ISOLATED_TEST=1`, both Launcher (`AppEnvironment.AssertPathContained`) and Installer (`InstallerRuntimeContext.IsSafeIsolatedInstallDirectory`) require explicit `--data-dir` (or safe isolated `--install-dir`) and reject path escapes with Exit `3`.
 - **Launcher Flags (`HMBackToNatureRecomp.exe`):** `--engine-dir`, `--engines-root`, `--reengine-dir`, `--suite-dir`, `--module`, `--profile <lightweight|full|json>`, `--migrate-legacy`, `--confirm-legacy-cleanup`, `--disc`, `--preload-media`, `--execution-tier`, `--jit-bringup`, `--force-zero-rwx`, `--backend opengl|vulkan|parallelCpu|software`, `--scale`, `--fps-mode`, `--target-fps`, `--vsync`/`--no-vsync`, `--frames`, `--data-dir`, `--config`, `--log-dir`, `--tray-only`, `--dry-run`, `--verify`, `--open-settings`, `--enable-logs`, `--show-fps`, `--wait`, `--version`, `--help`.
-- **Installer Flags (`HMBackToNatureRecomp-Setup-v0.2.0-win-x64.exe`):** `--install-dir`/`--dir`, `--profile <lightweight|full>`, `--reengine-dir`, `--suite-dir`, `--silent`, `--verify`, `--uninstall`, `--purge-data`, `--dry-run`, `--data-dir`, `--config`, `--log-dir`, `--skip-bootstrap`, `--dump-ui-preview`, `-h|--help`, `-v|--version` (`--profile` normalized case-insensitively; `AllowAutoStart = false`; default path `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\`).
+- **Installer Flags (`HMBackToNatureRecomp-Setup-v0.2.0-hf.1-win-x64.exe`):** `--install-dir`/`--dir`, `--profile <lightweight|full>`, `--reengine-dir`, `--suite-dir`, `--silent`, `--verify`, `--uninstall`, `--purge-data`, `--dry-run`, `--data-dir`, `--config`, `--log-dir`, `--skip-bootstrap`, `--dump-ui-preview`, `-h|--help`, `-v|--version` (`--profile` normalized case-insensitively; `AllowAutoStart = false`; default path `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\`).
 - **Exit Codes:** `0` Success / Help / Version · `1` General runtime fault · `2` Invalid CLI arguments · `3` Fail-closed `AppEnvironment` / `InstallerRuntimeContext` containment violation · `4` Missing engine, module, or BYO `SLUS-01115` media · `5` `--jit-bringup` fail-fast / watchdog exit · `130` User cancelled (`SIGINT`).

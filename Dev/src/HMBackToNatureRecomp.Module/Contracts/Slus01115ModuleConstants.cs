@@ -32,7 +32,7 @@ public static class Slus01115ModuleConstants
     public const string Title = "Harvest Moon: Back to Nature";
     public const string DisplayName = "Harvest Moon: Back to Nature (SLUS-01115)";
     public const string PlatformId = "ps1";
-    public const string Version = "0.2.0";
+    public const string Version = "0.2.0-hf.1";
     public const string EngineId = "reStation";
     public const string EngineVersion = "0.2.7";
     public const string CompatibleEngineTrack = "0.2.x";

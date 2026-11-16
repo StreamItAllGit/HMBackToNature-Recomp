@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Launcher.LauncherHelpText
-// @purpose: Help and version text for the slim Harvest Moon: Back to Nature Recompiled v0.2.0 launcher.
+// @purpose: Help and version text for the slim Harvest Moon: Back to Nature Recompiled v0.2.0-hf.1 launcher.
 // @depends-on: none
 // @exports: LauncherHelpText
 
@@ -8,7 +8,7 @@ namespace HMBackToNatureRecomp.Launcher;
 internal static class LauncherHelpText
 {
     internal const string Usage = """
-        Harvest Moon: Back to Nature Recompiled v0.2.0 (SLUS-01115 clean-room launcher for reStation 0.2.x)
+        Harvest Moon: Back to Nature Recompiled v0.2.0-hf.1 (SLUS-01115 clean-room launcher for reStation 0.2.x)
         Usage: HMBackToNatureRecomp.exe [options]
 
         Suite & Engine Routing:

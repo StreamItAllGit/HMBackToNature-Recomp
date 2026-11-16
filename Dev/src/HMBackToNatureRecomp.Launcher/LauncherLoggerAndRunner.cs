@@ -51,7 +51,8 @@ internal static class LauncherLoggerAndRunner
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
 
-    internal static string? ResolvePlayerExecutable(string baseDir, LauncherCliOptions options, ReStationModuleManifest manifest, out string diagnostic)
+    internal static string? ResolvePlayerExecutable(
+        string baseDir, LauncherCliOptions options, ReStationModuleManifest manifest, out string diagnostic, string? configPath = null)
     {
         string minVerStr = string.IsNullOrWhiteSpace(manifest.EngineVersion) ? ReStationEngineInfo.Version : manifest.EngineVersion;
         string track = string.IsNullOrWhiteSpace(manifest.CompatibleEngineTrack) ? ReStationEngineInfo.CompatibleEngineTrack : manifest.CompatibleEngineTrack;
@@ -70,7 +71,7 @@ internal static class LauncherLoggerAndRunner
         bool isolated = LauncherCliAndContainment.IsIsolatedTestEnabled();
         string? isolatedBoundary = isolated && !string.IsNullOrWhiteSpace(options.DataDir) ? LauncherCliAndContainment.ResolveIsolatedBoundary(options.DataDir) : null;
 
-        foreach (string enginesRoot in EnumerateEnginesRoots(baseDir, options, isolated, isolatedBoundary))
+        foreach (string enginesRoot in EnumerateEnginesRoots(baseDir, options, configPath, isolated, isolatedBoundary))
         {
             if (!Directory.Exists(enginesRoot)) continue;
             EngineResolutionResult res = resolver.ResolveForManifest(enginesRoot, recompManifest);
@@ -113,19 +114,26 @@ internal static class LauncherLoggerAndRunner
             _ = MessageBoxW(IntPtr.Zero, message, $"Harvest Moon: Back to Nature Recompiled v{LauncherCliAndContainment.ProductVersion} — Missing reStation Engine", 0x00000030);
     }
 
-    private static IEnumerable<string> EnumerateEnginesRoots(string baseDir, LauncherCliOptions options, bool isolated, string? boundary)
+    private static IEnumerable<string> EnumerateEnginesRoots(string baseDir, LauncherCliOptions options, string? configPath, bool isolated, string? boundary)
     {
+        string? cfgFile = configPath ?? options.ConfigPath ?? (options.DataDir is { } d ? Path.Combine(d, "settings.json") : null);
+        (string? cfgRe, string? cfgSuite) = LauncherContainmentAndModule.ReadPersistedSuiteDirs(cfgFile);
         if (!string.IsNullOrWhiteSpace(options.EnginesRootDir)) yield return Path.GetFullPath(options.EnginesRootDir);
-        if (!string.IsNullOrWhiteSpace(options.ReEngineDir)) yield return ReEngineBootstrapHelper.ResolveEnginesRootDir(Path.GetFullPath(options.ReEngineDir));
-        if (!string.IsNullOrWhiteSpace(options.SuiteDir)) yield return Path.Combine(Path.GetFullPath(options.SuiteDir), "engines");
+        foreach ((string? rawRe, bool allow) in new[] { (options.ReEngineDir, true), (cfgRe, false), (Environment.GetEnvironmentVariable("REENGINE_HOME"), false) })
+        {
+            if (LauncherContainmentAndModule.TryExpandAllowedRoot(rawRe, isolated, boundary, allow) is not { } reDir) continue;
+            yield return ReEngineBootstrapHelper.ResolveEnginesRootDir(reDir);
+            yield return Path.Combine(reDir, "engines");
+        }
         string fullBase = Path.GetFullPath(baseDir);
         yield return Path.Combine(fullBase, "engines");
         string? suiteFromGame = Directory.GetParent(fullBase)?.Parent?.FullName;
-        if (!string.IsNullOrWhiteSpace(suiteFromGame)) yield return Path.Combine(suiteFromGame, "engines");
-        string? envHome = Environment.GetEnvironmentVariable("REENGINE_HOME");
-        if (!string.IsNullOrWhiteSpace(envHome) && (!isolated || IsContained(envHome, boundary)))
-            yield return ReEngineBootstrapHelper.ResolveEnginesRootDir(Path.GetFullPath(envHome));
-        if (!isolated) yield return Path.Combine(ReEngineBootstrapHelper.ResolveDefaultSuiteInstallDir(), "engines");
+        foreach ((string? rawS, bool allow) in new[] { (options.SuiteDir, true), (suiteFromGame, true), (cfgSuite, false), (isolated ? null : ReEngineBootstrapHelper.ResolveDefaultSuiteInstallDir(), true) })
+        {
+            if (LauncherContainmentAndModule.TryExpandAllowedRoot(rawS, isolated, boundary, allow) is not { } suite) continue;
+            yield return Path.Combine(suite, "engines");
+            yield return Path.Combine(suite, ReEnginePackagingConstants.SuiteName, "engines");
+        }
     }
 
     private static string? TryResolveExplicitEnginePath(string rawPath, string track, string minVerStr)
@@ -162,12 +170,5 @@ internal static class LauncherLoggerAndRunner
         if (!File.Exists(manifestPath) || !SemVer.TryParse(minVerStr, out SemVer minVer)) return true;
         try { using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(manifestPath)); return doc.RootElement.TryGetProperty("version", out JsonElement p) && SemVer.TryParse(p.GetString(), out SemVer v) && EngineTrackMatcher.IsTrackCompatible(track, v) && v.CompareTo(minVer) >= 0; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return false; }
-    }
-
-    private static bool IsContained(string path, string? boundary)
-    {
-        if (string.IsNullOrWhiteSpace(boundary)) return false;
-        try { _ = AppEnvironment.AssertPathContained(Path.GetFullPath(path), boundary); return true; }
-        catch (InvalidOperationException) { return false; }
     }
 }

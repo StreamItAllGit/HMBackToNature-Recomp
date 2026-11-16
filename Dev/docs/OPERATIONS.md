@@ -1,19 +1,19 @@
-# HMBackToNature-Recomp — Operations Runbook (`v0.2.0`)
+# HMBackToNature-Recomp — Operations Runbook (`v0.2.0-hf.1`)
 
-**Version:** `0.2.0` (`2026-11-15` · Clean-Room `.recomp`, Local `<dataDir>\cache\` AOT & `Schema B` Controls) | **Target Stack:** `.NET 8.0` (`net8.0`) · `reStation v0.2.7` (`0.2.x`) · `reEngine v0.2.1-hf.1` · `Foundation v0.4.1-hf.1`
+**Version:** `0.2.0-hf.1` (`2026-11-15` · Clean-Room `.recomp`, Local `<dataDir>\cache\` AOT, `Schema B` & `HM-12` Fix) | **Target Stack:** `.NET 8.0` (`net8.0`) · `reStation v0.2.7` (`0.2.x`) · `reEngine v0.2.1-hf.1` · `Foundation v0.4.1-hf.1`
 
 ## 1. Local Build, Test & Release Operations
 
 Run all repository commands from PowerShell (`<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp`):
 
 ```powershell
-# 1. Clean-room zero-warning xUnit regression suite (71 synthetic tests, 0 retail assets)
+# 1. Clean-room zero-warning xUnit regression suite (72 synthetic tests, 0 retail assets)
 $env:APP_ISOLATED_TEST = "1"
 dotnet test Dev\HMBackToNatureRecomp.slnx -c Release /p:TreatWarningsAsErrors=true
 
 # 2. Single-pass release packaging (Build + Signed 4-Pillar Installer + Releases\ + Archive\.7z + audit_installer)
 powershell -NoProfile -ExecutionPolicy Bypass `
-  -File "<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\Dev\scripts\build_release.ps1" -Version 0.2.0
+  -File "<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\Dev\scripts\build_release.ps1" -Version 0.2.0-hf.1
 
 # 3. Regenerate clean-room aot-recipe.json metadata from local SLUS-01115 media (zero *.g.cs checked into Git)
 powershell -NoProfile -ExecutionPolicy Bypass `
@@ -34,7 +34,7 @@ python -B "<WORKSPACE_ROOT>\Personal\R&D\Dev\tools\decomp\decomp_cli.py" verify 
 
 # 6. Manual clean-room -mx=9 source snapshot (excludes Archive, Builds, Installers, Releases, .git, bootstrap EXEs, data\rom)
 & "C:\Program Files\7-Zip\7z.exe" a -t7z -mx=9 `
-  "<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\Archive\HMBackToNature-Recomp-v0.2.0-src.7z" `
+  "<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\Archive\HMBackToNature-Recomp-v0.2.0-hf.1-src.7z" `
   "<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\*" `
   "-xr!Archive\*" "-xr!Archive" "-xr!Builds\*" "-xr!Builds" `
   "-xr!Installers\*" "-xr!Installers" "-xr!Releases\*" "-xr!Releases" `
@@ -44,7 +44,7 @@ python -B "<WORKSPACE_ROOT>\Personal\R&D\Dev\tools\decomp\decomp_cli.py" verify 
 
 ## 2. Canonical CLI Contract & Exit Code Taxonomy
 
-### Launcher (`HMBackToNatureRecomp.exe`) & Installer (`HMBackToNatureRecomp-Setup-v0.2.0-win-x64.exe`)
+### Launcher (`HMBackToNatureRecomp.exe`) & Installer (`HMBackToNatureRecomp-Setup-v0.2.0-hf.1-win-x64.exe`)
 - **Isolated Verification Mode (`APP_ISOLATED_TEST=1`):** Both binaries enforce fail-closed path containment against an ephemeral OS-temp `--data-dir` (or safe isolated `--install-dir`). Pass `--tray-only` when running offscreen verification checks.
 - **Launcher Flags:** `--engine-dir`, `--engines-root`, `--reengine-dir`, `--suite-dir`, `--module`, `--profile <lightweight|full|json>`, `--migrate-legacy`, `--confirm-legacy-cleanup`, `--disc`, `--preload-media`, `--execution-tier`, `--jit-bringup`, `--force-zero-rwx`, `--verify`, `--data-dir`, `--config`, `--log-dir`, `--tray-only`, `--dry-run`, `--backend`, `--scale`, `--fps-mode`, `--target-fps`, `--vsync`, `--no-vsync`, `--frames`, `--wait`, `--open-settings`, `--enable-logs`, `--show-fps`, `-h|--help`, `--version`.
 - **Installer Flags (`AllowAutoStart = false`, `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\`):** `--install-dir`/`--dir`, `--profile <lightweight|full>`, `--reengine-dir`, `--suite-dir`, `--silent`, `--verify`, `--uninstall`, `--purge-data`, `--dry-run`, `--data-dir`, `--config`, `--log-dir`, `--skip-bootstrap`, `--dump-ui-preview`, `-h|--help`, `-v|--version`.

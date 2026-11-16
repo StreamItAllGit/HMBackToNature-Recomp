@@ -158,5 +158,21 @@ internal static class LauncherContainmentAndModule
         return TryParseObject(reader.ReadToEnd());
     }
 
+    internal static (string? ReEngineDir, string? SuiteDir) ReadPersistedSuiteDirs(string? cfgPath)
+    {
+        if (string.IsNullOrWhiteSpace(cfgPath) || !File.Exists(cfgPath)) return (null, null);
+        try { return TryParseObject(File.ReadAllText(cfgPath, Encoding.UTF8)) is { } r ? (r["reEngineInstallDir"]?.GetValue<string>(), r["suiteInstallDir"]?.GetValue<string>()) : (null, null); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { return (null, null); }
+    }
+
+    internal static string? TryExpandAllowedRoot(string? raw, bool isolated, string? boundary, bool alwaysAllow)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        string exp = Path.GetFullPath(Environment.ExpandEnvironmentVariables(raw.Trim()));
+        if (!isolated || alwaysAllow) return exp;
+        if (string.IsNullOrWhiteSpace(boundary)) return null;
+        try { _ = AppEnvironment.AssertPathContained(exp, boundary); return exp; } catch (InvalidOperationException) { return null; }
+    }
+
     private static JsonObject? TryParseObject(string raw) { try { return JsonNode.Parse(raw) as JsonObject; } catch (Exception ex) when (ex is System.Text.Json.JsonException) { return null; } }
 }

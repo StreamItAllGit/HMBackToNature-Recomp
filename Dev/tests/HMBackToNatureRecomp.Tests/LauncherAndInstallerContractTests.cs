@@ -12,6 +12,7 @@ using Foundation.Core;
 using Foundation.Installer;
 using HMBackToNatureRecomp.Installer;
 using HMBackToNatureRecomp.Launcher;
+using reStation.Contracts;
 using Xunit;
 using InstallerProgram = HMBackToNatureRecomp.Installer.Program;
 using LauncherProgram = HMBackToNatureRecomp.Launcher.Program;
@@ -164,10 +165,46 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
                 Assert.Contains("--tray-only", capturedPsi.ArgumentList);
             });
         }
-        finally
+        finally { LauncherLoggerAndRunner.LaunchSeamForTests = null; }
+    }
+
+    [Fact]
+    public void Launcher_ResolvesNestedSuiteReEngineAndPersistedSettingsWithoutExplicitReEngineDir()
+    {
+        string isoRoot = Path.Combine(_tempRoot, "iso_suite");
+        string gameDir = Path.Combine(isoRoot, "games", "HMBackToNatureRecomp");
+        string customGameDir = Path.Combine(isoRoot, "custom_app");
+        string dataDir = Path.Combine(isoRoot, "data");
+        string reEngineDir = Path.Combine(isoRoot, "reEngine");
+        string stationDir = Path.Combine(reEngineDir, "engines", "reStation", "v0.2.7");
+        foreach (string dir in new[] { gameDir, customGameDir, Path.Combine(dataDir, "rom"), stationDir })
+            Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(stationDir, "reStation.Player.exe"), "stub");
+        File.WriteAllText(Path.Combine(stationDir, "engine.manifest.json"), """{"engineId":"reStation","version":"0.2.7","compatibleEngineTrack":"0.2.x"}""");
+
+        string repoRoot = ArchitectureAndHygieneTests.FindRepoRoot();
+        string modPath = Path.Combine(repoRoot, "Dev", "module.recomp.json");
+        var manifest = ReStationModuleManifest.LoadFromFile(modPath);
+        File.Copy(modPath, Path.Combine(customGameDir, "module.recomp.json"), true);
+        File.Copy(Path.Combine(repoRoot, "Dev", "src", "HMBackToNatureRecomp.Module", "Manifests", "aot-recipe.json"), Path.Combine(customGameDir, "aot-recipe.json"), true);
+        File.WriteAllText(Path.Combine(dataDir, "rom", "synthetic.cue"), "FILE \"synthetic.bin\" BINARY\n");
+
+        WithIsolatedTestEnv(() =>
         {
-            LauncherLoggerAndRunner.LaunchSeamForTests = null;
-        }
+            var siblingOpts = LauncherCliAndContainment.ParseArgs(["--verify", "--data-dir", dataDir]);
+            string? siblingExe = LauncherLoggerAndRunner.ResolvePlayerExecutable(gameDir, siblingOpts, manifest, out _);
+            Assert.NotNull(siblingExe);
+            Assert.Contains("v0.2.7", siblingExe, StringComparison.OrdinalIgnoreCase);
+
+            var suiteOpts = LauncherCliAndContainment.ParseArgs(["--verify", "--data-dir", dataDir, "--suite-dir", isoRoot]);
+            Assert.Equal(siblingExe, LauncherLoggerAndRunner.ResolvePlayerExecutable(customGameDir, suiteOpts, manifest, out _));
+
+            InstallerLegacyMigrationHelper.PersistInstallProfileSettings(dataDir, gameDir, "full", reEngineDir, isoRoot, new InstallerRuntimeContext(dataDir, null, Path.Combine(isoRoot, "logs"), false, "HMBTN_"));
+            Assert.Equal(siblingExe, LauncherLoggerAndRunner.ResolvePlayerExecutable(customGameDir, siblingOpts, manifest, out _, Path.Combine(dataDir, "settings.json")));
+            LauncherLoggerAndRunner.LaunchSeamForTests = psi => { Assert.Equal(siblingExe, psi.FileName); return 0; };
+            try { Assert.Equal(0, LauncherProgram.Run(["--verify", "--data-dir", dataDir], customGameDir)); }
+            finally { LauncherLoggerAndRunner.LaunchSeamForTests = null; }
+        });
     }
 
     [Fact]
@@ -177,7 +214,7 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
         Assert.Equal("HMBackToNatureRecomp", desc.ProductName);
         Assert.Equal("Harvest Moon - Back to Nature Recompiled", desc.DisplayName);
         Assert.Equal("StreamItAll", desc.Publisher);
-        Assert.Equal("0.2.0", desc.Version);
+        Assert.Equal("0.2.0-hf.1", desc.Version);
         Assert.False(desc.AllowAutoStart);
 
         HostCliOptions host = InstallerArgsAndContainment.ExtractHostArgs(

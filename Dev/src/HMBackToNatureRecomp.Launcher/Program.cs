@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Launcher.Program
-// @purpose: Slim offline Harvest Moon: Back to Nature Recompiled v0.2.0 launcher resolving clean-room .recomp cartridge and side-by-side reStation 0.2.x runtime.
+// @purpose: Slim offline Harvest Moon: Back to Nature Recompiled v0.2.0-hf.1 launcher resolving clean-room .recomp cartridge and side-by-side reStation 0.2.x runtime.
 // @depends-on: System.Reflection, System.Runtime.InteropServices, Foundation.Core, reStation.Contracts
 // @exports: Program
 
@@ -85,7 +85,7 @@ internal static class Program
             string? preloadMedia = LauncherContainmentAndModule.SelectPrimaryPreloadMediaFile(env.DataDirectory, baseDir, modulePath);
             LauncherContainmentAndModule.ValidateByoMediaAvailability(options, env, preloadMedia);
 
-            string? playerExe = LauncherLoggerAndRunner.ResolvePlayerExecutable(baseDir, options, manifest, out string engineDiag);
+            string? playerExe = LauncherLoggerAndRunner.ResolvePlayerExecutable(baseDir, options, manifest, out string engineDiag, env.ConfigFilePath);
             if (playerExe is null)
             {
                 if (LauncherLoggerAndRunner.LaunchSeamForTests is not null &&

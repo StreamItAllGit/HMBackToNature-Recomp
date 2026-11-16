@@ -1,11 +1,11 @@
-# `HMBackToNature-Recomp v0.2.0` — Master Working Tasklist
+# `HMBackToNature-Recomp v0.2.0-hf.1` — Master Working Tasklist
 
-- **Status:** `Step 5 Complete (71/71 Release Tests Passing, Zero Warnings) — Ready for @dean Gate 2 #5 & @inspecter Isolated Verification`
-- **Target Version:** `0.2.0` (`R3` Playable Loop, `<dataDir>\cache\` AOT/RyuJIT & `Schema B` Native Controls)
+- **Status:** `v0.2.0-hf.1 Reconciled (HM-12 Fixed, 72/72 Release Tests) — Ready for @dean Gate 2 #6 & @inspecter QA #5`
+- **Target Version:** `0.2.0-hf.1` (`R3` Playable Loop, `<dataDir>\cache\` AOT/RyuJIT, `Schema B` Controls & `HM-12` Suite Fix)
 - **Detail Level:** `3` *(Verbose Multi-Slice / Active Plan Aligned)*
 - **Last Synced:** `2026-11-15`
 - **Locked Blueprint:** [`0.2.0.2026-11-15.md`](0.2.0.2026-11-15.md) *(Tier A 5-Folder + `APP_ISOLATED_TEST=1` containment amendment)*
-- **Diagnostic Inputs:** [`0.1.0_0938`](../reports/archive/0.1.0.2026-11-14_0938.-.fleet-audit-remediation.md) | [`0.1.1_2115`](../reports/archive/0.1.1.2026-11-14_2115.-.recomp-leak-aot-runtime-and-public-readiness.md) | [`0.1.1_0325`](../reports/archive/0.1.1.2026-11-15_0325.-.playtest-gl-stall-joypad-aspect-and-schema-b-controls.md)
+- **Diagnostic Inputs:** [`0.1.0_0938`](../reports/archive/0.1.0.2026-11-14_0938.-.fleet-audit-remediation.md) | [`0.1.1_2115`](../reports/archive/0.1.1.2026-11-14_2115.-.recomp-leak-aot-runtime-and-public-readiness.md) | [`0.1.1_0325`](../reports/archive/0.1.1.2026-11-15_0325.-.playtest-gl-stall-joypad-aspect-and-schema-b-controls.md) | [`0.2.0_04`](../reports/archive/0.2.0.2026-11-15_04.-.isolated-verification-fail.md)
 
 ---
 
@@ -27,5 +27,5 @@
   - Updated [`HMBackToNatureRecomp.Installer`](../../src/HMBackToNatureRecomp.Installer/Program.cs) + [`HMBackToNatureRecomp.Launcher`](../../src/HMBackToNatureRecomp.Launcher/Program.cs) onto `Foundation v0.4.1-hf.1` (`AppEnvironment`, `InstallerRuntimeContext`, `APP_ISOLATED_TEST=1` fail-closed containment, `--profile` normalization, `--tray-only` / `--verify`, `wizard.DrawToBitmap` UI preview) + `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\`, dark `4`-pillar chrome, BYO SHA-256 bootstrap & `data\rom\` preservation, and `F1 -> Keybinds` copy alignment.
 
 - [ ] **HM-205 (`T6` + `T7`, Wave 3–5 `devv-tests` + `@dean` Gate 2 + `@inspecter` + `@tessa`):**
-  - `[x]` Extended [`HMBackToNatureRecomp.Tests`](../../tests/HMBackToNatureRecomp.Tests/HMBackToNatureRecomp.Tests.csproj) (`71/71` passing, `0` warnings) covering `.decomp` AOT/RyuJIT/host ABI/collectible unload (`0` byte leaks), `IRecompQuickSaveProvider` `"OVLY"` round-trip, `Schema B` + `0x0DU`/`0x01U`/`0x1D` Title bridge, `Slus01115SubTickHook` `0x02U`/`0x06U` & bounded pacing, `"original"` timing default, `APP_ISOLATED_TEST=1` & `--profile` containment, Tier A 5-Folder layout, Zero-PII across tracked files, and `RETAIL_LEAK_COUNT = 0`.
-  - `[ ]` Clear `@dean` Gate 2 #5, build single-pass `Installers\` & `Releases\`, run `@inspecter` isolated OS-temp `APP_ISOLATED_TEST=1` verification, archive `Archive\pre-scrub-v0.2.0.7z`, delete `4` stale `swarm-devv-*` branches, rewrite Git history via `git-filter-repo`, finalize [`v0.2.0-aot-and-schema-b.md`](../architecture/v0.2.0-aot-and-schema-b.md), and sync Root Quartet, Manual Shelf, Notion, and GitHub Release via `@tessa`.
+  - `[x]` Extended [`HMBackToNatureRecomp.Tests`](../../tests/HMBackToNatureRecomp.Tests/HMBackToNatureRecomp.Tests.csproj) (`72/72` passing, `0` warnings) covering `<dataDir>\cache\` AOT/RyuJIT/host ABI/collectible unload (`0` byte leaks), `IRecompQuickSaveProvider` `"OVLY"` round-trip, `Schema B` + `0x0DU`/`0x01U`/`0x1D` Title bridge, `Slus01115SubTickHook` `0x02U`/`0x06U` & bounded pacing, `"original"` timing default, `APP_ISOLATED_TEST=1` (`<suite>\games\<game>\data` boundary + `HM-12` suite/settings discovery) & `--profile` containment, Tier A 5-Folder layout, Zero-PII across tracked files, and `RETAIL_LEAK_COUNT = 0`.
+  - `[ ]` Clear `@dean` Gate 2 #6, build single-pass `v0.2.0-hf.1` `Installers\` & `Releases\`, run `@inspecter` isolated OS-temp `APP_ISOLATED_TEST=1` verification (QA #5), archive `Archive\pre-scrub-v0.2.0.7z`, delete `4` stale `swarm-devv-*` branches, rewrite Git history via `git-filter-repo`, finalize [`v0.2.0-aot-and-schema-b.md`](../architecture/v0.2.0-aot-and-schema-b.md), and sync Root Quartet, Manual Shelf, Notion, and GitHub Release `v0.2.0-hf.1` via `@tessa`.

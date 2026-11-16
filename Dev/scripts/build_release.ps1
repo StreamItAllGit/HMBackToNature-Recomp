@@ -359,7 +359,7 @@ if (-not $SkipSourceArchive) {
     if (Test-Path -LiteralPath $srcArchive) { Remove-Item -LiteralPath $srcArchive -Force }
     Push-Location $root
     try {
-        $srcArgs = @("a", "-t7z", "-mx=9", "-mmt=on", "-xr!bin", "-xr!obj", "-xr!logs", "-xr!.vs", "-xr!*.user", "-xr!*.Generated.dll", "-xr!*.g.cs",
+        $srcArgs = @("a", "-t7z", "-mx=9", "-mmt=on", "-xr!bin", "-xr!obj", "-xr!logs", "-xr!Dev\data", "-xr!data", "-xr!.vs", "-xr!*.user", "-xr!*.Generated.dll", "-xr!*.g.cs",
             $srcArchive, "Dev", "README.md", "FEATURES.md", "ROADMAP.md", "CHANGELOG.md", "AGENTS.md", "LICENSE", "active.state")
         & $sevenZip @srcArgs | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "7z failed for $srcArchive" }

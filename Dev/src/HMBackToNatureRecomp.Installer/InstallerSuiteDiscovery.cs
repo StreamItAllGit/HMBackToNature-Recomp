@@ -53,7 +53,11 @@ internal static class InstallerSuiteDiscovery
     {
         yield return targetEnginesRoot;
         string? inferred = Directory.GetParent(Path.GetFullPath(installDir))?.Parent?.FullName;
-        if (!string.IsNullOrWhiteSpace(inferred)) yield return Path.Combine(inferred, "engines");
+        if (!string.IsNullOrWhiteSpace(inferred))
+        {
+            yield return Path.Combine(inferred, "engines");
+            yield return Path.Combine(inferred, ReEnginePackagingConstants.SuiteName, "engines");
+        }
         yield return Path.Combine(Path.GetFullPath(installDir), "engines");
         string? envHome = Environment.GetEnvironmentVariable("REENGINE_HOME");
         if (!string.IsNullOrWhiteSpace(envHome) && (!isolatedTest || IsContained(envHome, boundary)))

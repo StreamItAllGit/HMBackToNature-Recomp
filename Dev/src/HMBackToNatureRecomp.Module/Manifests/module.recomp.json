@@ -4,7 +4,7 @@
   "title": "Harvest Moon: Back to Nature",
   "displayName": "Harvest Moon: Back to Nature (Recomp)",
   "platformId": "ps1",
-  "version": "0.2.0",
+  "version": "0.2.0-hf.1",
   "engineId": "reStation",
   "engineVersion": "0.2.7",
   "compatibleEngineTrack": "0.2.x",

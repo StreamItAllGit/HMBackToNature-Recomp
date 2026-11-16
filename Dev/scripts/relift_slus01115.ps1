@@ -192,7 +192,7 @@ if (-not $VerifyOnly -and -not [string]::IsNullOrWhiteSpace($DiscPath)) {
             '--module-id', 'hmbacktonature-recomp',
             '--serial', 'SLUS-01115',
             '--title', 'Harvest Moon: Back to Nature',
-            '--version', '0.2.0',
+            '--version', '0.2.0-hf.1',
             '--execution-tier', 'aotWithJitFallback'
         ))
         if ($CompileCache -and -not [string]::IsNullOrWhiteSpace($DataDir)) {

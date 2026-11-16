@@ -19,7 +19,7 @@ internal sealed record LauncherCliOptions(
 
 internal static class LauncherCliAndContainment
 {
-    internal const string ProductVersion = "0.2.0";
+    internal const string ProductVersion = "0.2.0-hf.1";
     internal const bool AllowAutoStart = false;
     internal const string UmbrellaSubpath = @"StreamItAll\reEngine\games\HMBackToNatureRecomp";
 
@@ -134,13 +134,18 @@ internal static class LauncherCliAndContainment
     {
         string full = Path.GetFullPath(dataDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         string? parent = Path.GetDirectoryName(full);
-        if (!string.IsNullOrWhiteSpace(parent) && string.Equals(Path.GetFileName(full), "data", StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(parent) || !string.Equals(Path.GetFileName(full), "data", StringComparison.OrdinalIgnoreCase))
+            return full;
+        string? gamesParent = Directory.GetParent(parent)?.FullName;
+        if (!string.IsNullOrWhiteSpace(gamesParent) && string.Equals(Path.GetFileName(gamesParent), "games", StringComparison.OrdinalIgnoreCase))
         {
-            string? root = Path.GetPathRoot(parent)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            if (!string.Equals(root, parent.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
-                return parent;
+            string? suite = Path.GetDirectoryName(gamesParent);
+            string? suiteRoot = string.IsNullOrWhiteSpace(suite) ? null : Path.GetPathRoot(suite)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (!string.IsNullOrWhiteSpace(suite) && !string.Equals(suiteRoot, suite.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+                return suite;
         }
-        return full;
+        string? root = Path.GetPathRoot(parent)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return !string.Equals(root, parent.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase) ? parent : full;
     }
 
     private static List<string> ExpandEqualsTokens(IReadOnlyList<string> rawArgs)
