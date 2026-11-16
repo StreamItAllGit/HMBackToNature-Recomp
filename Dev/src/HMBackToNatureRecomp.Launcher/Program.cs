@@ -27,7 +27,7 @@ internal static class Program
     {
         if (args.Length > 0 && !Console.IsOutputRedirected && !Console.IsErrorRedirected && OperatingSystem.IsWindows())
         {
-            try { _ = AttachConsole(AttachParentProcess); } catch (EntryPointNotFoundException) { }
+            try { _ = AttachConsole(AttachParentProcess); } catch (EntryPointNotFoundException ex) { _ = ex; }
         }
         try { return Run(args); }
         finally { Console.Out.Flush(); Console.Error.Flush(); }

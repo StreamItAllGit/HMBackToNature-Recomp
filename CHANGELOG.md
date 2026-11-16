@@ -18,7 +18,7 @@ All notable changes to `HMBackToNature-Recomp` are documented in this file follo
 
 ### Fixed
 - Eliminated `HM-03` cold-boot VBlank stalls (`No VBlank within 2s`), mid-frame `0xC00000FD` recursion overflow, and `[ENH]` sub-tick timing feedback stalls (`Slus01115SubTickHook` `maxBudget` clamp, non-sleep final sub-frame, `0x02U`/`0x06U` overlay restriction, `TitleOverlayId = 0x0DU`/`SplashOverlayId = 0x01U` + phase `0x1D` Title bridge) alongside `reStation v0.2.7` kernel `ToT[0]`/`IntRP`/SIO0/`IRecompQuickSaveProvider`/pre-hook input ordering/`--jit-bringup` `ExitCode = 5` fixes.
-- Removed consumer `600ms` spin loops, `2400ms` dry-preview timers, retired `--test-mode`/`Sandbox\` harness artifacts, and `DrawToBitmap` workarounds.
+- Removed consumer `600ms` spin loops, `2400ms` dry-preview timers, and retired `--test-mode`/`Sandbox\` harness artifacts, replacing preview capture with direct offscreen `wizard.DrawToBitmap` rendering.
 - Scrubbed workstation paths, usernames, raw UUIDs, and local `file:` URI links across tracked manifests, code-workspace, docs, plans, and archived reports.
 
 ### Removed
