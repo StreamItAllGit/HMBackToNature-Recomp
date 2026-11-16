@@ -19,7 +19,7 @@ internal sealed record LauncherCliOptions(
 
 internal static class LauncherCliAndContainment
 {
-    internal const string ProductVersion = "0.2.0-hf.1";
+    internal const string ProductVersion = "0.2.0-hf.2";
     internal const bool AllowAutoStart = false;
     internal const string UmbrellaSubpath = @"StreamItAll\reEngine\games\HMBackToNatureRecomp";
 

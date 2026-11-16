@@ -214,7 +214,7 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
         Assert.Equal("HMBackToNatureRecomp", desc.ProductName);
         Assert.Equal("Harvest Moon - Back to Nature Recompiled", desc.DisplayName);
         Assert.Equal("StreamItAll", desc.Publisher);
-        Assert.Equal("0.2.0-hf.1", desc.Version);
+        Assert.Equal("0.2.0-hf.2", desc.Version);
         Assert.False(desc.AllowAutoStart);
 
         HostCliOptions host = InstallerArgsAndContainment.ExtractHostArgs(

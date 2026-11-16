@@ -1,15 +1,15 @@
 # HMBackToNature-Recomp
 
-**Version:** `0.2.0-hf.1` (`2026-11-15` · Clean-Room `.recomp`, Local AOT, `Schema B` Controls & Suite Discovery Fix) | **Engine Stack:** `reStation v0.2.7` (`0.2.x`) · `reEngine v0.2.1-hf.1` · `Foundation v0.4.1-hf.1` | **Platform:** Windows `x64` (`.NET 8.0`)
+**Version:** `0.2.0-hf.2` (`2026-11-15` · Clean-Room `.recomp`, Local AOT, `Schema B` & Suite Discovery Fix) | **Engine Stack:** `reStation v0.2.7` (`0.2.x`) · `reEngine v0.2.1-hf.1` · `Foundation v0.4.1-hf.1` | **Platform:** Windows `x64` (`.NET 8.0`)
 
 Clean-room static PlayStation 1 recompilation module for the North American retail release of *Harvest Moon: Back to Nature* (`SLUS-01115`). Built as the lockstep proving ground (**Gate #2**, alongside `KingsFieldRecomp`) on `reStation` and `reEngine`, consuming the read-only `HarvestMoonBackToNature-PlayStation` (`D4/S4`) research oracle without bundling any retail assets or generated retail C# code.
 
 > [!NOTE]
-> **100% Pure Simulation + Presentation Modernization:** Stamina, game clock, rucksack limits, shipping prices, RNG, and unshipped co-op remain completely authentic to retail `SLUS-01115`. Building on `v0.1.1`'s verified `R2` `OpenGL 3.3 Core` Title Screen execution (`1,200` frames), `v0.2.0-hf.1` ships a clean-room zero-`*.g.cs` module with local `<dataDir>\cache\` AOT, `21`-action `Schema B` controls, `4:3` default framing, offline suite discovery (`HM-12`), `72/72` zero-warning Release tests, and isolated `APP_ISOLATED_TEST=1` QA #5 `PASS` (`RETAIL_LEAK_COUNT = 0`).
+> **100% Pure Simulation + Presentation Modernization:** Stamina, game clock, rucksack limits, shipping prices, RNG, and unshipped co-op remain completely authentic to retail `SLUS-01115`. Building on `v0.1.1`'s verified `R2` `OpenGL 3.3 Core` Title Screen execution (`1,200` frames), `v0.2.0-hf.2` builds on `v0.2.0-hf.1`'s clean-room zero-`*.g.cs` module with local `<dataDir>\cache\` AOT, `21`-action `Schema B` controls, `4:3` default framing, offline suite discovery (`HM-12`), `72/72` zero-warning Release tests, isolated `APP_ISOLATED_TEST=1` QA #5 `PASS`, and clean historical/doc parity (`RETAIL_LEAK_COUNT = 0`).
 
 ---
 
-## 1. Key Capabilities (`v0.2.0-hf.1`)
+## 1. Key Capabilities (`v0.2.0-hf.2`)
 
 - **Clean-Room Zero-`*.g.cs` Package & Local `<dataDir>\cache\` AOT (`14` Modules):** [`HMBackToNatureRecomp.recomp`](Dev/module.recomp.json) ships strictly clean-room contracts and [`aot-recipe.json`](Dev/src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json) covering primary `SLUS_011.15` (`.text` `0x80010000..0x8005E800`, `0x4E800` bytes / `1,682` entries across `0x80011270..0x80048AE4`, `pc0 = 0x80011278`) plus `13` overlays (`Parts 8, 10, 11, 15, 17, 19, 21, 23, 25, 27, 28, 30, 31`). On first launch after BYO `SLUS-01115` verification, `reStation` compiles `<dataDir>\cache\hmbacktonature-recomp\<cacheKey>\hmbacktonature-recomp.Generated.dll` locally and loads overlays in collectible `AssemblyLoadContext`s (`aotWithJitFallback`; optional `--jit-bringup`).
 - **Virtual Disc, Dual-Slot Overlay & Guard Subsystems:**
@@ -18,14 +18,14 @@ Clean-room static PlayStation 1 recompilation module for the North American reta
 - **Modern PC `Schema B` Controls (`21` Action IDs / `15` UI Rows):** Context-aware native routing ([`Slus01115InputProfile.cs`](Dev/src/HMBackToNatureRecomp.Module/Input/Slus01115InputProfile.cs), [`Slus01115NativeActionHook.cs`](Dev/src/HMBackToNatureRecomp.Module/Input/Slus01115NativeActionHook.cs)), `isometricMoveMode` (`cropGrid` / `screenSpace`), `controllerDpadMode` (`quickActions` / `dpadWalkStickRun` / `stickWalkDpadRun`), `"PRESS START"` `!gameplay` bridge, `F1 -> Keybinds` slide-over drawer, `schemaVersion: 2` settings migration (`useGlobalFormatRules = true`, `isWidescreen16By9 = false`), and `F5`/`F9` `"RST1"`+`"RSTX"` quick saves.
 - **Clean-Root Launcher, Recursive BYO Discovery & 4-Pillar Installer:**
   - `< 2 MB` `HMBackToNatureRecomp.exe` auto-discovers nested `data\rom\<subDir>\` `.cue`/`.chd`/`.iso`/`.bin` images, resolves `<suiteRoot>\reEngine\engines` and persisted `settings.json` suite paths offline, validates `8` required ISO entries + optional `license_data.dat` via SHA-256, and honors fail-closed `APP_ISOLATED_TEST=1` containment with `--data-dir` plus `--tray-only` / `--verify` diagnostics.
-  - Signed 4-pillar `HMBackToNatureRecomp-Setup-v0.2.0-hf.1-win-x64.exe` (`AllowAutoStart = false`, `--profile Lightweight|Full`, `--reengine-dir`) installs cleanly under `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\` while preserving `data\rom\` and `saves\`.
+  - Signed 4-pillar `HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe` (`AllowAutoStart = false`, `--profile Lightweight|Full`, `--reengine-dir`) installs cleanly under `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\` while preserving `data\rom\` and `saves\`.
 
 ---
 
 ## 2. Quick Start & Prerequisites
 
 ### End-User Setup
-1. Install using `Installers\HMBackToNatureRecomp-Setup-v0.2.0-hf.1-win-x64.exe` (default install directory: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp`, zero background startup entries).
+1. Install using `Installers\HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe` (default install directory: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp`, zero background startup entries).
 2. Drop your own Redump-verified USA `SLUS-01115` disc image into `data\rom\` (`%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\data\rom\` or portable `.\data\rom\`; nested subdirectories are scanned automatically).
 3. Verify your retail media and launch:
    ```powershell
@@ -46,7 +46,7 @@ Clean-room static PlayStation 1 recompilation module for the North American reta
 ## 3. Essential CLI Flags & Canonical Exit Codes
 
 - **Launcher (`HMBackToNatureRecomp.exe`):** `--disc`, `--preload-media`, `--verify`, `--module`, `--engine-dir`, `--engines-root`, `--reengine-dir`, `--suite-dir`, `--profile`, `--execution-tier`, `--jit-bringup`, `--force-zero-rwx`, `--migrate-legacy`, `--confirm-legacy-cleanup`, `--data-dir`, `--config`, `--log-dir`, `--port`, `--backend`, `--scale`, `--fps-mode`, `--target-fps`, `--vsync`, `--no-vsync`, `--frames`, `--wait`, `--tray-only`, `--dry-run`, `--open-settings`, `--enable-logs`, `--show-fps`, `-h|--help`, `-v|--version`.
-- **Installer (`HMBackToNatureRecomp-Setup-v0.2.0-hf.1-win-x64.exe`):** `--install-dir`/`--dir`, `--profile <lightweight|full>`, `--reengine-dir`, `--suite-dir`, `--engine-dir`, `--silent`, `--verify`, `--uninstall`, `--purge-data`, `--dry-run`, `--data-dir`, `--log-dir`, `--config`, `--skip-bootstrap`, `--dump-ui-preview`, `-h|--help`, `-v|--version`.
+- **Installer (`HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe`):** `--install-dir`/`--dir`, `--profile <lightweight|full>`, `--reengine-dir`, `--suite-dir`, `--engine-dir`, `--silent`, `--verify`, `--uninstall`, `--purge-data`, `--dry-run`, `--data-dir`, `--log-dir`, `--config`, `--skip-bootstrap`, `--dump-ui-preview`, `-h|--help`, `-v|--version`.
 - **Exit Codes:** `0` Success / Help / Version · `1` Fatal runtime or `--verify` fault · `2` Bad CLI usage · `3` Fail-closed `AppEnvironment` / `InstallerRuntimeContext` containment violation · `4` Missing engine, module, or BYO `SLUS-01115` media / SHA mismatch · `5` `--jit-bringup` fail-fast assert/watchdog (`0x800129E8`) · `130` Cancelled (`SIGINT`).
 
 ---

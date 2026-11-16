@@ -165,7 +165,7 @@ public sealed class ArchitectureAndHygieneTests
             using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(path));
             JsonElement root = doc.RootElement;
             Assert.Equal("hmbacktonature-recomp", root.GetProperty("moduleId").GetString());
-            Assert.Equal("0.2.0-hf.1", root.GetProperty("version").GetString());
+            Assert.Equal("0.2.0-hf.2", root.GetProperty("version").GetString());
             Assert.Equal("reStation", root.GetProperty("engineId").GetString());
             Assert.Equal("0.2.7", root.GetProperty("engineVersion").GetString());
             Assert.Equal("0.2.x", root.GetProperty("compatibleEngineTrack").GetString());
@@ -197,7 +197,7 @@ public sealed class ArchitectureAndHygieneTests
         Assert.True(File.Exists(appManifestPath), $"Missing manifest: {appManifestPath}");
         using JsonDocument appDoc = JsonDocument.Parse(File.ReadAllText(appManifestPath));
         JsonElement appRoot = appDoc.RootElement;
-        Assert.Equal("0.2.0-hf.1", appRoot.GetProperty("version").GetString());
+        Assert.Equal("0.2.0-hf.2", appRoot.GetProperty("version").GetString());
         Assert.Equal("0.2.0", appRoot.GetProperty("activeMilestone").GetString());
         Assert.Equal("0.4.1-hf.1", appRoot.GetProperty("sdkVersion").GetString());
         Assert.Equal("reStation", appRoot.GetProperty("engineId").GetString());

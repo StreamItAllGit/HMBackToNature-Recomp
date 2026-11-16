@@ -1,6 +1,6 @@
 # Architecture Guide — HMBackToNature-Recomp
 
-- **Last Updated:** `2026-11-15` (`v0.2.0-hf.1` — Clean-Room `.recomp`, Local `<dataDir>\cache\` AOT, `Schema B` & `HM-12` Suite Fix)
+- **Last Updated:** `2026-11-15` (`v0.2.0-hf.2` — Clean-Room `.recomp`, Local `<dataDir>\cache\` AOT, `Schema B` & `HM-12` Suite Fix)
 - **Solution:** [`Dev/HMBackToNatureRecomp.slnx`](../HMBackToNatureRecomp.slnx) (`4` `.NET 8.0` projects, Zero Warnings)
 - **Ecosystem Stack:** `Foundation v0.4.1-hf.1` · `reEngine v0.2.1-hf.1` (`0.2.x` suite) · `reStation v0.2.7` (`0.2.x` track, Gate #2)
 - **Spoke Deep-Dives:** [`architecture/v0.2.0-aot-and-schema-b.md`](architecture/v0.2.0-aot-and-schema-b.md)
@@ -9,7 +9,7 @@
 
 ## 1. Architectural Strategy (Slim Clean-Room Module + Local AOT)
 
-`HMBackToNature-Recomp` is a **100% Pure Simulation + Presentation Modernization** module for North American *Harvest Moon: Back to Nature* (`SLUS-01115`). Beginning in `v0.2.0` (`v0.2.0-hf.1`), **zero** generated C# files (`*.g.cs`) or compiled game DLLs (`*.Generated.dll`) live in Git or installer packages. Instead, the distributed `HMBackToNatureRecomp.recomp` archive contains only clean-room contracts, subsystem guards, `module.recomp.json`, and `aot-recipe.json`. On cold launch after BYO `SLUS-01115` SHA-256 verification, `reStation` generates and compiles `<dataDir>\cache\hmbacktonature-recomp\<cacheKey>\hmbacktonature-recomp.Generated.dll` (and `bringup.profile.json` during `--jit-bringup`) locally on the player's machine and loads it via a collectible `AssemblyLoadContext`.
+`HMBackToNature-Recomp` is a **100% Pure Simulation + Presentation Modernization** module for North American *Harvest Moon: Back to Nature* (`SLUS-01115`). Beginning in `v0.2.0` (`v0.2.0-hf.1` / `v0.2.0-hf.2`), **zero** generated C# files (`*.g.cs`) or compiled game DLLs (`*.Generated.dll`) live in Git or installer packages. Instead, the distributed `HMBackToNatureRecomp.recomp` archive contains only clean-room contracts, subsystem guards, `module.recomp.json`, and `aot-recipe.json`. On cold launch after BYO `SLUS-01115` SHA-256 verification, `reStation` generates and compiles `<dataDir>\cache\hmbacktonature-recomp\<cacheKey>\hmbacktonature-recomp.Generated.dll` (and `bringup.profile.json` during `--jit-bringup`) locally on the player's machine and loads it via a collectible `AssemblyLoadContext`.
 
 | Layer / Project | Responsibility | Primary Files |
 | :--- | :--- | :--- |

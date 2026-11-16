@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Launcher.Program
-// @purpose: Slim offline Harvest Moon: Back to Nature Recompiled v0.2.0-hf.1 launcher resolving clean-room .recomp cartridge and side-by-side reStation 0.2.x runtime.
+// @purpose: Slim offline Harvest Moon: Back to Nature Recompiled v0.2.0-hf.2 launcher resolving clean-room .recomp cartridge and side-by-side reStation 0.2.x runtime.
 // @depends-on: System.Reflection, System.Runtime.InteropServices, Foundation.Core, reStation.Contracts
 // @exports: Program
 

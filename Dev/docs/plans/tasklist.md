@@ -1,7 +1,7 @@
-# `HMBackToNature-Recomp v0.2.0-hf.1` — Master Working Tasklist
+# `HMBackToNature-Recomp v0.2.0-hf.2` — Master Working Tasklist
 
-- **Status:** `Complete — v0.2.0-hf.1 Verified & Synced`
-- **Target Version:** `0.2.0-hf.1` (`R3` Playable Loop, `<dataDir>\cache\` AOT/RyuJIT, `Schema B` Controls & `HM-12` Suite Fix)
+- **Status:** `v0.2.0-hf.2 Lockstep & Historical Doc Parity Ready (Building on v0.2.0-hf.1 QA #5 PASS)`
+- **Target Version:** `0.2.0-hf.2` (`R3` Playable Loop, `<dataDir>\cache\` AOT/RyuJIT, `Schema B` Controls, `HM-12` Suite Fix & Clean History/Doc Parity)
 - **Detail Level:** `3` *(Verbose Multi-Slice / Active Plan Aligned)*
 - **Last Synced:** `2026-11-15`
 - **Locked Blueprint:** [`0.2.0.2026-11-15.md`](0.2.0.2026-11-15.md) *(Tier A 5-Folder + `APP_ISOLATED_TEST=1` containment amendment)*
@@ -28,4 +28,4 @@
 
 - [x] **HM-205 (`T6` + `T7`, Wave 3–5 `devv-tests` + `@dean` Gate 2 + `@inspecter` + `@tessa`):**
   - `[x]` Extended [`HMBackToNatureRecomp.Tests`](../../tests/HMBackToNatureRecomp.Tests/HMBackToNatureRecomp.Tests.csproj) (`72/72` passing, `0` warnings) covering `<dataDir>\cache\` AOT/RyuJIT/host ABI/collectible unload (`0` byte leaks), `IRecompQuickSaveProvider` `"OVLY"` round-trip, `Schema B` + `0x0DU`/`0x01U`/`0x1D` Title bridge, `Slus01115SubTickHook` `0x02U`/`0x06U` & bounded pacing, `"original"` timing default, `APP_ISOLATED_TEST=1` (`<suite>\games\<game>\data` boundary + `HM-12` suite/settings discovery) & `--profile` containment, Tier A 5-Folder layout, Zero-PII across tracked files, and `RETAIL_LEAK_COUNT = 0`.
-  - `[x]` Cleared `@dean` Gate 2 #6 (`e0ba1b6`), built single-pass `v0.2.0-hf.1` `Installers\` & `Releases\` (`audit_installer.ps1` `Passed: True`), passed `@inspecter` isolated OS-temp `APP_ISOLATED_TEST=1` QA #5 ([`0.2.0_05`](../reports/archive/0.2.0-hf.1.2026-11-15_05.-.isolated-verification-pass.md): `HM-12` bare & suite `--verify` `ExitCode = 0` without `--reengine-dir`, Cold/Warm AOT, `OpenGL` `4:3`, Enhanced `120 FPS`, `--jit-bringup` `ExitCode = 5`, `TEMP_EXISTS_AFTER_PURGE=False`, `RETAIL_ROM_COUNT=0`), archived `Archive\pre-scrub-v0.2.0.7z`, deleted `4` stale `swarm-devv-*` branches, finalized [`v0.2.0-aot-and-schema-b.md`](../architecture/v0.2.0-aot-and-schema-b.md), and synced Root Quartet, Manual Shelf & Notion via `@tessa` (ready for final Step 5 `git-filter-repo` history scrub + GitHub Release `v0.2.0-hf.1`).
+  - `[x]` Cleared `@dean` Gate 2, built single-pass `v0.2.0-hf.1` / `v0.2.0-hf.2` `Installers\` & `Releases\` (`audit_installer.ps1` `Passed: True`), passed `@inspecter` isolated OS-temp `APP_ISOLATED_TEST=1` QA #5 ([`0.2.0_05`](../reports/archive/0.2.0-hf.1.2026-11-15_05.-.isolated-verification-pass.md): `HM-12` bare & suite `--verify` `ExitCode = 0` without `--reengine-dir`, Cold/Warm AOT, `OpenGL` `4:3`, Enhanced `120 FPS`, `--jit-bringup` `ExitCode = 5`, `TEMP_EXISTS_AFTER_PURGE=False`, `RETAIL_ROM_COUNT=0`), scrubbed historical plans/reports/`CHANGELOG.md`/`Builds\v0.1.1\AGENTS.md`, archived `Archive\pre-scrub-v0.2.0.7z`, deleted `4` stale `swarm-devv-*` branches, finalized [`v0.2.0-aot-and-schema-b.md`](../architecture/v0.2.0-aot-and-schema-b.md), and synced Root Quartet, Manual Shelf & GitHub Release `v0.2.0-hf.2`.

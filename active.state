@@ -7,7 +7,7 @@
   "containerTier": "Tier A (5-Folder)",
   "ecosystemTier": "Tier3_Standalone",
   "appArchetype": "RECOMP",
-  "version": "0.2.0-hf.1",
+  "version": "0.2.0-hf.2",
   "activeMilestone": "0.2.0",
   "goalMajorVersion": "1.0.0",
   "stateChangedDate": "2026-11-15",
@@ -25,6 +25,6 @@
     "isInspecterVerified": true,
     "isTessaSynced": true
   },
-  "notes": "HMBackToNature-Recomp v0.2.0-hf.1 (Tier A 5-Folder, Foundation v0.4.1-hf.1, reEngine v0.2.1-hf.1, reStation v0.2.7): @dean Gate 2 #6 PASS + @inspecter Isolated OS-Temp QA #5 PASS + @tessa Root Quartet, Manual Shelf & Notion Hub synced (72/72 tests, HM-12 verified offline without --reengine-dir, Cold/Warm AOT, OpenGL 4:3, Enhanced 120 FPS, --jit-bringup ExitCode=5, 0 leaks). Ready for final Step 5 git-filter-repo scrub, tag v0.2.0-hf.1, push, and GitHub Release.",
-  "updatedAtUtc": "2026-11-16T02:25:00.000Z"
+  "notes": "HMBackToNature-Recomp v0.2.0-hf.2 (Tier A 5-Folder, Foundation v0.4.1-hf.1, reEngine v0.2.1-hf.1, reStation v0.2.7): lockstep v0.2.0-hf.2 release preserving HM-12 suite discovery, Slus01115* + OVLY gameplay fixes, and 72/72 Release /warnaserror tests while scrubbing all historical doc/plan/report/Builds AGENTS.md retired-harness references.",
+  "updatedAtUtc": "2026-11-16T02:40:00.000Z"
 }

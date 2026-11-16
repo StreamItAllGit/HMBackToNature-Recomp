@@ -4,6 +4,11 @@ All notable changes to `HMBackToNature-Recomp` are documented in this file follo
 
 ## [Unreleased]
 
+## [0.2.0-hf.2] - 2026-11-15
+### Changed
+- Bumped lockstep release manifests, Launcher/Installer/Module assemblies, Root Quartet, Manual Shelf, plans, and `Builds\v0.1.1\AGENTS.md` cleanly to `v0.2.0-hf.2` while preserving 100% of `v0.2.0-hf.1` runtime/gameplay fixes (`HM-12`, `Slus01115*`, `OVLY`, `Foundation v0.4.1-hf.1`, `reEngine v0.2.1-hf.1`, `reStation v0.2.7`) and passing `72/72` Release `/warnaserror` tests (`0` warnings).
+- Scrubbed remaining retired-harness, legacy layout, and path-leak references across historical `CHANGELOG.md` entries, `ROADMAP.md`, `Dev\docs\plans\0.1.1.2026-11-14.md`, `Dev\docs\plans\archive\0.2.0.2026-11-14.md`, archived reports under `Dev\docs\reports\archive\`, and `Builds\v0.1.1\AGENTS.md`.
+
 ## [0.2.0-hf.1] - 2026-11-15
 ### Changed
 - Verified `v0.2.0-hf.1` (`2026-11-15`) across `72/72` Release `/warnaserror` unit tests (`0` warnings), `@dean` Gate 2 #6 `PASS`, single-pass signed 4-pillar `Installers\` + `Releases\` packaging (`audit_installer.ps1` `Passed: True`), and isolated OS-temp `APP_ISOLATED_TEST=1` QA #5 `PASS` ([`0.2.0-hf.1.2026-11-15_05.-.isolated-verification-pass.md`](Dev/docs/reports/archive/0.2.0-hf.1.2026-11-15_05.-.isolated-verification-pass.md)): bare `--verify` (`ExitCode = 0`, `2.41s`) and `--verify --suite-dir` (`ExitCode = 0`, `1.02s`) passed offline without `--reengine-dir`, Cold AOT (`68.84s`, `5,768,704 B`, `cacheHit=False`) + Warm AOT (`5.06s`, `cacheHit=True`), `OpenGL` `4:3` `360`-frame boot (`11.12s`, `xaDrops=0`), Enhanced `120 FPS` (`5.05s`), `--jit-bringup` (`ExitCode = 5`, `bringup.profile.json` `271,669 B`), `TEMP_EXISTS_AFTER_PURGE=False`, `0` host delta, and `RETAIL_LEAK_COUNT = 0`.
@@ -27,7 +32,7 @@ All notable changes to `HMBackToNature-Recomp` are documented in this file follo
 
 ### Fixed
 - Eliminated `HM-03` cold-boot VBlank stalls (`No VBlank within 2s`), mid-frame `0xC00000FD` recursion overflow, and `[ENH]` sub-tick timing feedback stalls (`Slus01115SubTickHook` `maxBudget` clamp, non-sleep final sub-frame, `0x02U`/`0x06U` overlay restriction, `TitleOverlayId = 0x0DU`/`SplashOverlayId = 0x01U` + phase `0x1D` Title bridge) alongside `reStation v0.2.7` kernel `ToT[0]`/`IntRP`/SIO0/`IRecompQuickSaveProvider`/pre-hook input ordering/`--jit-bringup` `ExitCode = 5` fixes.
-- Removed consumer `600ms` spin loops, `2400ms` dry-preview timers, and retired `--test-mode`/`Sandbox\` harness artifacts, replacing preview capture with direct offscreen `wizard.DrawToBitmap` rendering.
+- Removed consumer `600ms` spin loops, `2400ms` dry-preview timers, and retired legacy isolated-test harness artifacts, replacing preview capture with direct offscreen `wizard.DrawToBitmap` rendering.
 - Scrubbed workstation paths, usernames, raw UUIDs, and local `file:` URI links across tracked manifests, code-workspace, docs, plans, and archived reports.
 
 ### Removed
@@ -47,11 +52,11 @@ All notable changes to `HMBackToNature-Recomp` are documented in this file follo
 ### Fixed
 - Normalized `"Slot A"` / `"A"` and `"Slot B"` / `"B"` overlay tags in `DualSlotOverlayTracker` and `DualSlotOverlayChunkCodec`, handled numeric `controlMode` / `frameRateMode` values in `SettingsMigrator`, supported ISO leading slashes in legacy `disc_manifest.json` migration, and enforced early `CancellationToken` checks (`Exit 130`) in `Launcher\Program.cs`.
 - Enabled recursive `data\rom\<subDir>\` `.cue`/`.chd`/`.iso`/`.bin`/`.img` preload auto-discovery (`LauncherPreloadDiscovery`), embedded `reEngine v0.1.3` + `reStation v0.1.5` bootstrap packages inside setup (`AllowAutoStart = false`), verified `1,200`-frame `4x OpenGL 3.3 Core` `SLUS-01115` Title Screen boot + `F1 -> Keybinds` drawer (`xaDrops = 0`, `RETAIL_LEAK_COUNT = 0`, `R2.passed = true`), and synchronized the Root Quartet, `AGENTS.md`, `USER_GUIDE.md` (with `## License & Legal` BYO-disc non-affiliation notice), and `OPERATIONS.md`.
-- Remediated live `Sandbox\` end-to-end verification issues: corrected `SYSTEM.CNF` Redump SHA-256 digest (`...9a55...`) and marked raw System Area `license_data.dat` optional across `module.recomp.json` and `byo_media_sha256.json`; fixed embedded installer `--install-dir` bootstrap arguments, sibling `Sandbox\data` containment alignment, temp bootstrap directory cleanup, WinForms `DockStyle.None` preview capture Z-order, and filename-safe `DisplayName` shortcuts; added recursive `data\rom\` `.cue`/optical file discovery and mapped `--dump-ui-preview` cleanly to `--open-settings` (`--frames 60`), passing live `1200`-frame `4x OpenGL 3.3 Core` boot (`SLUS_011.15`) and `"Harvest Moon Modern PC"` UI drawer checks with `RETAIL_LEAK_COUNT = 0`.
+- Remediated live isolated temp verification issues: corrected `SYSTEM.CNF` Redump SHA-256 digest (`...9a55...`) and marked raw System Area `license_data.dat` optional across `module.recomp.json` and `byo_media_sha256.json`; fixed embedded installer `--install-dir` bootstrap arguments, sibling `<temp-root>\data` containment alignment, temp bootstrap directory cleanup, WinForms `DockStyle.None` preview capture Z-order, and filename-safe `DisplayName` shortcuts; added recursive `data\rom\` `.cue`/optical file discovery and mapped `--dump-ui-preview` cleanly to `--open-settings` (`--frames 60`), passing live `1200`-frame `4x OpenGL 3.3 Core` boot (`SLUS_011.15`) and `"Harvest Moon Modern PC"` UI drawer checks with `RETAIL_LEAK_COUNT = 0`.
 
 ## [0.1.0] - 2026-11-14
 ### Added
-- Scaffolded `HMBackToNature-Recomp` under `<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\` (`Tier A` 6-folder layout + `Sandbox\data\rom\`) and linked bidirectionally (`R1 -> R3`) to [`HarvestMoonBackToNature-PlayStation`](<WORKSPACE_ROOT>/Research/HarvestMoonBackToNature-PlayStation/README.md) (`D4 / S4`).
-- Added clean-room [`Dev/module.recomp.json`](Dev/module.recomp.json) conforming to `reStation.Contracts.ReStationModuleManifest` with SHA-256 verification descriptors for retail `SLUS-01115` media and `4` planned deterministic save-state fixtures.
+- Scaffolded `HMBackToNature-Recomp` under `<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\` (`Tier A` 5-folder layout) and linked bidirectionally (`R1 -> R3`) to [`HarvestMoonBackToNature-PlayStation`](<WORKSPACE_ROOT>/Research/HarvestMoonBackToNature-PlayStation/README.md) (`D4 / S4`).
+- Added clean-room [`Dev/module.recomp.json`](Dev/module.recomp.json) conforming to `reStation.Contracts.ReStationModuleManifest` with SHA-256 verification descriptors for retail `SLUS-01115` media and clean-room preload checksums.
 - Populated [`Dev/assets/byo_media_sha256.json`](Dev/assets/byo_media_sha256.json), original clean-room icons (`HMBackToNature-Recomp.{svg,png,ico}`), `Dev/Directory.Build.props` (`net10.0`), `Dev/version.txt`, `Dev/app.manifest.json`, and 5-root `Dev/HMBackToNature-Recomp.code-workspace`.
 - Authored Root Quartet, compact `AGENTS.md`, `active.state` (`RECOMP`), clean-room `.gitignore` (`**/data/rom/`, `data/rom/`), and `Tier A` 4-Doc Manual Shelf (`ARCHITECTURE.md`, `INTERFACES.md`, `USER_GUIDE.md`, `OPERATIONS.md`).

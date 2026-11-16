@@ -19,7 +19,7 @@ internal sealed record HostCliOptions(
 internal static class InstallerArgsAndContainment
 {
     internal const string UmbrellaSubpath = @"StreamItAll\reEngine\games\HMBackToNatureRecomp";
-    internal const string ProductVersion = "0.2.0-hf.1";
+    internal const string ProductVersion = "0.2.0-hf.2";
 
     private static readonly HashSet<string> ValueFlags = new(StringComparer.OrdinalIgnoreCase)
     {

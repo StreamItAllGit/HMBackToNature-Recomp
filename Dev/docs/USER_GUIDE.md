@@ -1,9 +1,9 @@
-# HMBackToNature-Recomp — User Guide (`v0.2.0-hf.1`)
+# HMBackToNature-Recomp — User Guide (`v0.2.0-hf.2`)
 
-**Version:** `0.2.0-hf.1` (`2026-11-15` · Clean-Room `.recomp`, Local AOT, `Schema B` & `HM-12` Fix) | **Target Retail Disc:** North American *Harvest Moon: Back to Nature* (`SLUS-01115`) | **Engine Stack:** `reEngine v0.2.1-hf.1` + `reStation v0.2.7` (`0.2.x` track)
+**Version:** `0.2.0-hf.2` (`2026-11-15` · Clean-Room `.recomp`, Local AOT, `Schema B` & `HM-12` Fix) | **Target Retail Disc:** North American *Harvest Moon: Back to Nature* (`SLUS-01115`) | **Engine Stack:** `reEngine v0.2.1-hf.1` + `reStation v0.2.7` (`0.2.x` track)
 
 > [!NOTE]
-> `HMBackToNature-Recomp v0.2.0-hf.1` ships a 100% clean-room `.recomp` package (zero bundled `*.g.cs` or retail binaries), compiles native AOT assemblies locally into `<dataDir>\cache\` after verifying your retail `SLUS-01115` disc, defaults to authentic `4:3` framing, and provides the `21`-action `Schema B` `"Harvest Moon Modern PC"` control mapping. Gameplay follows a strict **100% Pure Simulation + Presentation Modernization** policy: stamina, clock speed, rucksack capacity, item pricing, RNG, and unshipped co-op remain untouched. Japanese *For Girl* (`SLPS-03059`) is out of scope for `v1.0.0`.
+> `HMBackToNature-Recomp v0.2.0-hf.2` ships a 100% clean-room `.recomp` package (zero bundled `*.g.cs` or retail binaries), compiles native AOT assemblies locally into `<dataDir>\cache\` after verifying your retail `SLUS-01115` disc, defaults to authentic `4:3` framing, and provides the `21`-action `Schema B` `"Harvest Moon Modern PC"` control mapping. Gameplay follows a strict **100% Pure Simulation + Presentation Modernization** policy: stamina, clock speed, rucksack capacity, item pricing, RNG, and unshipped co-op remain untouched. Japanese *For Girl* (`SLPS-03059`) is out of scope for `v1.0.0`.
 
 ## 1. Milestone Trajectory (`v0.1.0` $\rightarrow$ `v2.0.0`)
 
@@ -11,7 +11,7 @@
 | :--- | :---: | :--- |
 | `v0.1.0` | Done | Clean-room project layout, module manifest, custom icon suite, and BYO-disc SHA-256 verification baseline. |
 | `v0.1.1` | Done | First verified `SLUS-01115` Title Screen boot, Dual-Slot `A_FILE` overlays, Part 9 / XA audio, thin launcher, and signed setup executable. |
-| `v0.2.0-hf.1` | **Current (`R2 -> R3`)** | Clean-room zero-`*.g.cs` package with local `<dataDir>\cache\` AOT + collectible RyuJIT overlays, resident PsyQ `.text` VBlank fix, `21`-action `Schema B` controls (`"PRESS START"` bridge, `cropGrid`, `quickActions`), `4:3` default, offline suite `reEngine` discovery (`HM-12`), and `--jit-bringup` diagnostics. |
+| `v0.2.0-hf.2` | **Current (`R2 -> R3`)** | Clean-room zero-`*.g.cs` package with local `<dataDir>\cache\` AOT + collectible RyuJIT overlays, resident PsyQ `.text` VBlank fix, `21`-action `Schema B` controls (`"PRESS START"` bridge, `cropGrid`, `quickActions`), `4:3` default, offline suite `reEngine` discovery (`HM-12`), and `--jit-bringup` diagnostics. |
 | `v0.3.0` | Planned | Smart Isometric `16:9` / `21:9` widescreen (outdoor expansion, compact `<= 320 px` room framing, `4:3` HUD lock), `60–240+ Hz` sub-tick smoothing, `Vulkan` / `ParallelCpu` backends, and `<dataDir>\hdpacks\` texture overrides. |
 | `v0.4.0` | Planned | `100%` pure static `R3` parity across all overlays, DualShock analog & rumble, dual-slot `BASLUS-01115` `.mcr` memory cards, and Year-3 credits parity. |
 | `v1.0.0` | Planned | Going Gold: `10`-fixture tri-backend certification (`opengl`, `vulkan`, `parallelCpu`) and full playthrough verification. |
@@ -19,7 +19,7 @@
 
 ## 2. Installation & First-Time Setup
 
-1. Download and run **`HMBackToNatureRecomp-Setup-v0.2.0-hf.1-win-x64.exe`**.
+1. Download and run **`HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe`**.
    - Default install target: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp` (use `--install-dir <path>` or `--dir <path>` to choose another folder, `--profile lightweight|full`, or `--reengine-dir <path>`).
    - **Zero-Daemon Ecosystem Install:** Uses `AllowAutoStart = false` (zero background services) and links cleanly against `reEngine v0.2.1-hf.1` + `reStation v0.2.7`.
    - **Data Safety on Upgrade / Uninstall:** Your `data\rom\` retail disc folder and `saves\` memory cards/quick-saves are preserved automatically across upgrades and standard `--uninstall` runs unless `--purge-data` is explicitly passed.
@@ -30,7 +30,7 @@
    ```
 4. Double-click **`Harvest Moon - Back to Nature`** on your Desktop / Start Menu (or run `.\HMBackToNatureRecomp.exe`) to launch. On first launch, `reStation` builds `<dataDir>\cache\hmbacktonature-recomp\<cacheKey>\hmbacktonature-recomp.Generated.dll` locally from your verified disc + clean-room `aot-recipe.json`.
 
-### Installer CLI Options (`HMBackToNatureRecomp-Setup-v0.2.0-hf.1-win-x64.exe`)
+### Installer CLI Options (`HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe`)
 - `--install-dir <path>` / `--dir <path>`: Override destination installation folder.
 - `--profile <lightweight|full>`: Choose installer dependency profile.
 - `--silent`: Non-interactive installation or upgrade.
@@ -114,11 +114,11 @@ Common flags for advanced users and shortcuts:
 - `5` — `--jit-bringup` fail-fast assert telemetry exit (`0x800129E8`)
 - `130` — Cancelled by user (`Ctrl+C` / `SIGINT`)
 
-## 6. Known Notes (`v0.2.0-hf.1`) & Troubleshooting
+## 6. Known Notes (`v0.2.0-hf.2`) & Troubleshooting
 
 - **First-Launch Local AOT Cache Build:** On the very first boot after verifying your disc, `reStation` compiles `<dataDir>\cache\hmbacktonature-recomp\<cacheKey>\hmbacktonature-recomp.Generated.dll` (and `bringup.profile.json` under `--jit-bringup`) locally from clean-room `aot-recipe.json`. Subsequent launches reuse the cached assembly automatically.
 - **Disc Verification Failed (Exit `4`):** Confirm your image is the North American Redump `SLUS-01115` release (European `SLES` and Japanese `SLPS` variants have different SHA-256 digests and are unsupported). Ensure `.cue` + `.bin` stay together in the same folder inside `data\rom\`.
-- **Missing Engine Runtime (Exit `4`):** Run `HMBackToNatureRecomp-Setup-v0.2.0-hf.1-win-x64.exe` again without `--skip-bootstrap`, or point `--engine-dir` / `--reengine-dir` / `--suite-dir` to an existing `reStation v0.2.x` install.
+- **Missing Engine Runtime (Exit `4`):** Run `HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe` again without `--skip-bootstrap`, or point `--engine-dir` / `--reengine-dir` / `--suite-dir` to an existing `reStation v0.2.x` install.
 - **Corrupt User Settings:** Delete or restore your previous timestamped `.bak.json` backup from `data\config_history\`.
 
 ## 7. License & Legal
