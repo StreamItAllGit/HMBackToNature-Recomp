@@ -25,7 +25,7 @@ Clean-room static PlayStation 1 recompilation module for the North American reta
 ## 2. Quick Start & Prerequisites
 
 ### End-User Setup
-1. Install using `Installers\HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe` (default install directory: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp`, zero background startup entries).
+1. Install using `Releases\Latest\HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe` (default install directory: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp`, zero background startup entries).
 2. Drop your own Redump-verified USA `SLUS-01115` disc image into `data\rom\` (`%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\data\rom\` or portable `.\data\rom\`; nested subdirectories are scanned automatically).
 3. Verify your retail media and launch:
    ```powershell
@@ -55,7 +55,7 @@ Clean-room static PlayStation 1 recompilation module for the North American reta
 
 - **Root Quartet & State:** [FEATURES.md](FEATURES.md) | [ROADMAP.md](ROADMAP.md) | [CHANGELOG.md](CHANGELOG.md) | [AGENTS.md](AGENTS.md) | [active.state](active.state)
 - **Manual Shelf (`Dev\docs\`):** [ARCHITECTURE.md](Dev/docs/ARCHITECTURE.md) | [INTERFACES.md](Dev/docs/INTERFACES.md) | [USER_GUIDE.md](Dev/docs/USER_GUIDE.md) | [OPERATIONS.md](Dev/docs/OPERATIONS.md)
-- **Latest Build, Architecture & QA Docs:** [0.2.0.2026-11-15.md](Dev/docs/plans/0.2.0.2026-11-15.md) | [v0.2.0-aot-and-schema-b.md](Dev/docs/architecture/v0.2.0-aot-and-schema-b.md) | [0.2.0-hf.1 QA #5 (`PASS`)](Dev/docs/reports/archive/0.2.0-hf.1.2026-11-15_05.-.isolated-verification-pass.md)
+- **Latest Build, Architecture & QA Docs:** `0.2.0.2026-11-15.md` | [ARCHITECTURE.AotAndControls.md](Dev/docs/ARCHITECTURE.AotAndControls.md) | [0.2.0-hf.1 QA #5 (`PASS`)](Dev/docs/reports/archive/0.2.0-hf.1.2026-11-15_05.-.isolated-verification-pass.md)
 
 ---
 

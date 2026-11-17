@@ -1,7 +1,7 @@
 # Architecture Deep-Dive — `v0.2.0` / `v0.2.0-hf.2` Local AOT Pipeline, Collectible Overlays & `Schema B` Controls
 
-- **Parent Document:** [`../ARCHITECTURE.md`](../ARCHITECTURE.md)
-- **Contract Reference:** [`../INTERFACES.md`](../INTERFACES.md)
+- **Parent Document:** [`../ARCHITECTURE.md`](ARCHITECTURE.md)
+- **Contract Reference:** [`../INTERFACES.md`](INTERFACES.md)
 - **Version:** `0.2.0-hf.2` (`2026-11-15`)
 
 ---
@@ -20,7 +20,7 @@
 
 ## 2. `Schema B` Input Pipeline & `"PRESS START"` Bridge
 
-[`Slus01115InputProfile`](../../src/HMBackToNatureRecomp.Module/Input/Slus01115InputProfile.cs) declares `21` atomic `actionId`s organized across `15` UI rows (`Settings -> Keybinds`) with `<= 3`-slot arrays (`[1st, 2nd, 3rd]`) supporting keyboard (`4..511`), mouse/wheel (`1001..1007`), and normalized gamepad tokens (`2001..2032`).
+[`Slus01115InputProfile`](../src/HMBackToNatureRecomp.Module/Input/Slus01115InputProfile.cs) declares `21` atomic `actionId`s organized across `15` UI rows (`Settings -> Keybinds`) with `<= 3`-slot arrays (`[1st, 2nd, 3rd]`) supporting keyboard (`4..511`), mouse/wheel (`1001..1007`), and normalized gamepad tokens (`2001..2032`).
 
 - **Title `"PRESS START"` Bridge (`SplashOverlayId = 0x01U` / `TitleOverlayId = 0x0DU`):** While `!IsGameplayContextActive(cpu)`, `Slus01115NativeActionHook` maps `menuConfirm` / `primaryAttack` (`E`, `Enter`, `Space`, `LClick` `1001`, `A (South)`, `Menu / Start`) onto PS1 `Start` (`0x0800`) across `0x01U` and `0x0DU` phases `2`/`6`/`0x1D` (`0x800B8698`) so boot advances cleanly across `0x8005E874` into farm gameplay (`OVL_part11_id06`, phase `7` -> `Cross`).
 - **Crop-Grid Isometric Mode (`isometricMoveMode`):**
@@ -29,4 +29,4 @@
 - **Controller D-Pad Mode (`controllerDpadMode`):**
   - `"quickActions"` (default): `D-Pad Up` -> Whistle Horse (`L2`), `D-Pad Down` -> Whistle Dog (`L1`), `D-Pad Right` -> Status/Earnings (`Start`), `D-Pad Left` -> Map (`Select`).
   - `"dpadWalkStickRun"` / `"stickWalkDpadRun"`: controls walk/run `Circle` (`0x2000`) chord behavior between Left Stick and D-Pad.
-- **4:3 Default Presentation:** [`SettingsMigrator`](../../src/HMBackToNatureRecomp.Module/Settings/SettingsMigrator.cs) migrates legacy `schemaVersion: 1` settings to `schemaVersion: 2`, flipping `isWidescreen16By9` default to `false` (`4:3` pillarbox) and normalizing legacy inputs safely.
+- **4:3 Default Presentation:** [`SettingsMigrator`](../src/HMBackToNatureRecomp.Module/Settings/SettingsMigrator.cs) migrates legacy `schemaVersion: 1` settings to `schemaVersion: 2`, flipping `isWidescreen16By9` default to `false` (`4:3` pillarbox) and normalizing legacy inputs safely.

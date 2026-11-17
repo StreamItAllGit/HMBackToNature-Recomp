@@ -3,7 +3,7 @@
 - **Last Updated:** `2026-11-15` (`v0.2.0-hf.2` — Clean-Room `.recomp`, Local `<dataDir>\cache\` AOT, `Schema B` & `HM-12` Suite Fix)
 - **Solution:** [`Dev/HMBackToNatureRecomp.slnx`](../HMBackToNatureRecomp.slnx) (`4` `.NET 8.0` projects, Zero Warnings)
 - **Ecosystem Stack:** `Foundation v0.4.1-hf.1` · `reEngine v0.2.1-hf.1` (`0.2.x` suite) · `reStation v0.2.7` (`0.2.x` track, Gate #2)
-- **Spoke Deep-Dives:** [`architecture/v0.2.0-aot-and-schema-b.md`](architecture/v0.2.0-aot-and-schema-b.md)
+- **Extended Chapters:** [`ARCHITECTURE.AotAndControls.md`](ARCHITECTURE.AotAndControls.md)
 
 ---
 

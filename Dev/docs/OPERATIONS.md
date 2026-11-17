@@ -70,7 +70,7 @@ python -B "<WORKSPACE_ROOT>\Personal\R&D\Dev\tools\decomp\decomp_cli.py" verify 
 - **Ephemeral `APP_ISOLATED_TEST=1` Verification:**
   - Always run QA checks inside an ephemeral `$env:TEMP\hmbtn-qa-<guid>\` directory with `$env:APP_ISOLATED_TEST = "1"`, explicit `--data-dir` and `--log-dir`, and `--tray-only` when offscreen, never writing inside `%LOCALAPPDATA%` or `Dev\`.
   - **Mandatory Post-Test Purge:** Immediately delete the temporary `$env:TEMP\hmbtn-qa-*` tree (including staged BYO `SLUS-01115` media and `<dataDir>\cache\`) after verification and confirm `RETAIL_LEAK_COUNT = 0` inside `Builds\`, `Installers\`, `Releases\`, and Git tracking.
-  - **Verified `v0.2.0-hf.1` -> `v0.2.0-hf.2` Receipt:** [`0.2.0-hf.1.2026-11-15_05.-.isolated-verification-pass.md`](reports/archive/0.2.0-hf.1.2026-11-15_05.-.isolated-verification-pass.md) (`72/72` Release tests `0` warnings, `HM-12` bare & suite `--verify` `ExitCode = 0` without `--reengine-dir`, Cold/Warm AOT, `OpenGL` `4:3` `360`f, Enhanced `120 FPS`, `--jit-bringup` `ExitCode = 5`, `TEMP_EXISTS_AFTER_PURGE=False`, `RETAIL_ROM_COUNT=0`, `0` host delta).
+  - **Verified `v0.2.0-hf.1` -> `v0.2.0-hf.2` Receipt:** `0.2.0-hf.1.2026-11-15_05.-.isolated-verification-pass.md` (`72/72` Release tests `0` warnings, `HM-12` bare & suite `--verify` `ExitCode = 0` without `--reengine-dir`, Cold/Warm AOT, `OpenGL` `4:3` `360`f, Enhanced `120 FPS`, `--jit-bringup` `ExitCode = 5`, `TEMP_EXISTS_AFTER_PURGE=False`, `RETAIL_ROM_COUNT=0`, `0` host delta).
 
 ## 4. Cross-Repository Boundaries & Promotion Rules
 

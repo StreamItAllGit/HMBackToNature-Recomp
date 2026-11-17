@@ -3,6 +3,7 @@
 /Builds/
 /Installers/
 /Releases/
+Dev/docs/*/
 .agents/
 Dev/logs/*
 !Dev/logs/.gitkeep
@@ -13,8 +14,6 @@ Dev/lib/reStation/reStation.Compiler.exe
 Dev/fixtures/
 !Dev/assets/native/
 !Dev/assets/native/**
-!Dev/docs/reports/archive/
-!Dev/docs/reports/archive/**
 *.pdb
 .venv/
 venv/
