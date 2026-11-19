@@ -1,23 +1,30 @@
 {
   "schemaVersion": 2,
-  "appId": "hmbacktonature-recomp",
+  "appId": "meadowvalley-backtoearth-slateone-04",
   "gameId": "harvest-moon-btn",
-  "title": "Harvest Moon: Back to Nature",
+  "title": "MeadowValley BackToEarth (SlateOne) 04",
   "platform": "ps1",
   "pipelineFamily": "native_ghidra_c",
   "serialOrHash": "SLUS-01115",
   "abiProfile": "ps1-psyq-mipsel",
   "currentDecompTier": "D4",
   "goalDecompTier": "D5",
+  "d4ParityTier": "D4a",
   "platformId": "ps1",
   "decompSchemaVersion": "1.0.0",
   "targetDecompTier": "D4",
   "executionTierMode": "aotWithJitFallback",
   "aotRecipe": "src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json",
   "currentRecompTier": "R2",
-  "goalRecompTier": "R3",
+  "goalRecompTier": "R5",
+  "currentPortTier": "none",
+  "goalPortTier": "none",
   "workspaceFile": "HMBackToNature-Recomp.code-workspace",
   "recompProjectPath": "HMBackToNature-Recomp",
+  "deferredStandalonePath": "",
+  "customUnpackerScript": "",
+  "portProjectPath": null,
+  "isHumanPlaytestSignedOff": false,
   "binaries": [
     {
       "name": "SLUS_011.15",
@@ -100,7 +107,7 @@
     "globalsTotal": 3497,
     "globalsMapped": 3497,
     "domainsCount": 23,
-    "readableFiles": 523,
+    "readableFiles": 52,
     "workspaceReady": true
   },
   "gates": {
@@ -126,8 +133,8 @@
       "report": "schemas/d4_build_report.json"
     },
     "R0": {
-      "passed": false,
-      "verifiedAtUtc": null
+      "passed": true,
+      "verifiedAtUtc": "2026-11-14T00:40:01.015Z"
     },
     "R1": {
       "passed": true,
@@ -176,9 +183,33 @@
     "S5": {
       "passed": false,
       "verifiedAtUtc": null
+    },
+    "P0": {
+      "passed": false,
+      "verifiedAtUtc": null
+    },
+    "P1": {
+      "passed": false,
+      "verifiedAtUtc": null
+    },
+    "P2": {
+      "passed": false,
+      "verifiedAtUtc": null
+    },
+    "P3": {
+      "passed": false,
+      "verifiedAtUtc": null
+    },
+    "P4": {
+      "passed": false,
+      "verifiedAtUtc": null
+    },
+    "P5": {
+      "passed": false,
+      "verifiedAtUtc": null
     }
   },
-  "updatedAtUtc": "2026-11-16T02:40:00Z",
+  "updatedAtUtc": "2026-11-19T04:53:00.000Z",
   "manifestType": "decomp-track",
   "researchAxis": "decomp",
   "currentStudyTier": "S4",
@@ -186,8 +217,7 @@
   "downstreamProjects": [],
   "upstreamResearchPath": "HarvestMoonBackToNature-PlayStation",
   "$schema": "https://schemas.local/manifest.v2.json",
-  "appId": "harvest-moon-back-to-nature-play-station",
-  "version": "0.2.0-hf.2",
+  "version": "0.3.0",
   "researchId": "harvest-moon-back-to-nature-play-station",
   "graduatedFromPath": "R&D/decomps/ps1/harvest-moon-btn",
   "corpusRoot": "Corpus"

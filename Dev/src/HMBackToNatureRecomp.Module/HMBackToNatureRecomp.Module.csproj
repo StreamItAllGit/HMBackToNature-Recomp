@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
-    <AssemblyName>HMBackToNatureRecomp.recomp</AssemblyName>
+    <AssemblyName>MeadowValley-BackToEarth-SlateOne-04.recomp</AssemblyName>
     <RootNamespace>HMBackToNatureRecomp.Module</RootNamespace>
   </PropertyGroup>
 
@@ -16,23 +16,23 @@
 
   <ItemGroup>
     <Reference Include="reStation.Contracts">
-      <HintPath>..\..\lib\reStation\reStation.Contracts.dll</HintPath>
+      <HintPath>..\..\lib\reSlate\reStation.Contracts.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="reStation.Core">
-      <HintPath>..\..\lib\reStation\reStation.Core.dll</HintPath>
+      <HintPath>..\..\lib\reSlate\reStation.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Foundation.Core">
-      <HintPath>..\..\lib\reStation\Foundation.Core.dll</HintPath>
+      <HintPath>..\..\lib\reSlate\Foundation.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Foundation.Retro">
-      <HintPath>..\..\lib\reStation\Foundation.Retro.dll</HintPath>
+      <HintPath>..\..\lib\reSlate\Foundation.Retro.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="reEngine.Core">
-      <HintPath>..\..\lib\reStation\reEngine.Core.dll</HintPath>
+      <HintPath>..\..\lib\reSlate\reEngine.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

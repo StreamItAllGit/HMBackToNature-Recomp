@@ -20,22 +20,22 @@
             <summary>Maximum reserved gamepad binding code.</summary>
         </member>
         <member name="F:reStation.Contracts.GamepadBindingCode.South">
-            <summary>South face button (Xbox A / PlayStation Cross).</summary>
+            <summary>South face button (A / Cross).</summary>
         </member>
         <member name="F:reStation.Contracts.GamepadBindingCode.East">
-            <summary>East face button (Xbox B / PlayStation Circle).</summary>
+            <summary>East face button (B / Circle).</summary>
         </member>
         <member name="F:reStation.Contracts.GamepadBindingCode.West">
-            <summary>West face button (Xbox X / PlayStation Square).</summary>
+            <summary>West face button (X / Square).</summary>
         </member>
         <member name="F:reStation.Contracts.GamepadBindingCode.North">
-            <summary>North face button (Xbox Y / PlayStation Triangle).</summary>
+            <summary>North face button (Y / Triangle).</summary>
         </member>
         <member name="F:reStation.Contracts.GamepadBindingCode.Back">
             <summary>Back / View / Select / Share button.</summary>
         </member>
         <member name="F:reStation.Contracts.GamepadBindingCode.Guide">
-            <summary>Guide / Home / PlayStation button.</summary>
+            <summary>Guide / Home controller button.</summary>
         </member>
         <member name="F:reStation.Contracts.GamepadBindingCode.Start">
             <summary>Start / Menu / Options button.</summary>
@@ -77,7 +77,7 @@
             <summary>Rear paddle 1 (Right Paddle 1).</summary>
         </member>
         <member name="F:reStation.Contracts.GamepadBindingCode.Touchpad">
-            <summary>DualShock / DualSense center touchpad click.</summary>
+            <summary>Standard gamepad center touchpad click.</summary>
         </member>
         <member name="F:reStation.Contracts.GamepadBindingCode.Paddle2">
             <summary>Rear paddle 2 (Left Paddle 1).</summary>
@@ -191,6 +191,22 @@
         <member name="P:reStation.Contracts.GameActionDescriptor.IsQuickLoad">
             <summary>True when rising edge triggers engine Quick Load F9.</summary>
         </member>
+        <member name="T:reStation.Contracts.GameControlOptionChoice">
+            <summary>One selectable choice for a game-specific control option shown in the F1 Controls tab.</summary>
+        </member>
+        <member name="M:reStation.Contracts.GameControlOptionChoice.#ctor(System.String,System.String)">
+            <summary>One selectable choice for a game-specific control option shown in the F1 Controls tab.</summary>
+        </member>
+        <member name="T:reStation.Contracts.GameControlOptionDescriptor">
+            <summary>
+            Per-game control setting declared by a module and stored in Standard 18 <c>metadataJson</c> (<c>settings.json</c>).
+            </summary>
+        </member>
+        <member name="M:reStation.Contracts.GameControlOptionDescriptor.#ctor(System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{reStation.Contracts.GameControlOptionChoice},System.String)">
+            <summary>
+            Per-game control setting declared by a module and stored in Standard 18 <c>metadataJson</c> (<c>settings.json</c>).
+            </summary>
+        </member>
         <member name="T:reStation.Contracts.IModuleInputProfileProvider">
             <summary>
             Optional interface implemented by a game module to provide Tier 3 Modern PC action definitions and gameplay/menu context detection.
@@ -201,6 +217,9 @@
         </member>
         <member name="P:reStation.Contracts.IModuleInputProfileProvider.ModernActions">
             <summary>Ordered list of rebindable actions exposed to the Modern PC keybinds UI.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IModuleInputProfileProvider.ControlOptions">
+            <summary>Optional game-specific toggles/pills rendered in F1 -&gt; Controls and persisted under <c>metadataJson</c>.</summary>
         </member>
         <member name="M:reStation.Contracts.IModuleInputProfileProvider.IsGameplayContextActive(reStation.Contracts.IReStationCpu)">
             <summary>Returns <see langword="true"/> when active in-world gameplay controls apply, or <see langword="false"/> for menus/title.</summary>
@@ -286,6 +305,12 @@
         <member name="P:reStation.Contracts.NativeGameActionContext.ControllerConnected">
             <summary>True when at least one active SDL3 gamepad is attached.</summary>
         </member>
+        <member name="P:reStation.Contracts.NativeGameActionContext.ModuleOptions">
+            <summary>Per-game option overrides resolved from Standard 18 <c>metadataJson</c>.</summary>
+        </member>
+        <member name="M:reStation.Contracts.NativeGameActionContext.GetOption(System.String,System.String)">
+            <summary>Reads a game-specific option override or falls back to <paramref name="defaultValue"/>.</summary>
+        </member>
         <member name="T:reStation.Contracts.INativeGameActionHook">
             <summary>
             Optional interface implemented by a game module to handle Modern PC named actions directly in PS1 RAM
@@ -324,6 +349,12 @@
         </member>
         <member name="F:reStation.Contracts.PsxRenderBackendIds.Software">
             <summary>Deterministic CPU rasterizer oracle (offscreen CPU fallback).</summary>
+        </member>
+        <member name="F:reStation.Contracts.PsxRenderBackendIds.Vulkan">
+            <summary>Hardware Vulkan backend (deferred to v0.3.1 shared reEngine.Host GPU layer; fails closed with ExitCode = 6 on --require-backend).</summary>
+        </member>
+        <member name="F:reStation.Contracts.PsxRenderBackendIds.ParallelCpu">
+            <summary>Deterministic tile/band ParallelCpu backend (deferred to v0.3.1 shared reEngine.Host GPU layer).</summary>
         </member>
         <member name="T:reStation.Contracts.IPsxRenderBackend">
             <summary>
@@ -386,7 +417,7 @@
             </summary>
         </member>
         <member name="P:reStation.Contracts.IReStationHost.Cpu">
-            <summary>The emulated PS1 CPU/machine.</summary>
+            <summary>The PS1 static recompilation CPU/machine state.</summary>
         </member>
         <member name="P:reStation.Contracts.IReStationHost.ModuleManifest">
             <summary>Manifest of the loaded module.</summary>
@@ -407,7 +438,7 @@
             <summary>Loads a PS-X EXE from gamedata into RAM, sets PC/GP/SP, and activates <paramref name="exeId"/>.</summary>
         </member>
         <member name="M:reStation.Contracts.IReStationHost.RunFrame">
-            <summary>Advances the emulated machine by exactly one VBlank frame (cooperatively resuming lifted execution).</summary>
+            <summary>Advances the recompiled machine by exactly one VBlank frame (cooperatively resuming lifted execution).</summary>
         </member>
         <member name="M:reStation.Contracts.IReStationHost.GetTelemetry">
             <summary>Latest engine telemetry snapshot.</summary>
@@ -461,13 +492,13 @@
             <summary>COP0 status register (SR).</summary>
         </member>
         <member name="P:reStation.Contracts.IReStationCpu.TotalCycles">
-            <summary>Total emulated CPU cycles (33.8688 MHz clock).</summary>
+            <summary>Total virtual CPU cycles (33.8688 MHz clock).</summary>
         </member>
         <member name="P:reStation.Contracts.IReStationCpu.NextEventCycle">
             <summary>Cycle at which lifted code must call <see cref="M:reStation.Contracts.IReStationCpu.PollEvents"/>.</summary>
         </member>
         <member name="P:reStation.Contracts.IReStationCpu.FrameCount">
-            <summary>Number of emulated VBlank frames elapsed.</summary>
+            <summary>Number of virtual VBlank frames elapsed.</summary>
         </member>
         <member name="P:reStation.Contracts.IReStationCpu.ActiveExeId">
             <summary>Active per-EXE module slot (see <see cref="P:reStation.Contracts.IRecompModule.ExeId"/>).</summary>
@@ -676,7 +707,7 @@
             <summary>Lowercase module identifier matching <see cref="T:reStation.Contracts.IReStationModuleManifest"/>.</summary>
         </member>
         <member name="P:reStation.Contracts.AotRecipeSpec.DiscSerial">
-            <summary>PlayStation disc product/serial code.</summary>
+            <summary>SlateOne (PS1) disc product/serial code.</summary>
         </member>
         <member name="P:reStation.Contracts.AotRecipeSpec.ExecutionTierMode">
             <summary>Standard 18 <c>executionTierMode</c> selector for this recipe.</summary>
@@ -718,7 +749,7 @@
             </summary>
         </member>
         <member name="P:reStation.Contracts.IReStationDecompProvider.EngineId">
-            <summary>Target engine identifier (always <c>reStation</c>).</summary>
+            <summary>Target engine identifier (canonical <c>reSlate</c>).</summary>
         </member>
         <member name="P:reStation.Contracts.IReStationDecompProvider.SleighLanguageId">
             <summary>Clean-room SLEIGH specification identifier used for R3000A instruction lifting.</summary>
@@ -760,7 +791,7 @@
             <summary>Presents the rendered sub-tick frame and drains any queued GPU commands on the render thread.</summary>
         </member>
         <member name="T:reStation.Contracts.ReStationEngineInfo">
-            <summary>Canonical reStation engine identity constants shared by Player, Compiler, Installer, and module manifests.</summary>
+            <summary>Canonical reSlate (legacy alias reStation) engine identity constants shared by Player, Compiler, Installer, and module manifests.</summary>
         </member>
         <member name="F:reStation.Contracts.ReStationEngineInfo.AppId">
             <summary>Lowercase Standard 18 application identifier.</summary>
@@ -944,15 +975,15 @@
         </member>
         <member name="T:reStation.Contracts.PsxTelemetrySnapshot">
             <summary>Per-frame engine telemetry captured by the host and emitted through heartbeats, HUD, and crash bundles.</summary>
-            <param name="FrameNumber">Emulated VBlank frame counter.</param>
-            <param name="CpuMs">Host milliseconds spent executing lifted/interpreted CPU work this frame.</param>
+            <param name="FrameNumber">Virtual VBlank frame counter.</param>
+            <param name="CpuMs">Host milliseconds spent executing lifted/JIT CPU work this frame.</param>
             <param name="GpuMs">Host milliseconds spent in the render backend this frame.</param>
             <param name="WaitMs">Host milliseconds spent pacing/waiting this frame.</param>
             <param name="CurrentFps">Rolling presented frames per second.</param>
             <param name="P99FrameMs">Rolling 99th percentile frame time.</param>
             <param name="ResolutionScale">Internal resolution multiplier (1, 2, 4, 8).</param>
             <param name="BackendId">Active render backend id.</param>
-            <param name="CdSectorsPerSec">Rolling CD-ROM sectors delivered per emulated second.</param>
+            <param name="CdSectorsPerSec">Rolling CD-ROM sectors delivered per virtual second.</param>
             <param name="MdecMacroblocksPerSec">Rolling MDEC macroblocks decoded per second.</param>
             <param name="ActiveSpuVoices">Number of SPU voices with non-zero envelope.</param>
             <param name="XaDrops">XA samples dropped due to a full audio ring (0 in healthy playback).</param>
@@ -961,15 +992,15 @@
         </member>
         <member name="M:reStation.Contracts.PsxTelemetrySnapshot.#ctor(System.Int64,System.Double,System.Double,System.Double,System.Double,System.Double,System.Int32,System.String,System.Double,System.Double,System.Int32,System.Int64,System.Double,System.Int64)">
             <summary>Per-frame engine telemetry captured by the host and emitted through heartbeats, HUD, and crash bundles.</summary>
-            <param name="FrameNumber">Emulated VBlank frame counter.</param>
-            <param name="CpuMs">Host milliseconds spent executing lifted/interpreted CPU work this frame.</param>
+            <param name="FrameNumber">Virtual VBlank frame counter.</param>
+            <param name="CpuMs">Host milliseconds spent executing lifted/JIT CPU work this frame.</param>
             <param name="GpuMs">Host milliseconds spent in the render backend this frame.</param>
             <param name="WaitMs">Host milliseconds spent pacing/waiting this frame.</param>
             <param name="CurrentFps">Rolling presented frames per second.</param>
             <param name="P99FrameMs">Rolling 99th percentile frame time.</param>
             <param name="ResolutionScale">Internal resolution multiplier (1, 2, 4, 8).</param>
             <param name="BackendId">Active render backend id.</param>
-            <param name="CdSectorsPerSec">Rolling CD-ROM sectors delivered per emulated second.</param>
+            <param name="CdSectorsPerSec">Rolling CD-ROM sectors delivered per virtual second.</param>
             <param name="MdecMacroblocksPerSec">Rolling MDEC macroblocks decoded per second.</param>
             <param name="ActiveSpuVoices">Number of SPU voices with non-zero envelope.</param>
             <param name="XaDrops">XA samples dropped due to a full audio ring (0 in healthy playback).</param>
@@ -977,10 +1008,10 @@
             <param name="AudioUnderruns">Audio ring underrun count.</param>
         </member>
         <member name="P:reStation.Contracts.PsxTelemetrySnapshot.FrameNumber">
-            <summary>Emulated VBlank frame counter.</summary>
+            <summary>Virtual VBlank frame counter.</summary>
         </member>
         <member name="P:reStation.Contracts.PsxTelemetrySnapshot.CpuMs">
-            <summary>Host milliseconds spent executing lifted/interpreted CPU work this frame.</summary>
+            <summary>Host milliseconds spent executing lifted/JIT CPU work this frame.</summary>
         </member>
         <member name="P:reStation.Contracts.PsxTelemetrySnapshot.GpuMs">
             <summary>Host milliseconds spent in the render backend this frame.</summary>
@@ -1001,7 +1032,7 @@
             <summary>Active render backend id.</summary>
         </member>
         <member name="P:reStation.Contracts.PsxTelemetrySnapshot.CdSectorsPerSec">
-            <summary>Rolling CD-ROM sectors delivered per emulated second.</summary>
+            <summary>Rolling CD-ROM sectors delivered per virtual second.</summary>
         </member>
         <member name="P:reStation.Contracts.PsxTelemetrySnapshot.MdecMacroblocksPerSec">
             <summary>Rolling MDEC macroblocks decoded per second.</summary>

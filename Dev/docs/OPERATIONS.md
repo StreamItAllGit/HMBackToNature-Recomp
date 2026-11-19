@@ -1,80 +1,74 @@
-# HMBackToNature-Recomp — Operations Runbook (`v0.2.0-hf.2`)
+# Operations Runbook — HMBackToNature-Recomp (`MeadowValley-BackToEarth-SlateOne-04-Recomp`)
 
-**Version:** `0.2.0-hf.2` (`2026-11-15` · Clean-Room `.recomp`, Local `<dataDir>\cache\` AOT, `Schema B` & `HM-12` Fix) | **Target Stack:** `.NET 8.0` (`net8.0`) · `reStation v0.2.7` (`0.2.x`) · `reEngine v0.2.1-hf.1` · `Foundation v0.4.1-hf.1`
+- **Last Updated:** `2026-11-18` *(Shipped Baseline: `v0.2.0-hf.2`; `/scope` Refreshed Target: `v0.3.0` Public Beta)*
+- **Stack:** `.NET 8.0` (`net8.0`) · Baseline `Foundation v0.4.1-hf.1` / `reEngine v0.2.1-hf.1` / `reStation v0.2.7` -> Target `Foundation v0.5.0` / `reEngine v0.3.0` / `reSlate v0.3.0`
+- **Container Layout:** Strictly **4 folders** at project root (`Archive/`, `Builds/`, `Dev/`, `Releases/`, junctioned at `D:\Projects\Releases\Personal\`) — zero `Installers/` folder, zero `Builds\v<Ver>\AGENTS.md`.
 
-## 1. Local Build, Test & Release Operations
+---
 
-Run all repository commands from PowerShell (`<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp`):
+## 1. Build, Test, Dossier Audit & Release Verification Commands
+
+Run all commands from the project root (`Personal/HMBackToNature-Recomp/`) with Python `-B` so zero `__pycache__` artifacts remain:
 
 ```powershell
-# 1. Clean-room zero-warning xUnit regression suite (72 synthetic tests, 0 retail assets)
+# 1. Synthetic unit regression suite (0 retail assets required; run Debug too when touching UI/automation)
 $env:APP_ISOLATED_TEST = "1"
 dotnet test Dev\HMBackToNatureRecomp.slnx -c Release /p:TreatWarningsAsErrors=true
+dotnet test Dev\HMBackToNatureRecomp.slnx -c Debug /p:TreatWarningsAsErrors=true
 
-# 2. Single-pass release packaging (Build + Signed 4-Pillar Installer + Releases\ + Archive\.7z + audit_installer)
-powershell -NoProfile -ExecutionPolicy Bypass `
-  -File "<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\Dev\scripts\build_release.ps1" -Version 0.2.0-hf.2
+# 2. Single-pass release packaging (Build -> Signed 4-Pillar Setup -> 7-File Portable.zip + Releases\ -> Archive\.7z -> audit_installer)
+powershell -NoProfile -ExecutionPolicy Bypass -File "Dev\scripts\build_release.ps1" -Version 0.3.0
 
-# 3. Regenerate clean-room aot-recipe.json metadata from local SLUS-01115 media (zero *.g.cs checked into Git)
-powershell -NoProfile -ExecutionPolicy Bypass `
-  -File "<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\Dev\scripts\relift_slus01115.ps1"
+# 3. Verify / refresh aot-recipe.json cleanly from upstream MeadowValley-BackToEarth-SlateOne-04.decomp (v0.2.1, 52 modules)
+powershell -NoProfile -ExecutionPolicy Bypass -File "Dev\scripts\relift_slus01115.ps1" -DecompBundle "..\HarvestMoonBackToNature-PlayStation\MeadowValley-BackToEarth-SlateOne-04.decomp"
 
-# 4. Layout, Root Quartet & Manual Shelf compliance checks
-powershell -NoProfile -ExecutionPolicy Bypass `
-  -File "$env:USERPROFILE\.gemini\config\skills\graduate\scripts\scaffold_project.ps1" `
-  -ProjectName "HMBackToNature-Recomp" -Group "Personal" -AuditOnly
+# 4. Documentation, AGENTS.md, anti-overclaim & 4-folder layout audits
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\scope\scripts\audit_dossier.ps1" -ProjectPath "."
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\graduate\scripts\scaffold_project.ps1" -ProjectName "HMBackToNature-Recomp" -Group "Personal" -AuditOnly
 
-powershell -NoProfile -ExecutionPolicy Bypass `
-  -File "$env:USERPROFILE\.gemini\config\skills\scope\scripts\audit_dossier.ps1" `
-  -ProjectPath "<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp"
-
-# 5. Upstream Tier R decomp/oracle tier verification (-B prevents __pycache__)
-python -B "<WORKSPACE_ROOT>\Personal\R&D\Dev\tools\decomp\decomp_cli.py" verify `
-  --track "<WORKSPACE_ROOT>\Research\HarvestMoonBackToNature-PlayStation" --tier R1
-
-# 6. Manual clean-room -mx=9 source snapshot (excludes Archive, Builds, Installers, Releases, .git, bootstrap EXEs, data\rom)
-& "C:\Program Files\7-Zip\7z.exe" a -t7z -mx=9 `
-  "<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\Archive\HMBackToNature-Recomp-v0.2.0-hf.2-src.7z" `
-  "<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\*" `
-  "-xr!Archive\*" "-xr!Archive" "-xr!Builds\*" "-xr!Builds" `
-  "-xr!Installers\*" "-xr!Installers" "-xr!Releases\*" "-xr!Releases" `
-  "-xr!.git\*" "-xr!.git" `
-  "-xr!Dev\assets\bootstrap\*.exe" "-xr!Dev\data\*" "-xr!data\*" "-xr!data\rom\*" "-xr!bin\*" "-xr!obj\*" "-xr!__pycache__\*"
+# 5. Offline task graph verification
+python -B "..\R&D\Dev\task_graph_helper.py" --project HMBackToNature-Recomp
 ```
 
-## 2. Canonical CLI Contract & Exit Code Taxonomy
+### Compiler & Tooling Note (`reSlate.Compiler` on `SharedLibs\reSlate\v0.3.0\`)
+`SharedLibs\reSlate\v0.3.0\reSlate.Compiler.runtimeconfig.json` specifies self-contained `includedFrameworks`. `Dev\scripts\relift_slus01115.ps1` must resolve the runnable `reSlate.Compiler.exe` from installed `reSlate\v0.3.0\app\` (or build output / standalone app drop) rather than invoking a bare copied `.dll` under `Dev\lib\`.
 
-### Launcher (`HMBackToNatureRecomp.exe`) & Installer (`HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe`)
-- **Isolated Verification Mode (`APP_ISOLATED_TEST=1`):** Both binaries enforce fail-closed path containment against an ephemeral OS-temp `--data-dir` (or safe isolated `--install-dir`). Pass `--tray-only` when running offscreen verification checks.
-- **Launcher Flags:** `--engine-dir`, `--engines-root`, `--reengine-dir`, `--suite-dir`, `--module`, `--profile <lightweight|full|json>`, `--migrate-legacy`, `--confirm-legacy-cleanup`, `--disc`, `--preload-media`, `--execution-tier`, `--jit-bringup`, `--force-zero-rwx`, `--verify`, `--data-dir`, `--config`, `--log-dir`, `--port`, `--tray-only`, `--dry-run`, `--backend`, `--scale`, `--fps-mode`, `--target-fps`, `--vsync`, `--no-vsync`, `--frames`, `--wait`, `--open-settings`, `--dump-ui-preview`, `--enable-logs`, `--show-fps`, `-h|--help`, `-v|--version`.
-- **Installer Flags (`AllowAutoStart = false`, `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\`):** `--install-dir`/`--dir`, `--profile <lightweight|full>`, `--reengine-dir`, `--suite-dir`, `--engine-dir`, `--silent`, `--verify`, `--uninstall`, `--purge-data`, `--dry-run`, `--data-dir`, `--config`, `--log-dir`, `--skip-bootstrap`, `--dump-ui-preview`, `-h|--help`, `-v|--version`.
+---
 
-### Exit Code Map (Synchronized with [`INTERFACES.md`](INTERFACES.md))
+## 2. Canonical CLI, Binary Purity & Exit Code Verification
 
-| Exit Code | Meaning | Trigger |
-| :---: | :--- | :--- |
-| `0` | Pass / Clean Exit | `--verify` pass, `--help`, `--version`, or normal termination |
-| `1` | Fatal Runtime Fault | Execution fault or unhandled runtime exception |
-| `2` | Bad CLI Usage | Unknown flag or missing required flag argument (`0` crash bundles) |
-| `3` | Containment Fault | Fail-closed `AppEnvironment` / `InstallerRuntimeContext` path escape attempt |
-| `4` | Missing Asset / Runtime | Missing `reStation` / `reEngine` / module assembly or missing/invalid `SLUS-01115` disc |
-| `5` | `--jit-bringup` Fail-Fast | `--jit-bringup` assert/watchdog telemetry exit (`0x800129E8` or spin threshold) |
-| `6` | *(Reserved `v0.3.0`)* | `--require-backend` GPU backend unavailable |
-| `130` | Cancelled | Clean termination on `Ctrl+C` / `SIGINT` (`CancellationToken`) |
+- **Strict Release Binary Purity (`v0.3.0` Gate):**
+  - `Assert-BinaryPurity`: Release Launcher (`*.exe`) & Module (`*.recomp.dll`) carry **0** PE metadata references to `Foundation.Automation` or `System.Windows.Forms`.
+  - `Assert-InstallerPurity`: Release Setup executable carries **0** `Foundation.Automation` or `InstallerAutomationHook` PE metadata references; invoking Release Launcher or Installer with `--automation-port 5050` fails closed immediately with **`ExitCode = 2`**.
+  - **UI Preview Retirement:** Legacy `--dump-ui-preview` is retired at `v0.3.0` in favor of Debug/Test-only `Foundation.Automation` Stage 2 Sandbox E2E.
+- **Stage 2 4-Drive Sandbox E2E (`v0.3.0` Target — `Foundation\Dev\tools\run_sandbox_e2e.py`):**
+  - Tests two builds in ephemeral temp mounts (`SANDBOX_C_DRIVE`, `SANDBOX_D_DRIVE`, `SANDBOX_REMOVABLE_DRIVE`, `SANDBOX_DISC_DRIVE` with `hostDiffCount == 0`):
+    1. **Debug / Test Build:** Visible Setup Wizard (`Lightweight` + `Full`) + visible Launcher/Player flow verifying **non-blank** inspected screenshots (`0x8002C5B8` 0 boot fallbacks, `HM-13` Continue/Diary memcard load, `HM-14` `30 Hz` / `60 Hz` cadence, `HM-15` single-edge New Game selection, `F1 -> Controls`, `F3` telemetry, persisted `<dataDir>\config\settings.json`, and legacy `memcard_*.mcr` migration).
+    2. **Release Build:** Installer `--verify`, `--uninstall` (preserving `data\rom\`, `data\config\`, `data\memcards\`), `Portable.zip` unpacked launch check, and `--automation-port` fail-closed **`ExitCode = 2`**.
+  - Mandatory immediate cleanup of `$env:TEMP\hmbtn-qa-*` (`RETAIL_LEAK_COUNT = 0`, `TEMP_EXISTS_AFTER_PURGE = False`).
 
-## 3. 2-Tier Log Roots & Ephemeral Temp Verification Protocol
+### Exit Code Quick Reference (`INTERFACES.md`)
+`0` Pass / Clean Exit · `1` Fatal Fault · `2` Bad CLI Usage / Disallowed Release `--automation-port` · `3` Containment Fault · `4` Missing Engine/Module/Disc or SHA Mismatch · `5` `--jit-bringup` Watchdog · `6` Unavailable `--require-backend` · `130` Cancelled (`SIGINT`).
 
-- **2 Log Roots:** Inspect both roots before diagnosing failures:
-  1. Installed production: `<INSTALL_ROOT>\HMBackToNatureRecomp\logs\` (or `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\logs\`, read-only)
-  2. Development logs: `<WORKSPACE_ROOT>\Personal\HMBackToNature-Recomp\Dev\logs\`
-- **Ephemeral `APP_ISOLATED_TEST=1` Verification:**
-  - Always run QA checks inside an ephemeral `$env:TEMP\hmbtn-qa-<guid>\` directory with `$env:APP_ISOLATED_TEST = "1"`, explicit `--data-dir` and `--log-dir`, and `--tray-only` when offscreen, never writing inside `%LOCALAPPDATA%` or `Dev\`.
-  - **Mandatory Post-Test Purge:** Immediately delete the temporary `$env:TEMP\hmbtn-qa-*` tree (including staged BYO `SLUS-01115` media and `<dataDir>\cache\`) after verification and confirm `RETAIL_LEAK_COUNT = 0` inside `Builds\`, `Installers\`, `Releases\`, and Git tracking.
-  - **Verified `v0.2.0-hf.1` -> `v0.2.0-hf.2` Receipt:** `0.2.0-hf.1.2026-11-15_05.-.isolated-verification-pass.md` (`72/72` Release tests `0` warnings, `HM-12` bare & suite `--verify` `ExitCode = 0` without `--reengine-dir`, Cold/Warm AOT, `OpenGL` `4:3` `360`f, Enhanced `120 FPS`, `--jit-bringup` `ExitCode = 5`, `TEMP_EXISTS_AFTER_PURGE=False`, `RETAIL_ROM_COUNT=0`, `0` host delta).
+---
 
-## 4. Cross-Repository Boundaries & Promotion Rules
+## 3. 2-Tier Log Roots & Production Safety Boundaries
 
-- **Read-Only `Tier R` Oracle:** [`HarvestMoonBackToNature-PlayStation`](<WORKSPACE_ROOT>/Research/HarvestMoonBackToNature-PlayStation/AGENTS.md) (`D4/S4`) holds `Corpus\` (`513` C files, `3,828` funcs). Never copy `Corpus\` artifacts or retail assets into `HMBackToNature-Recomp\Dev\`.
-- **Read-Only `Foundation` & Dev Bible:** Never edit `<WORKSPACE_ROOT>\Personal\Foundation\`, `<WORKSPACE_ROOT>\SharedLibs\Foundation\`, or `<WORKSPACE_ROOT>\Personal\_DevBible\` during app builds. Use `sync_foundation_sdk.py --sync-consumer` to sync SDK updates.
-- **`reStation` Shared Engine Rule:** Small, strictly additive non-breaking fixes required by `HMBackToNature-Recomp` may ship as immutable `PATCH+1` (`v0.2.7` on `reStation`) drops in `reStation` (after Gate 2 + `<WORKSPACE_ROOT>\SharedLibs\reStation\v0.2.7\` + `Archive\*.7z`); larger features or breaking changes must be filed in `reStation\Dev\docs\reports\`.
-- **Deployment & Gold Promotion Gates:** Never deploy `-nightly` builds into `<INSTALL_ROOT>\HMBackToNatureRecomp\` or `%LOCALAPPDATA%\Programs\StreamItAll\`, never overwrite runtime data without explicit operator confirmation, and never promote to `v1.0.0` without `10/10` tri-backend fixture passes (`opengl`, `vulkan`, `parallelCpu`) plus explicit Stream playthrough approval.
+Always sweep **both** log roots (reading the `20–50` lines preceding any warning/error) before diagnosing runtime issues:
+1. **Tier 1 Installed Production (Strictly Read-Only during audits/tests):**
+   - Current baseline install: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\logs\` (plus custom install roots such as `D:\Games\Misc\StreamItAll\reEngine\games\HMBackToNatureRecomp\logs\` -> migrating to `MeadowValley-BackToEarth-SlateOne-04\logs\` at `v0.3.0`).
+2. **Tier 2 Development Workspace:** `Dev\logs\` (contains only `.gitkeep` at clean baseline).
+
+- **Read-Only Upstream Trees:** Never edit `Foundation\`, `SharedLibs\Foundation\`, `_DevBible\`, `reStation\`, `reEngine\`, or `HarvestMoonBackToNature-PlayStation\` (`Corpus\` never copied downstream) mid-app task. Small additive `reSlate` `PATCH+1` runtime fixes follow Standard 24 §2; broader host features (`ContainerOffsetBytes` fast-path for `A_FILE.BIN`, per-EXE overlay `EntryAddresses`, `Original`+`targetFps=30` decimation) are tracked via formal reports in `reStation\Dev\docs\reports\` and `reEngine\Dev\docs\reports\`.
+
+---
+
+## 4. `v0.3.0` Pre-Public Scrub & 4-Channel Release Checklist (`requireHumanReviewBeforePush: true`)
+
+Before setting `isPublicRepo = true`, renaming remote `StreamItAllGit/HMBackToNature-Recomp` -> `MeadowValley-BackToEarth-SlateOne-04-Recomp`, or pushing publicly:
+1. Archive a compressed full pre-scrub safety backup (`Archive\pre-scrub-v0.3.0.7z`) and prune any legacy `Builds\v0.1.1\` containing old `*.Generated.dll` artifacts.
+2. Verify `0` untracked `*.g.cs`, `*.Generated.dll`, `Builds\*\AGENTS.md`, root `Installers\`, PII workstation paths, raw UUIDs, or commercial trademarks outside `README.md` `## License & Legal`.
+3. Update `.gitignore` (ignore Setup EXEs, `Dev/lib/reSlate/*.exe`, `Dev/data/`, `Dev/logs/`, `**/data/rom/`, `Dev/docs/*/`) and `.gitattributes` (`*.py text eol=lf` + binary markers for `.png`, `.ico`, `.dll`, `.recomp`, `.decomp`).
+4. Run `git-filter-repo` to scrub `v0.1.1` historical `*.g.cs` and trademark strings cleanly from commit history (preserve verified `StreamItAllGit` author identity).
+5. Write a gitignored pre-public audit report in `Dev\docs\reports\` and obtain **explicit Stream `ask_question` sign-off** before pushing `main` + `--prerelease` tag `v0.3.0` and syncing GitHub (`Setup.exe` + `*-Portable.zip` + `Latest.7z` + `SHA256SUMS.txt`), Google Drive, Discord `/post`, and Notion web visibility (`*.notion.site`).
+6. Maintain Minor-Window Retention (`current MINOR + 2 prior MINORs`): prune `0.1.x` unpacked/archived releases cleanly when advancing to `v0.4.0`, and `0.2.x` at `v0.5.0`.

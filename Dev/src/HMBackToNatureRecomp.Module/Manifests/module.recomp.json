@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "moduleId": "hmbacktonature-recomp",
-  "title": "Harvest Moon: Back to Nature",
-  "displayName": "Harvest Moon: Back to Nature (Recomp)",
+  "moduleId": "meadowvalley-backtoearth-slateone-04",
+  "title": "MeadowValley BackToEarth (SlateOne) 04",
+  "displayName": "MeadowValley BackToEarth (SlateOne) 04 (Recomp)",
   "platformId": "ps1",
-  "version": "0.2.0-hf.2",
-  "engineId": "reStation",
-  "engineVersion": "0.2.7",
-  "compatibleEngineTrack": "0.2.x",
+  "version": "0.3.0",
+  "engineId": "reSlate",
+  "engineVersion": "0.3.0",
+  "compatibleEngineTrack": "0.3.x",
   "preloadRomDir": "data/rom",
   "serialNumber": "SLUS-01115",
-  "entryAssembly": "HMBackToNatureRecomp.recomp.dll",
+  "entryAssembly": "MeadowValley-BackToEarth-SlateOne-04.recomp.dll",
   "defaultBootExecutable": "SLUS_011.15",
   "moduleTypeName": "HMBackToNatureRecomp.Module.HMBackToNatureGameModule",
   "defaultFramerateMode": "lockedCap",
@@ -71,7 +71,7 @@
     }
   ],
   "supportedEngineTracks": [
-    "0.2.x"
+    "0.3.x"
   ],
   "executionTierMode": "aotWithJitFallback",
   "aotRecipe": "aot-recipe.json"

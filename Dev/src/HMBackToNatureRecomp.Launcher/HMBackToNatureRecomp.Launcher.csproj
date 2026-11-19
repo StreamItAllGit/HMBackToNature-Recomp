@@ -3,11 +3,15 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
-    <AssemblyName>HMBackToNatureRecomp</AssemblyName>
+    <AssemblyName>MeadowValley-BackToEarth-SlateOne-04</AssemblyName>
     <RootNamespace>HMBackToNatureRecomp.Launcher</RootNamespace>
-    <ApplicationTitle>Harvest Moon: Back to Nature Recompiled</ApplicationTitle>
+    <ApplicationTitle>MeadowValley BackToEarth (SlateOne) 04 Recomp</ApplicationTitle>
     <ApplicationIcon>..\..\assets\HMBackToNature-Recomp.ico</ApplicationIcon>
     <DefineConstants>$(DefineConstants);HMBTN_LAUNCHER_INTERNAL</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' Or '$(HMBTNTestAutomation)' == 'true'">
+    <DefineConstants>$(DefineConstants);HMBTN_TEST_AUTOMATION</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,6 +21,7 @@
   <ItemGroup>
     <Compile Include="..\HMBackToNatureRecomp.Module\Settings\*.cs" Link="Settings\%(Filename)%(Extension)" />
     <Compile Include="..\HMBackToNatureRecomp.Module\Manifests\*.cs" Link="Manifests\%(Filename)%(Extension)" />
+    <Compile Include="..\HMBackToNatureRecomp.Module\Saves\*.cs" Link="Saves\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,19 +38,27 @@
       <Private>false</Private>
     </Reference>
     <Reference Include="reStation.Contracts">
-      <HintPath>..\..\lib\reStation\reStation.Contracts.dll</HintPath>
+      <HintPath>..\..\lib\reSlate\reStation.Contracts.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="reStation.Core">
-      <HintPath>..\..\lib\reStation\reStation.Core.dll</HintPath>
+      <HintPath>..\..\lib\reSlate\reStation.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <EmbeddedResource Include="..\..\lib\Foundation\Foundation.Core.dll" LogicalName="HMBackToNatureRecomp.Launcher.Assemblies.Foundation.Core.dll" />
     <EmbeddedResource Include="..\..\lib\Foundation\Foundation.Retro.dll" LogicalName="HMBackToNatureRecomp.Launcher.Assemblies.Foundation.Retro.dll" />
     <EmbeddedResource Include="..\..\lib\reEngine\reEngine.Core.dll" LogicalName="HMBackToNatureRecomp.Launcher.Assemblies.reEngine.Core.dll" />
-    <EmbeddedResource Include="..\..\lib\reStation\reStation.Contracts.dll" LogicalName="HMBackToNatureRecomp.Launcher.Assemblies.reStation.Contracts.dll" />
-    <EmbeddedResource Include="..\..\lib\reStation\reStation.Core.dll" LogicalName="HMBackToNatureRecomp.Launcher.Assemblies.reStation.Core.dll" />
+    <EmbeddedResource Include="..\..\lib\reSlate\reStation.Contracts.dll" LogicalName="HMBackToNatureRecomp.Launcher.Assemblies.reStation.Contracts.dll" />
+    <EmbeddedResource Include="..\..\lib\reSlate\reStation.Core.dll" LogicalName="HMBackToNatureRecomp.Launcher.Assemblies.reStation.Core.dll" />
     <EmbeddedResource Include="..\..\settings.example.json" LogicalName="HMBackToNatureRecomp.Launcher.SettingsExample.json" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Configuration)' == 'Debug' Or '$(HMBTNTestAutomation)' == 'true'">
+    <Reference Include="Foundation.Automation">
+      <HintPath>..\..\lib\Foundation\Foundation.Automation.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <EmbeddedResource Include="..\..\lib\Foundation\Foundation.Automation.dll" LogicalName="HMBackToNatureRecomp.Launcher.Assemblies.Foundation.Automation.dll" />
   </ItemGroup>
 
 </Project>

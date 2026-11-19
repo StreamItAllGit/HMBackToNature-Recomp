@@ -22,6 +22,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Reference Include="Foundation.Automation">
+      <HintPath>..\..\lib\Foundation\Foundation.Automation.dll</HintPath>
+    </Reference>
     <Reference Include="Foundation.Core">
       <HintPath>..\..\lib\Foundation\Foundation.Core.dll</HintPath>
     </Reference>
@@ -40,14 +43,20 @@
     <Reference Include="reEngine.Core">
       <HintPath>..\..\lib\reEngine\reEngine.Core.dll</HintPath>
     </Reference>
+    <Reference Include="reEngine.Host">
+      <HintPath>..\..\lib\reEngine\reEngine.Host.dll</HintPath>
+    </Reference>
     <Reference Include="reStation.Contracts">
-      <HintPath>..\..\lib\reStation\reStation.Contracts.dll</HintPath>
+      <HintPath>..\..\lib\reSlate\reStation.Contracts.dll</HintPath>
     </Reference>
     <Reference Include="reStation.Core">
-      <HintPath>..\..\lib\reStation\reStation.Core.dll</HintPath>
+      <HintPath>..\..\lib\reSlate\reStation.Core.dll</HintPath>
     </Reference>
-    <Reference Include="reStation.Compiler">
-      <HintPath>..\..\lib\reStation\reStation.Compiler.dll</HintPath>
+    <Reference Include="reSlate.Compiler">
+      <HintPath>..\..\lib\reSlate\reSlate.Compiler.dll</HintPath>
+    </Reference>
+    <Reference Include="reSlate.Decomp">
+      <HintPath>..\..\lib\reSlate\reSlate.Decomp.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

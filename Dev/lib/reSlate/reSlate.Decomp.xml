@@ -1,0 +1,1691 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>reSlate.Decomp</name>
+    </assembly>
+    <members>
+        <member name="T:reStation.Decomp.PsxExtractedAssetRecord">
+            <summary>Metadata record for one extracted PS1 TIM/VAB/SEQ asset written strictly to gitignored cache.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxExtractedAssetRecord.#ctor(System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.String)">
+            <summary>Metadata record for one extracted PS1 TIM/VAB/SEQ asset written strictly to gitignored cache.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxAssetExtractSummary">
+            <summary>Summary of clean-room local cache extraction of TIM, VAB, and SEQ assets.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxAssetExtractSummary.#ctor(System.String,System.Collections.Generic.IReadOnlyList{reStation.Decomp.PsxExtractedAssetRecord},System.String)">
+            <summary>Summary of clean-room local cache extraction of TIM, VAB, and SEQ assets.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxAssetExtractors">
+            <summary>
+            Clean-room PS1 TIM/VAB/SEQ binary parsers and local cache extractors.
+            Refuses to write outside gitignored <c>&lt;dataDir&gt;\cache\</c> directories.
+            </summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxAssetExtractors.AssertGitignoredCacheTarget(System.String,System.String)">
+            <summary>Asserts that <paramref name="targetDir"/> resolves strictly inside gitignored <c>cache\</c>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxAssetExtractors.ExtractTim(System.ReadOnlySpan{System.Byte},System.String,System.String,System.String)">
+            <summary>Extracts a PS1 TIM texture (<c>0x10</c> magic) into a lossless PNG + metadata JSON inside cache.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxAssetExtractors.ExtractVab(System.ReadOnlySpan{System.Byte},System.String,System.String,System.String)">
+            <summary>Extracts a PS1 VAB soundbank (<c>"pBAV"</c>) header and ADPCM VAG sample index strictly into cache.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxAssetExtractors.ExtractSeq(System.ReadOnlySpan{System.Byte},System.String,System.String,System.String)">
+            <summary>Extracts a PS1 SEQ MIDI sequence (<c>"pQES"</c>) header and event payload strictly into cache.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxAssetExtractors.ScanAndExtractDirectory(System.String,System.String,System.String)">
+            <summary>Scans <paramref name="sourceDir"/> for <c>.tim</c>/<c>.vab</c>/<c>.seq</c> assets and extracts them strictly into <paramref name="cacheOutputDir"/>.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxCleanExeAndOverlayLoader">
+            <summary>
+            Clean-room PS-X EXE parser, multi-overlay RAM loader with BSS clear, and offline Ghidra script generator.
+            </summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxCleanExeAndOverlayLoader.ExeHeaderBytes">
+            <summary>Standard PS-X EXE header size in bytes (2048).</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxCleanExeAndOverlayLoader.PsxMainRamBytes">
+            <summary>PS1 physical main RAM size (2 MiB).</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.TryParseExeHeader(System.ReadOnlySpan{System.Byte},reStation.Decomp.PsxExeHeader@)">
+            <summary>Parses a 2 KB <c>"PS-X EXE"</c> header and validates its text bounds.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.LoadExeFromFile(System.String,System.String,System.Boolean,System.Int32)">
+            <summary>Loads and parses a single PS-X EXE file from disk.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.LoadExeFromBytes(System.Byte[],System.String,System.Boolean,System.Int32)">
+            <summary>Parses a PS-X EXE from in-memory bytes and computes its lowercase SHA-256 digest.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.LoadExeIntoRam(reStation.Decomp.PsxExeImage,System.Span{System.Byte})">
+            <summary>Copies <paramref name="exe"/> payload into 2 MiB PS1 RAM at <c>$t_addr</c> and zeroes <c>$b_addr..$b_addr+$b_size</c>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.LoadOverlayIntoRam(reStation.Decomp.PsxOverlayDescriptor,System.ReadOnlySpan{System.Byte},System.Span{System.Byte})">
+            <summary>Loads a secondary overlay binary into 2 MiB PS1 RAM and zero-clears its declared BSS span.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.DiscoverProgramLayout(System.String,System.String)">
+            <summary>Discovers the boot PS-X EXE and multi-overlay program layout from a file, directory, or ISO/BIN image.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.LocateOfflineToolchain(System.String,reEngine.Core.Decomp.ReEngineInstallProfile,System.String,reEngine.Core.Manifests.DecompToolchainRequirements)">
+            <summary>Locates the offline Ghidra + OpenJDK toolchain via <see cref="T:reEngine.Core.Decomp.OfflineToolchainLocator"/> with zero internet calls.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.GenerateGhidraBatchArtifacts(reStation.Decomp.PsxLoadedProgramLayout,reEngine.Core.Decomp.OfflineToolchainStatus,System.String,reEngine.Core.Decomp.DecompRunOptions)">
+            <summary>
+            Generates clean-room SLEIGH language files, <c>psx-layout.json</c>, <c>PsxCleanExeLoader.py</c>,
+            and an offline <c>ghidra-batch-plan.json</c> inside <paramref name="outputDir"/>.
+            </summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxCleanExeAndOverlayLoader.ExecuteGhidraBatchAsync(reStation.Decomp.PsxGhidraBatchPlan,System.String,System.Threading.CancellationToken)">
+            <summary>Executes Ghidra batch analysis strictly offline when available; fails closed if the toolchain is incomplete.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxCleanRoomValidator">
+            <summary>
+            Validates clean-room output directories and <c>.decomp</c>/<c>.recomp</c> archives against copyrighted media,
+            <c>GPLv3</c> loader leaks, Sony SDK type headers, and pre-built <c>*.g.cs</c>/<c>*.Generated.dll</c> artifacts.
+            </summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxD4TellFamilies">
+            <summary>Canonical tell-family identifiers enforced by the <c>D4_CleanSource</c> craftsmanship gate.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4TellFamilies.UnfoldedShift">
+            <summary>Family 1: Unfolded s16/s8 ISA sign-extension shift sequences.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4TellFamilies.GlobalByteMath">
+            <summary>Family 2: Scalar global byte-offset pointer arithmetic (&amp;g_* + N).</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4TellFamilies.RedundantAddressCast">
+            <summary>Family 3: Redundant address-cast dereferences (*(T *)&amp;(struct.field)) and CONCAT/SUB macros.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4TellFamilies.UnidiomaticControlFlow">
+            <summary>Family 4: Unidiomatic while(true)/goto, three-address x = x + 1, and comma conditions.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4TellFamilies.OptimizerComparison">
+            <summary>Family 5: Unsigned wraparound range tricks, Yoda comparisons, raw-ASCII switches, and mid-switch default.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4TellFamilies.MechanicalNaming">
+            <summary>Family 6: SSA clone suffixes, generic fallback locals, Ghidra stems, warnings, and duplicate headers.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4TellFamilies.FragmentFile">
+            <summary>Mechanical _01.._NN.c fragment filename rejection.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4TellFamilies.BannedCompilerFlag">
+            <summary>Banned -Wno-everything / -Wno-all / -w compiler suppression flag.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4TellFamilies.CompilerDiagnostic">
+            <summary>Compiler build error, non-zero warning count, or failing build report.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4TellFamilies.D4bLockstep">
+            <summary>D4b execution lockstep oracle report violation.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4TellFamilies.ReportSchema">
+            <summary>Non-Standard-18 JSON report key or malformed schema.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxD4TellViolation">
+            <summary>Single craftsmanship, build-flag, or compiler-diagnostic violation detected at <c>D4</c>–<c>D5</c>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4TellViolation.#ctor(System.String,System.String,System.String,System.Int32,System.String,System.String)">
+            <summary>Single craftsmanship, build-flag, or compiler-diagnostic violation detected at <c>D4</c>–<c>D5</c>.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxCompilerDiagnosticsSummary">
+            <summary>Parsed GCC/Clang/Zig compiler diagnostics summary.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxCompilerDiagnosticsSummary.#ctor(System.Boolean,System.Int32,System.Int32,System.Collections.Generic.IReadOnlyList{reStation.Decomp.PsxD4TellViolation})">
+            <summary>Parsed GCC/Clang/Zig compiler diagnostics summary.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxD4BuildVerificationReport">
+            <summary>Standard 18 <c>camelCase</c> <c>d4_build_report.json</c> DTO compatible with <see cref="T:reEngine.Core.Decomp.D4BuildReport"/>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4BuildVerificationReport.#ctor(System.Int32,System.String,System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.Int32,System.Int32,System.Int32,System.Collections.Generic.IReadOnlyList{System.String},System.Int32,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Int32,System.Int32,System.Collections.Generic.IReadOnlyList{reStation.Decomp.PsxD4TellViolation},System.String)">
+            <summary>Standard 18 <c>camelCase</c> <c>d4_build_report.json</c> DTO compatible with <see cref="T:reEngine.Core.Decomp.D4BuildReport"/>.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxD4CraftsmanshipValidationResult">
+            <summary>Aggregate outcome of <see cref="T:reStation.Decomp.PsxD4CraftsmanshipValidator"/>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidationResult.#ctor(System.Boolean,System.Int32,System.Int32,System.Int32,System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{reStation.Decomp.PsxD4TellViolation},reStation.Decomp.PsxD4BuildVerificationReport,System.String)">
+            <summary>Aggregate outcome of <see cref="T:reStation.Decomp.PsxD4CraftsmanshipValidator"/>.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxD4CraftsmanshipValidator">
+            <summary>
+            Enforces Standard 24 <c>D4_CleanSource</c> craftsmanship across all 6 tell families, rejects <c>_01.._NN.c</c>
+            fragment files, bans warning suppression flags, verifies <c>-Wall -Wextra -Wno-unused-parameter</c>, and emits Standard 18 reports.
+            </summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4CraftsmanshipValidator.CanonicalD4Tier">
+            <summary>Canonical Standard 24 corpus directory name for Stage D4.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4CraftsmanshipValidator.LegacyD4TierAlias">
+            <summary>Pre-v0.3.1 transition read-alias accepted on input and normalized to <see cref="F:reStation.Decomp.PsxD4CraftsmanshipValidator.CanonicalD4Tier"/>.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4CraftsmanshipValidator.CanonicalCorpusTiers">
+            <summary>Canonical ordered corpus tier directories under <c>Corpus\tiers\</c>.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxD4CraftsmanshipValidator.RequiredWarningFlags">
+            <summary>Mandatory warning flags expected on clean <c>D4</c> compilation invocations.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.MechanicalFragmentFileRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>_\\d{2,}\\.c$</code><br/>
+            Options:<br/>
+            <code>RegexOptions.IgnoreCase | RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match '_'.<br/>
+            ○ Match a Unicode digit atomically at least twice.<br/>
+            ○ Match '.'.<br/>
+            ○ Match a character in the set [Cc].<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.GhidraCommentTellRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>/\\*\\s*WARNING:[^\\r\\n]*|^\\s*//\\s*Function:[^\\r\\n]*|^\\s*\\*\\s*@(?:callers|callees)\\s+none\\b|/\\*\\s*(?:Possible|Probable)\\b</code><br/>
+            Options:<br/>
+            <code>RegexOptions.Multiline | RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match with 4 alternative expressions, atomically.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match the string "/*".<br/>
+                    ○ Match a whitespace character atomically any number of times.<br/>
+                    ○ Match the string "WARNING:".<br/>
+                    ○ Match a character in the set [^\n\r] atomically any number of times.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match if at the beginning of a line.<br/>
+                    ○ Match a whitespace character atomically any number of times.<br/>
+                    ○ Match the string "//".<br/>
+                    ○ Match a whitespace character atomically any number of times.<br/>
+                    ○ Match the string "Function:".<br/>
+                    ○ Match a character in the set [^\n\r] atomically any number of times.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match if at the beginning of a line.<br/>
+                    ○ Match a whitespace character atomically any number of times.<br/>
+                    ○ Match '*'.<br/>
+                    ○ Match a whitespace character atomically any number of times.<br/>
+                    ○ Match the string "@calle".<br/>
+                    ○ Match with 2 alternative expressions.<br/>
+                        ○ Match the string "rs".<br/>
+                        ○ Match the string "es".<br/>
+                    ○ Match a whitespace character atomically at least once.<br/>
+                    ○ Match the string "none".<br/>
+                    ○ Match if at a word boundary.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match the string "/*".<br/>
+                    ○ Match a whitespace character atomically any number of times.<br/>
+                    ○ Match 'P'.<br/>
+                    ○ Match with 2 alternative expressions.<br/>
+                        ○ Match the string "ossible".<br/>
+                        ○ Match the string "robable".<br/>
+                    ○ Match if at a word boundary.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.CompilerDiagnosticLineRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>^(?&lt;file&gt;.+?):(?&lt;line&gt;\\d+)(?::(?&lt;col&gt;\\d+))?:\\s*(?&lt;sev&gt;fatal error|error|warning):\\s*(?&lt;msg&gt;.+)$</code><br/>
+            Options:<br/>
+            <code>RegexOptions.IgnoreCase | RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ "file" capture group.<br/>
+                ○ Match a character other than '\n' lazily at least once.<br/>
+            ○ Match ':'.<br/>
+            ○ "line" capture group.<br/>
+                ○ Match a Unicode digit greedily at least once.<br/>
+            ○ Optional (greedy).<br/>
+                ○ Match ':'.<br/>
+                ○ "col" capture group.<br/>
+                    ○ Match a Unicode digit greedily at least once.<br/>
+            ○ Match ':'.<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            ○ "sev" capture group.<br/>
+                ○ Match with 3 alternative expressions.<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Ff].<br/>
+                        ○ Match a character in the set [Aa].<br/>
+                        ○ Match a character in the set [Tt].<br/>
+                        ○ Match a character in the set [Aa].<br/>
+                        ○ Match a character in the set [Ll].<br/>
+                        ○ Match ' '.<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Rr] exactly 2 times.<br/>
+                        ○ Match a character in the set [Oo].<br/>
+                        ○ Match a character in the set [Rr].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Rr] exactly 2 times.<br/>
+                        ○ Match a character in the set [Oo].<br/>
+                        ○ Match a character in the set [Rr].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Ww].<br/>
+                        ○ Match a character in the set [Aa].<br/>
+                        ○ Match a character in the set [Rr].<br/>
+                        ○ Match a character in the set [Nn].<br/>
+                        ○ Match a character in the set [Ii].<br/>
+                        ○ Match a character in the set [Nn].<br/>
+                        ○ Match a character in the set [Gg].<br/>
+            ○ Match ':'.<br/>
+            ○ Match a whitespace character greedily any number of times.<br/>
+            ○ "msg" capture group.<br/>
+                ○ Match a character other than '\n' greedily at least once.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.CondHeadRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\\b(?:if|while)\\s*\\(</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at a word boundary.<br/>
+            ○ Match with 2 alternative expressions.<br/>
+                ○ Match the string "if".<br/>
+                ○ Match the string "while".<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            ○ Match '('.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.SwitchHeadRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\\bswitch\\s*\\((?&lt;expr&gt;[^)]*)\\)\\s*\\{</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at a word boundary.<br/>
+            ○ Match the string "switch".<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            ○ Match '('.<br/>
+            ○ "expr" capture group.<br/>
+                ○ Match a character other than ')' atomically any number of times.<br/>
+            ○ Match ')'.<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            ○ Match '{'.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.NumericCaseRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\\bcase\\s+(?&lt;val&gt;0x[0-9a-fA-F]+|\\d+)\\s*:</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at a word boundary.<br/>
+            ○ Match the string "case".<br/>
+            ○ Match a whitespace character atomically at least once.<br/>
+            ○ "val" capture group.<br/>
+                ○ Match with 2 alternative expressions.<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match the string "0x".<br/>
+                        ○ Match a character in the set [0-9A-Fa-f] atomically at least once.<br/>
+                    ○ Match a Unicode digit atomically at least once.<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            ○ Match ':'.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.CharSwitchExprRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\\b(?:ch|chr|c|byte|char|glyph|ascii|tok|token)\\b</code><br/>
+            Options:<br/>
+            <code>RegexOptions.IgnoreCase | RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at a word boundary.<br/>
+            ○ Match with 9 alternative expressions.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a character in the set [Cc].<br/>
+                    ○ Match a character in the set [Hh].<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a character in the set [Cc].<br/>
+                    ○ Match a character in the set [Hh].<br/>
+                    ○ Match a character in the set [Rr].<br/>
+                ○ Match a character in the set [Cc].<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a character in the set [Bb].<br/>
+                    ○ Match a character in the set [Yy].<br/>
+                    ○ Match a character in the set [Tt].<br/>
+                    ○ Match a character in the set [Ee].<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a character in the set [Cc].<br/>
+                    ○ Match a character in the set [Hh].<br/>
+                    ○ Match a character in the set [Aa].<br/>
+                    ○ Match a character in the set [Rr].<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a character in the set [Gg].<br/>
+                    ○ Match a character in the set [Ll].<br/>
+                    ○ Match a character in the set [Yy].<br/>
+                    ○ Match a character in the set [Pp].<br/>
+                    ○ Match a character in the set [Hh].<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a character in the set [Aa].<br/>
+                    ○ Match a character in the set [Ss].<br/>
+                    ○ Match a character in the set [Cc].<br/>
+                    ○ Match a character in the set [Ii] exactly 2 times.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a character in the set [Tt].<br/>
+                    ○ Match a character in the set [Oo].<br/>
+                    ○ Match a character in the set [Kk\u212A].<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match a character in the set [Tt].<br/>
+                    ○ Match a character in the set [Oo].<br/>
+                    ○ Match a character in the set [Kk\u212A].<br/>
+                    ○ Match a character in the set [Ee].<br/>
+                    ○ Match a character in the set [Nn].<br/>
+            ○ Match if at a word boundary.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.NormalizeCorpusTierName(System.String)">
+            <summary>Normalizes <c>D4_FunctionalRewrite</c> transition alias to canonical <c>D4_CleanSource</c>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.NormalizePreservedTiers(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>Normalizes an earned tier list, deduplicating and rewriting <c>D4_FunctionalRewrite</c> to <c>D4_CleanSource</c>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.DiscoverCorpusTiers(System.String)">
+            <summary>Discovers preserved tiers under <c>Corpus\tiers\</c>, supporting <c>D4_CleanSource</c> and <c>D4_FunctionalRewrite</c>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.IsMechanicalFragmentFileName(System.String)">
+            <summary>Returns true when <paramref name="filePath"/> is a mechanical line-count fragment like <c>part_01.c</c>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.ScanCSourceText(System.String,System.String)">
+            <summary>Scans a C/H source string across all 6 tell families, comma conditions, raw-ASCII switches, and duplicate headers.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.ScanCSourceFile(System.String,System.String)">
+            <summary>Scans a C/H source file on disk via <see cref="M:reStation.Decomp.PsxD4CraftsmanshipValidator.ScanCSourceText(System.String,System.String)"/>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.ScanBuildConfigFlags(System.String,System.String,System.Boolean)">
+            <summary>Scans build configs (CMake/Makefile/.clangd/compile_commands.json) for banned warning suppression flags.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.ParseCompilerDiagnostics(System.String,System.String)">
+            <summary>Parses GCC/Clang/Zig compiler stderr/stdout into exact error and warning counts.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.ValidateD4BuildReportJson(System.String,System.String)">
+            <summary>Validates a <c>d4_build_report.json</c> payload via <see cref="T:reEngine.Core.Decomp.DecompD4StrictnessValidator"/> plus strict warning/camelCase checks.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.VerifyCompilerDiagnosticsAsync(System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String},System.String,System.String,System.String,System.Threading.CancellationToken)">
+            <summary>Runs MIPS ELF32 + host parity compilation verification via Zig/Clang when installed.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.ValidateWorkspace(System.String,System.String,System.String,System.String,System.Boolean,System.Collections.Generic.IEnumerable{System.String})">
+            <summary>Audits a workspace/output root across C sources, build configs, <c>d4_build_report.json</c>, and <c>d4b_lockstep_report.json</c>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4CraftsmanshipValidator.WriteD4BuildReport(System.String,reStation.Decomp.PsxD4BuildVerificationReport,System.String)">
+            <summary>Writes a Standard 18 <c>camelCase</c> D4 build/craftsmanship report cleanly inside <paramref name="outputDir"/>.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxDecompPlatformProvider">
+            <summary>
+            Clean-room <c>MPL-2.0</c> SlateOne / PS1 (<c>ps1</c>) implementation of <see cref="T:reStation.Contracts.IReStationDecompProvider"/>
+            executing <c>D0</c>–<c>D5</c> intake, offline Ghidra SLEIGH scripting, C/asset normalization, LP32 parity, D4 craftsmanship gate, and MIPS byte-match checks.
+            </summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxDecompPlatformProvider.#ctor">
+            <summary>Initializes a new instance of <see cref="T:reStation.Decomp.PsxDecompPlatformProvider"/>.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxDecompPlatformProvider.PlatformId">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Decomp.PsxDecompPlatformProvider.DisplayName">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Decomp.PsxDecompPlatformProvider.EngineId">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Decomp.PsxDecompPlatformProvider.MinimumEngineVersion">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Decomp.PsxDecompPlatformProvider.SleighLanguageId">
+            <inheritdoc/>
+        </member>
+        <member name="P:reStation.Decomp.PsxDecompPlatformProvider.DefaultExecutionTier">
+            <inheritdoc/>
+        </member>
+        <member name="M:reStation.Decomp.PsxDecompPlatformProvider.RunDecompAsync(reEngine.Core.Decomp.DecompRunOptions,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:reStation.Decomp.PsxDecompPlatformProvider.BuildAotRecipeAsync(reEngine.Core.Decomp.DecompRunOptions,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:reStation.Decomp.PsxDecompPlatformProvider.ValidateCleanRoomOutput(System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:reStation.Decomp.PsxDecompPlatformProvider.ValidateCleanRoomPackage(System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="T:reStation.Decomp.PsxNormalizedFunction">
+            <summary>Normalized clean-room function metadata extracted from Ghidra C exports.</summary>
+            <param name="Name">Normalized function identifier.</param>
+            <param name="EntryAddress">PS1 entry virtual address.</param>
+            <param name="ByteSize">Estimated machine code size in bytes.</param>
+            <param name="GteIntrinsics">Detected clean-room GTE/COP2 intrinsic calls.</param>
+            <param name="NormalizedDeclaration">Normalized C prototype line.</param>
+            <param name="CoalescedModule">Logical subsystem or original SDK translation unit path.</param>
+        </member>
+        <member name="M:reStation.Decomp.PsxNormalizedFunction.#ctor(System.String,System.UInt32,System.UInt32,System.Collections.Generic.IReadOnlyList{System.String},System.String,System.String)">
+            <summary>Normalized clean-room function metadata extracted from Ghidra C exports.</summary>
+            <param name="Name">Normalized function identifier.</param>
+            <param name="EntryAddress">PS1 entry virtual address.</param>
+            <param name="ByteSize">Estimated machine code size in bytes.</param>
+            <param name="GteIntrinsics">Detected clean-room GTE/COP2 intrinsic calls.</param>
+            <param name="NormalizedDeclaration">Normalized C prototype line.</param>
+            <param name="CoalescedModule">Logical subsystem or original SDK translation unit path.</param>
+        </member>
+        <member name="P:reStation.Decomp.PsxNormalizedFunction.Name">
+            <summary>Normalized function identifier.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxNormalizedFunction.EntryAddress">
+            <summary>PS1 entry virtual address.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxNormalizedFunction.ByteSize">
+            <summary>Estimated machine code size in bytes.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxNormalizedFunction.GteIntrinsics">
+            <summary>Detected clean-room GTE/COP2 intrinsic calls.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxNormalizedFunction.NormalizedDeclaration">
+            <summary>Normalized C prototype line.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxNormalizedFunction.CoalescedModule">
+            <summary>Logical subsystem or original SDK translation unit path.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxTypedGlobalExtern">
+            <summary>Typed array global extern descriptor replacing scalar <c>&amp;g_* + N</c> pointer math.</summary>
+            <param name="ElementType">Canonical C element type (e.g., <c>u32</c>, <c>u16</c>, <c>u8</c>, <c>PsxSVector</c>).</param>
+            <param name="SymbolName">Normalized global identifier (e.g., <c>g_cd_toc_entries</c>).</param>
+            <param name="ElementCount">Array element count (<c>0</c> emits unsized <c>[]</c>).</param>
+            <param name="CoalescedModule">Optional owning subsystem translation unit.</param>
+        </member>
+        <member name="M:reStation.Decomp.PsxTypedGlobalExtern.#ctor(System.String,System.String,System.Int32,System.String)">
+            <summary>Typed array global extern descriptor replacing scalar <c>&amp;g_* + N</c> pointer math.</summary>
+            <param name="ElementType">Canonical C element type (e.g., <c>u32</c>, <c>u16</c>, <c>u8</c>, <c>PsxSVector</c>).</param>
+            <param name="SymbolName">Normalized global identifier (e.g., <c>g_cd_toc_entries</c>).</param>
+            <param name="ElementCount">Array element count (<c>0</c> emits unsized <c>[]</c>).</param>
+            <param name="CoalescedModule">Optional owning subsystem translation unit.</param>
+        </member>
+        <member name="P:reStation.Decomp.PsxTypedGlobalExtern.ElementType">
+            <summary>Canonical C element type (e.g., <c>u32</c>, <c>u16</c>, <c>u8</c>, <c>PsxSVector</c>).</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxTypedGlobalExtern.SymbolName">
+            <summary>Normalized global identifier (e.g., <c>g_cd_toc_entries</c>).</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxTypedGlobalExtern.ElementCount">
+            <summary>Array element count (<c>0</c> emits unsized <c>[]</c>).</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxTypedGlobalExtern.CoalescedModule">
+            <summary>Optional owning subsystem translation unit.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxNormalizedExportSummary">
+            <summary>Deterministic normalization result across exported Ghidra C files and <c>functions.json</c>.</summary>
+            <param name="Functions">Ordered catalog of normalized functions.</param>
+            <param name="NormalizedCPath">Path to generated <c>normalized-export.c</c>.</param>
+            <param name="FunctionsIndexPath">Path to generated <c>normalized-functions.json</c>.</param>
+        </member>
+        <member name="M:reStation.Decomp.PsxNormalizedExportSummary.#ctor(System.Collections.Generic.IReadOnlyList{reStation.Decomp.PsxNormalizedFunction},System.String,System.String)">
+            <summary>Deterministic normalization result across exported Ghidra C files and <c>functions.json</c>.</summary>
+            <param name="Functions">Ordered catalog of normalized functions.</param>
+            <param name="NormalizedCPath">Path to generated <c>normalized-export.c</c>.</param>
+            <param name="FunctionsIndexPath">Path to generated <c>normalized-functions.json</c>.</param>
+        </member>
+        <member name="P:reStation.Decomp.PsxNormalizedExportSummary.Functions">
+            <summary>Ordered catalog of normalized functions.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxNormalizedExportSummary.NormalizedCPath">
+            <summary>Path to generated <c>normalized-export.c</c>.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxNormalizedExportSummary.FunctionsIndexPath">
+            <summary>Path to generated <c>normalized-functions.json</c>.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxExportAndAssetPipeline">
+            <summary>
+            Normalizes Ghidra C exports into deterministic <see cref="T:reStation.Contracts.AotRecipeSpec"/> files, coalesced subsystem modules,
+            typed array externs, and strict clean-room validation via <see cref="T:reEngine.Core.Decomp.DecompD4StrictnessValidator"/>.
+            </summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxExportAndAssetPipeline.CallbackCastRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\\(\\s*(?:code\\s*\\*|PsxCallbackFn)\\s*\\)(?!\\s*\\(\\s*uintptr_t\\s*\\))</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match '('.<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            ○ Match with 2 alternative expressions.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match the string "code".<br/>
+                    ○ Match a whitespace character atomically any number of times.<br/>
+                    ○ Match '*'.<br/>
+                ○ Match the string "PsxCallbackFn".<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            ○ Match ')'.<br/>
+            ○ Zero-width negative lookahead.<br/>
+                ○ Match a whitespace character atomically any number of times.<br/>
+                ○ Match '('.<br/>
+                ○ Match a whitespace character atomically any number of times.<br/>
+                ○ Match the string "uintptr_t".<br/>
+                ○ Match a whitespace character atomically any number of times.<br/>
+                ○ Match ')'.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:reStation.Decomp.PsxExportAndAssetPipeline.RawCodePtrTypeRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\\bcode\\s*\\*\\s*</code><br/>
+            Options:<br/>
+            <code>RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at a word boundary.<br/>
+            ○ Match the string "code".<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            ○ Match '*'.<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:reStation.Decomp.PsxExportAndAssetPipeline.FunAddressRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\\b(?:FUN|psx_fn)_([0-9A-Fa-f]{8})\\b</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at a word boundary.<br/>
+            ○ Match with 2 alternative expressions.<br/>
+                ○ Match the string "FUN".<br/>
+                ○ Match the string "psx_fn".<br/>
+            ○ Match '_'.<br/>
+            ○ 1st capture group.<br/>
+                ○ Match a character in the set [0-9A-Fa-f] exactly 8 times.<br/>
+            ○ Match if at a word boundary.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:reStation.Decomp.PsxExportAndAssetPipeline.NormalizedGteRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\\bpsx_gte_(?:rtps|rtpt|nclip|avsz3|avsz4|mvmva|op|sqr|dpcs|intpl|ncds|cdp|ncdt|nccs|cc|ncs|nct|dcpl|dpct|gpf|gpl|ncct)\\b|\\bpsx_cop2_(?:MFC2|CFC2|MTC2|CTC2|LWC2|SWC2)\\b</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match with 2 alternative expressions, atomically.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match if at a word boundary.<br/>
+                    ○ Match the string "psx_gte_".<br/>
+                    ○ Match with 16 alternative expressions.<br/>
+                        ○ Match a sequence of expressions.<br/>
+                            ○ Match the string "rtp".<br/>
+                            ○ Match a character in the set [st].<br/>
+                        ○ Match the string "nclip".<br/>
+                        ○ Match a sequence of expressions.<br/>
+                            ○ Match the string "avsz".<br/>
+                            ○ Match a character in the set [34].<br/>
+                        ○ Match the string "mvmva".<br/>
+                        ○ Match the string "op".<br/>
+                        ○ Match the string "sqr".<br/>
+                        ○ Match the string "dpcs".<br/>
+                        ○ Match the string "intpl".<br/>
+                        ○ Match the string "ncds".<br/>
+                        ○ Match the string "cdp".<br/>
+                        ○ Match a sequence of expressions.<br/>
+                            ○ Match the string "nc".<br/>
+                            ○ Match with 2 alternative expressions.<br/>
+                                ○ Match the string "dt".<br/>
+                                ○ Match the string "cs".<br/>
+                        ○ Match the string "cc".<br/>
+                        ○ Match a sequence of expressions.<br/>
+                            ○ Match the string "nc".<br/>
+                            ○ Match a character in the set [st].<br/>
+                        ○ Match a sequence of expressions.<br/>
+                            ○ Match 'd'.<br/>
+                            ○ Match with 2 alternative expressions.<br/>
+                                ○ Match the string "cpl".<br/>
+                                ○ Match the string "pct".<br/>
+                        ○ Match a sequence of expressions.<br/>
+                            ○ Match the string "gp".<br/>
+                            ○ Match a character in the set [fl].<br/>
+                        ○ Match the string "ncct".<br/>
+                    ○ Match if at a word boundary.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match if at a word boundary.<br/>
+                    ○ Match the string "psx_cop2_".<br/>
+                    ○ Match with 6 alternative expressions.<br/>
+                        ○ Match the string "MFC2".<br/>
+                        ○ Match the string "CFC2".<br/>
+                        ○ Match the string "MTC2".<br/>
+                        ○ Match the string "CTC2".<br/>
+                        ○ Match the string "LWC2".<br/>
+                        ○ Match the string "SWC2".<br/>
+                    ○ Match if at a word boundary.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:reStation.Decomp.PsxExportAndAssetPipeline.NormalizeGhidraC(System.String)">
+            <summary>Normalizes Ghidra C types, <c>(PsxCallbackFn)(uintptr_t)</c> casts, and GTE COP2 intrinsics into clean-room C.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxExportAndAssetPipeline.ClassifyCoalescedModule(System.String,System.UInt32,System.Collections.Generic.IReadOnlyList{System.String},System.String)">
+            <summary>Assigns a cohesive logical subsystem or Psy-Q translation unit path instead of <c>_01.._NN.c</c> fragments.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxExportAndAssetPipeline.FormatTypedArrayExtern(reStation.Decomp.PsxTypedGlobalExtern)">
+            <summary>Formats a typed C array extern declaration (<c>extern T sym[N];</c> or <c>extern T sym[];</c>).</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxExportAndAssetPipeline.GenerateTypedArrayExternsHeader(System.Collections.Generic.IEnumerable{reStation.Decomp.PsxTypedGlobalExtern})">
+            <summary>Generates a clean C header block of typed array extern declarations.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxExportAndAssetPipeline.NormalizeExportDirectory(System.String,System.String)">
+            <summary>Normalizes exported C and <c>functions.json</c> files inside <paramref name="exportDir"/> into deterministic outputs.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxExportAndAssetPipeline.BuildDeterministicAotRecipe(reEngine.Core.Manifests.DecompPackageManifest,reStation.Decomp.PsxLoadedProgramLayout,reStation.Decomp.PsxNormalizedExportSummary,System.String,System.String)">
+            <summary>Synthesizes and validates a deterministic clean-room <see cref="T:reStation.Contracts.AotRecipeSpec"/>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxExportAndAssetPipeline.ValidateCleanRoomOutput(System.String)">
+            <summary>Validates that <paramref name="outputDirectory"/> contains zero retail media, save states, or generated binaries.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxExportAndAssetPipeline.ValidateCleanRoomPackage(System.String)">
+            <summary>Validates a <c>.decomp</c> or <c>.recomp</c> package archive or directory for strict clean-room compliance.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxExportAndAssetPipeline.ValidateD4WorkspaceStrictness(System.String)">
+            <summary>Audits a workspace via <see cref="T:reEngine.Core.Decomp.DecompD4StrictnessValidator"/> while accepting both <c>D4_CleanSource</c> and <c>D4_FunctionalRewrite</c>.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxGhidraScriptTemplates">
+            <summary>
+            Generates original clean-room <c>MPL-2.0</c> Ghidra batch Jython scripts and deterministic JSON descriptors
+            for PS-X EXE memory mapping, BSS zero-clearing, overlay loading, coalesced modules, and normalized C exports.
+            </summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxGhidraScriptTemplates.GeneratePsxCleanCompatPreamble">
+            <summary>Generates the clean-room <c>stdint.h</c> + <c>PsxCallbackFn</c> typedef preamble for normalized C outputs.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxGhidraScriptTemplates.WriteLayoutJson(System.String,reStation.Decomp.PsxLoadedProgramLayout)">
+            <summary>Writes <c>psx-layout.json</c> describing boot executable, overlays, and initial memory blocks.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxGhidraScriptTemplates.WriteBatchPlanJson(System.String,reEngine.Core.Decomp.OfflineToolchainStatus,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.String)">
+            <summary>Writes deterministic offline <c>ghidra-batch-plan.json</c> metadata.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxGhidraScriptTemplates.GenerateCleanExeLoaderScript">
+            <summary>
+            Emits an original clean-room Ghidra batch script reading <c>psx-layout.json</c> without external GPLv3 plugins.
+            </summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxSlaValidationResult">
+            <summary>Validation report for the embedded/external MIPS R3000A + GTE COP2 <c>.slaspec</c>.</summary>
+            <param name="IsValid">True when all required R3000A/GTE tokens exist and zero forbidden markers appear.</param>
+            <param name="MissingTokens">Missing required instruction or header tokens.</param>
+            <param name="ForbiddenMarkers">Detected GPLv3/Sony/external-loader leakage tokens.</param>
+            <param name="Summary">Human-readable validation summary.</param>
+        </member>
+        <member name="M:reStation.Decomp.PsxSlaValidationResult.#ctor(System.Boolean,System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},System.String)">
+            <summary>Validation report for the embedded/external MIPS R3000A + GTE COP2 <c>.slaspec</c>.</summary>
+            <param name="IsValid">True when all required R3000A/GTE tokens exist and zero forbidden markers appear.</param>
+            <param name="MissingTokens">Missing required instruction or header tokens.</param>
+            <param name="ForbiddenMarkers">Detected GPLv3/Sony/external-loader leakage tokens.</param>
+            <param name="Summary">Human-readable validation summary.</param>
+        </member>
+        <member name="P:reStation.Decomp.PsxSlaValidationResult.IsValid">
+            <summary>True when all required R3000A/GTE tokens exist and zero forbidden markers appear.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxSlaValidationResult.MissingTokens">
+            <summary>Missing required instruction or header tokens.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxSlaValidationResult.ForbiddenMarkers">
+            <summary>Detected GPLv3/Sony/external-loader leakage tokens.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxSlaValidationResult.Summary">
+            <summary>Human-readable validation summary.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxSlaProvisionResult">
+            <summary>Result of provisioning clean-room SLEIGH language files and C types into a target directory.</summary>
+            <param name="RootDirectory">Resolved extension root directory.</param>
+            <param name="LanguageId">SLEIGH language identifier (<c>MIPS:LE:32:R3000A_GTE</c>).</param>
+            <param name="GeneratedFiles">Absolute paths of generated clean-room files.</param>
+        </member>
+        <member name="M:reStation.Decomp.PsxSlaProvisionResult.#ctor(System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>Result of provisioning clean-room SLEIGH language files and C types into a target directory.</summary>
+            <param name="RootDirectory">Resolved extension root directory.</param>
+            <param name="LanguageId">SLEIGH language identifier (<c>MIPS:LE:32:R3000A_GTE</c>).</param>
+            <param name="GeneratedFiles">Absolute paths of generated clean-room files.</param>
+        </member>
+        <member name="P:reStation.Decomp.PsxSlaProvisionResult.RootDirectory">
+            <summary>Resolved extension root directory.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxSlaProvisionResult.LanguageId">
+            <summary>SLEIGH language identifier (<c>MIPS:LE:32:R3000A_GTE</c>).</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxSlaProvisionResult.GeneratedFiles">
+            <summary>Absolute paths of generated clean-room files.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxGteSlaExtension">
+            <summary>
+            Manages the clean-room <c>MPL-2.0</c> R3000A + GTE COP2 SLEIGH specification (<c>r3000a_gte.slaspec</c>),
+            companion Ghidra language descriptors, and clean PS1 BIOS/hardware vector C types.
+            </summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxGteSlaExtension.SleighLanguageId">
+            <summary>Canonical SLEIGH language ID for little-endian MIPS R3000A with PS1 GTE COP2.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxGteSlaExtension.EmbeddedResourceName">
+            <summary>Logical manifest resource name for the embedded <c>r3000a_gte.slaspec</c>.</summary>
+        </member>
+        <member name="F:reStation.Decomp.PsxGteSlaExtension.RelativeSlaSpecPath">
+            <summary>Relative file path where <c>r3000a_gte.slaspec</c> is copied alongside build outputs.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxGteSlaExtension.RequiredSpecTokens">
+            <summary>Required COP2 / GTE and core R3000A tokens verified inside <c>r3000a_gte.slaspec</c>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxGteSlaExtension.LoadSlaSpecText">
+            <summary>Loads <c>r3000a_gte.slaspec</c> from embedded assembly resources or disk fallback.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxGteSlaExtension.ValidateSlaSpec(System.String)">
+            <summary>Validates that <paramref name="slaText"/> covers R3000A + GTE COP2 and contains zero GPL/Sony leaks.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxGteSlaExtension.GenerateLanguageDefinitionsXml">
+            <summary>Generates the clean-room <c>MPL-2.0</c> Ghidra <c>.ldefs</c> descriptor for <c>MIPS:LE:32:R3000A_GTE</c>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxGteSlaExtension.GenerateProcessorSpecXml">
+            <summary>Generates the clean-room <c>MPL-2.0</c> Ghidra <c>.pspec</c> processor memory/register metadata.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxGteSlaExtension.GenerateCompilerSpecXml">
+            <summary>Generates the clean-room <c>MPL-2.0</c> Ghidra <c>.cspec</c> o32 LP32 calling convention descriptor.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxGteSlaExtension.GenerateCleanPsxTypesHeader">
+            <summary>
+            Generates clean-room <c>MPL-2.0</c> PS1 BIOS and hardware vector C types (<c>psx_clean_types.h</c>)
+            adhering to MIPS o32 LP32 layout without any copyrighted headers.
+            </summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxGteSlaExtension.ProvisionExtensionDirectory(System.String)">
+            <summary>Writes clean-room SLEIGH language files and <c>psx_clean_types.h</c> inside <paramref name="targetExtensionDir"/>.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxDiscFileSlice">
+            <summary>Represents a file read from a PS1 disc image or directory.</summary>
+            <param name="RelativePath">Normalized slash-separated relative path inside the disc root.</param>
+            <param name="Bytes">Raw binary contents read from the image or file.</param>
+        </member>
+        <member name="M:reStation.Decomp.PsxDiscFileSlice.#ctor(System.String,System.Byte[])">
+            <summary>Represents a file read from a PS1 disc image or directory.</summary>
+            <param name="RelativePath">Normalized slash-separated relative path inside the disc root.</param>
+            <param name="Bytes">Raw binary contents read from the image or file.</param>
+        </member>
+        <member name="P:reStation.Decomp.PsxDiscFileSlice.RelativePath">
+            <summary>Normalized slash-separated relative path inside the disc root.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxDiscFileSlice.Bytes">
+            <summary>Raw binary contents read from the image or file.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxIsoImageScanner">
+            <summary>Clean-room ISO-9660 and <c>SYSTEM.CNF</c> inspector for PS1 optical media.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxStructLayoutCheck">
+            <summary>One LP32 struct-layout parity comparison result.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxStructLayoutCheck.#ctor(System.String,System.Int32,System.Int32,System.Int32,System.Int32,System.Boolean)">
+            <summary>One LP32 struct-layout parity comparison result.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxLp32ParityReport">
+            <summary><c>D4</c> LP32 struct-layout and MIPS o32 ABI parity verification report.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxLp32ParityReport.#ctor(System.Boolean,System.Int32,System.Int32,System.Int32,System.Int32,System.Collections.Generic.IReadOnlyList{reStation.Decomp.PsxStructLayoutCheck},System.String)">
+            <summary><c>D4</c> LP32 struct-layout and MIPS o32 ABI parity verification report.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxByteMatchReport">
+            <summary><c>D5</c> MIPS R3000A + GTE COP2 byte-level decode/re-encode round-trip report.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxByteMatchReport.#ctor(System.Boolean,System.String,System.UInt32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Nullable{System.UInt32},System.String,System.String,System.String)">
+            <summary><c>D5</c> MIPS R3000A + GTE COP2 byte-level decode/re-encode round-trip report.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxD4bLockstepReport">
+            <summary>Standard 18 <c>d4b_lockstep_report.json</c> DTO proving RAM/state lockstep parity against a reference oracle.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4bLockstepReport.#ctor(System.Int32,System.String,System.String,System.String,System.Int32,System.Int32,System.Int32,System.Boolean,System.String,System.String)">
+            <summary>Standard 18 <c>d4b_lockstep_report.json</c> DTO proving RAM/state lockstep parity against a reference oracle.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxD4bLockstepValidationResult">
+            <summary>Validation outcome for a <c>d4b_lockstep_report.json</c> payload.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxD4bLockstepValidationResult.#ctor(System.Boolean,System.String,System.Int32,System.Int32,System.Collections.Generic.IReadOnlyList{System.String},System.String)">
+            <summary>Validation outcome for a <c>d4b_lockstep_report.json</c> payload.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxParityAndByteMatchVerifier">
+            <summary>
+            Implements <c>D4</c> LP32 struct-layout/ABI verification, <c>D4b</c> oracle lockstep report validation, and
+            <c>D5</c> MIPS R3000A + COP2 byte-exact round-trip verification against verified PS-X EXE binaries.
+            </summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxParityAndByteMatchVerifier.ExpectedLp32Layouts">
+            <summary>Canonical MIPS o32 LP32 expected sizes and alignments for clean PS1 BIOS/hardware types.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxParityAndByteMatchVerifier.StructDefRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>typedef\\s+struct\\s+(?&lt;name&gt;[A-Za-z_]\\w*)\\s*\\{(?&lt;body&gt;[^}]*)\\}\\s*[A-Za-z_]\\w*\\s*;</code><br/>
+            Options:<br/>
+            <code>RegexOptions.Singleline</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match the string "typedef".<br/>
+            ○ Match a whitespace character atomically at least once.<br/>
+            ○ Match the string "struct".<br/>
+            ○ Match a whitespace character atomically at least once.<br/>
+            ○ "name" capture group.<br/>
+                ○ Match a character in the set [A-Z_a-z].<br/>
+                ○ Match a word character atomically any number of times.<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            ○ Match '{'.<br/>
+            ○ "body" capture group.<br/>
+                ○ Match a character other than '}' atomically any number of times.<br/>
+            ○ Match '}'.<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            ○ Match a character in the set [A-Z_a-z].<br/>
+            ○ Match a word character atomically any number of times.<br/>
+            ○ Match a whitespace character atomically any number of times.<br/>
+            ○ Match ';'.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:reStation.Decomp.PsxParityAndByteMatchVerifier.ArrayDimRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\\[(?&lt;dim&gt;\\d+)\\]</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match '['.<br/>
+            ○ "dim" capture group.<br/>
+                ○ Match a Unicode digit atomically at least once.<br/>
+            ○ Match ']'.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:reStation.Decomp.PsxParityAndByteMatchVerifier.VerifyLp32Parity(System.String,System.String)">
+            <summary>
+            Runs <c>D4</c> LP32 ABI and struct-layout verification against <see cref="M:reStation.Decomp.PsxGteSlaExtension.GenerateCleanPsxTypesHeader"/>
+            (or <paramref name="customHeaderText"/>), optionally writing <c>d4-lp32-parity-report.json</c>.
+            </summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxParityAndByteMatchVerifier.ComputeLp32StructLayouts(System.String)">
+            <summary>Computes MIPS o32 LP32 sizes and alignments from clean C struct definitions.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxParityAndByteMatchVerifier.VerifyCodeBytesRoundTrip(System.ReadOnlySpan{System.Byte},System.UInt32,System.String,System.Boolean,System.String)">
+            <summary>
+            Runs <c>D5</c> MIPS R3000A + GTE COP2 byte-level decode/re-encode verification on raw instruction bytes.
+            Rejects unknown opcodes when <paramref name="strictInstructionStream"/> is <see langword="true"/>.
+            </summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxParityAndByteMatchVerifier.VerifyExeByteMatch(reStation.Decomp.PsxExeImage,System.Boolean,System.String)">
+            <summary>Runs <c>D5</c> byte-level verification on a parsed <see cref="T:reStation.Decomp.PsxExeImage"/>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxParityAndByteMatchVerifier.VerifyExeFileContained(System.String,System.String,System.Boolean,System.String)">
+            <summary>
+            Enforces containment inside <paramref name="allowedRootDir"/> (e.g. <c>data\rom\</c>)
+            and executes <c>D5</c> verification against the verified PS-X EXE file.
+            </summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxParityAndByteMatchVerifier.VerifyD4bLockstepFile(System.String)">
+            <summary>Validates a Standard 18 <c>d4b_lockstep_report.json</c> file on disk.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxParityAndByteMatchVerifier.VerifyD4bLockstepReportJson(System.String)">
+            <summary>Validates a Standard 18 <c>d4b_lockstep_report.json</c> payload (<c>mismatchedFrames == 0</c>, <c>isPassed == true</c>, valid <c>oracleType</c>).</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxParityAndByteMatchVerifier.WriteD4bLockstepReport(System.String,reStation.Decomp.PsxD4bLockstepReport)">
+            <summary>Writes a Standard 18 <c>camelCase</c> <c>d4b_lockstep_report.json</c> safely under <paramref name="outputDir"/>.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxExeHeader">
+            <summary>Parsed 2 KB SlateOne (PS1) PS-X EXE header (<c>"PS-X EXE"</c>).</summary>
+            <param name="Pc0">Initial program counter (<c>$pc0</c>) canonicalized to KSEG0.</param>
+            <param name="Gp0">Initial global pointer (<c>$gp0</c>).</param>
+            <param name="TextAddr">RAM base address (<c>$t_addr</c>) for payload copy.</param>
+            <param name="TextSize">Effective payload byte length (<c>$t_size</c>).</param>
+            <param name="DataAddr">Optional header data section address (<c>$d_addr</c>).</param>
+            <param name="DataSize">Optional header data section size (<c>$d_size</c>).</param>
+            <param name="BssAddr">BSS start address (<c>$b_addr</c>) canonicalized to KSEG0 when non-empty.</param>
+            <param name="BssSize">BSS byte length (<c>$b_size</c>) zero-cleared on load.</param>
+            <param name="StackAddr">Initial stack pointer (<c>$s_addr</c>).</param>
+            <param name="StackSize">Declared stack byte length (<c>$s_size</c>).</param>
+        </member>
+        <member name="M:reStation.Decomp.PsxExeHeader.#ctor(System.UInt32,System.UInt32,System.UInt32,System.UInt32,System.UInt32,System.UInt32,System.UInt32,System.UInt32,System.UInt32,System.UInt32)">
+            <summary>Parsed 2 KB SlateOne (PS1) PS-X EXE header (<c>"PS-X EXE"</c>).</summary>
+            <param name="Pc0">Initial program counter (<c>$pc0</c>) canonicalized to KSEG0.</param>
+            <param name="Gp0">Initial global pointer (<c>$gp0</c>).</param>
+            <param name="TextAddr">RAM base address (<c>$t_addr</c>) for payload copy.</param>
+            <param name="TextSize">Effective payload byte length (<c>$t_size</c>).</param>
+            <param name="DataAddr">Optional header data section address (<c>$d_addr</c>).</param>
+            <param name="DataSize">Optional header data section size (<c>$d_size</c>).</param>
+            <param name="BssAddr">BSS start address (<c>$b_addr</c>) canonicalized to KSEG0 when non-empty.</param>
+            <param name="BssSize">BSS byte length (<c>$b_size</c>) zero-cleared on load.</param>
+            <param name="StackAddr">Initial stack pointer (<c>$s_addr</c>).</param>
+            <param name="StackSize">Declared stack byte length (<c>$s_size</c>).</param>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeHeader.Pc0">
+            <summary>Initial program counter (<c>$pc0</c>) canonicalized to KSEG0.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeHeader.Gp0">
+            <summary>Initial global pointer (<c>$gp0</c>).</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeHeader.TextAddr">
+            <summary>RAM base address (<c>$t_addr</c>) for payload copy.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeHeader.TextSize">
+            <summary>Effective payload byte length (<c>$t_size</c>).</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeHeader.DataAddr">
+            <summary>Optional header data section address (<c>$d_addr</c>).</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeHeader.DataSize">
+            <summary>Optional header data section size (<c>$d_size</c>).</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeHeader.BssAddr">
+            <summary>BSS start address (<c>$b_addr</c>) canonicalized to KSEG0 when non-empty.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeHeader.BssSize">
+            <summary>BSS byte length (<c>$b_size</c>) zero-cleared on load.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeHeader.StackAddr">
+            <summary>Initial stack pointer (<c>$s_addr</c>).</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeHeader.StackSize">
+            <summary>Declared stack byte length (<c>$s_size</c>).</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeHeader.TextEnd">
+            <summary>Exclusive end address of the loaded text/data payload.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeHeader.BssEnd">
+            <summary>Exclusive end address of the BSS region to zero-clear at load time.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxExeImage">
+            <summary>Verified PS-X executable image loaded in memory for decompilation analysis.</summary>
+            <param name="SlotId">Zero-based executable slot index (<c>0</c> for boot EXE).</param>
+            <param name="Name">Executable file name.</param>
+            <param name="RelativePath">Normalized disc or workspace relative path.</param>
+            <param name="IsBootExe">Whether this executable is the primary boot binary.</param>
+            <param name="Header">Parsed PS-X EXE header.</param>
+            <param name="RawBytes">Raw verified executable bytes.</param>
+            <param name="Sha256Hex">Lowercase hex SHA-256 digest of <paramref name="RawBytes"/>.</param>
+        </member>
+        <member name="M:reStation.Decomp.PsxExeImage.#ctor(System.Int32,System.String,System.String,System.Boolean,reStation.Decomp.PsxExeHeader,System.Byte[],System.String)">
+            <summary>Verified PS-X executable image loaded in memory for decompilation analysis.</summary>
+            <param name="SlotId">Zero-based executable slot index (<c>0</c> for boot EXE).</param>
+            <param name="Name">Executable file name.</param>
+            <param name="RelativePath">Normalized disc or workspace relative path.</param>
+            <param name="IsBootExe">Whether this executable is the primary boot binary.</param>
+            <param name="Header">Parsed PS-X EXE header.</param>
+            <param name="RawBytes">Raw verified executable bytes.</param>
+            <param name="Sha256Hex">Lowercase hex SHA-256 digest of <paramref name="RawBytes"/>.</param>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeImage.SlotId">
+            <summary>Zero-based executable slot index (<c>0</c> for boot EXE).</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeImage.Name">
+            <summary>Executable file name.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeImage.RelativePath">
+            <summary>Normalized disc or workspace relative path.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeImage.IsBootExe">
+            <summary>Whether this executable is the primary boot binary.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeImage.Header">
+            <summary>Parsed PS-X EXE header.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeImage.RawBytes">
+            <summary>Raw verified executable bytes.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxExeImage.Sha256Hex">
+            <summary>Lowercase hex SHA-256 digest of <paramref name="RawBytes"/>.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxOverlayDescriptor">
+            <summary>Clean-room descriptor for a PS1 overlay executable or overlay segment.</summary>
+            <param name="SlotId">Overlay slot index (<c>&gt;= 1</c>).</param>
+            <param name="Name">Overlay file or segment name.</param>
+            <param name="RelativePath">Normalized disc or workspace relative path.</param>
+            <param name="LoadAddress">KSEG0 target RAM load address.</param>
+            <param name="EntryAddress">Initial entry address (<c>$pc0</c>).</param>
+            <param name="ByteLength">Payload byte length copied into RAM.</param>
+            <param name="BssAddress">Overlay BSS start address to zero-clear.</param>
+            <param name="BssSize">Overlay BSS byte size.</param>
+            <param name="Sha256Hex">Lowercase hex SHA-256 digest of the overlay binary.</param>
+        </member>
+        <member name="M:reStation.Decomp.PsxOverlayDescriptor.#ctor(System.Int32,System.String,System.String,System.UInt32,System.UInt32,System.UInt32,System.UInt32,System.UInt32,System.String)">
+            <summary>Clean-room descriptor for a PS1 overlay executable or overlay segment.</summary>
+            <param name="SlotId">Overlay slot index (<c>&gt;= 1</c>).</param>
+            <param name="Name">Overlay file or segment name.</param>
+            <param name="RelativePath">Normalized disc or workspace relative path.</param>
+            <param name="LoadAddress">KSEG0 target RAM load address.</param>
+            <param name="EntryAddress">Initial entry address (<c>$pc0</c>).</param>
+            <param name="ByteLength">Payload byte length copied into RAM.</param>
+            <param name="BssAddress">Overlay BSS start address to zero-clear.</param>
+            <param name="BssSize">Overlay BSS byte size.</param>
+            <param name="Sha256Hex">Lowercase hex SHA-256 digest of the overlay binary.</param>
+        </member>
+        <member name="P:reStation.Decomp.PsxOverlayDescriptor.SlotId">
+            <summary>Overlay slot index (<c>&gt;= 1</c>).</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxOverlayDescriptor.Name">
+            <summary>Overlay file or segment name.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxOverlayDescriptor.RelativePath">
+            <summary>Normalized disc or workspace relative path.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxOverlayDescriptor.LoadAddress">
+            <summary>KSEG0 target RAM load address.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxOverlayDescriptor.EntryAddress">
+            <summary>Initial entry address (<c>$pc0</c>).</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxOverlayDescriptor.ByteLength">
+            <summary>Payload byte length copied into RAM.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxOverlayDescriptor.BssAddress">
+            <summary>Overlay BSS start address to zero-clear.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxOverlayDescriptor.BssSize">
+            <summary>Overlay BSS byte size.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxOverlayDescriptor.Sha256Hex">
+            <summary>Lowercase hex SHA-256 digest of the overlay binary.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxLoadedProgramLayout">
+            <summary>Discovered PS1 boot executable and multi-overlay program layout.</summary>
+            <param name="BootExe">Primary boot PS-X EXE image.</param>
+            <param name="Overlays">Ordered secondary overlay descriptors.</param>
+            <param name="AllExeImages">All discovered PS-X EXEs starting with <paramref name="BootExe"/>.</param>
+        </member>
+        <member name="M:reStation.Decomp.PsxLoadedProgramLayout.#ctor(reStation.Decomp.PsxExeImage,System.Collections.Generic.IReadOnlyList{reStation.Decomp.PsxOverlayDescriptor},System.Collections.Generic.IReadOnlyList{reStation.Decomp.PsxExeImage})">
+            <summary>Discovered PS1 boot executable and multi-overlay program layout.</summary>
+            <param name="BootExe">Primary boot PS-X EXE image.</param>
+            <param name="Overlays">Ordered secondary overlay descriptors.</param>
+            <param name="AllExeImages">All discovered PS-X EXEs starting with <paramref name="BootExe"/>.</param>
+        </member>
+        <member name="P:reStation.Decomp.PsxLoadedProgramLayout.BootExe">
+            <summary>Primary boot PS-X EXE image.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxLoadedProgramLayout.Overlays">
+            <summary>Ordered secondary overlay descriptors.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxLoadedProgramLayout.AllExeImages">
+            <summary>All discovered PS-X EXEs starting with <paramref name="BootExe"/>.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxGhidraBatchPlan">
+            <summary>Deterministic offline Ghidra batch invocation plan and clean-room loader scripts.</summary>
+            <param name="Toolchain">Resolved offline Ghidra + JDK toolchain status.</param>
+            <param name="LayoutJsonPath">Path to generated <c>psx-layout.json</c>.</param>
+            <param name="ScriptDirectory">Path to generated Jython script directory.</param>
+            <param name="LoaderScriptPath">Path to generated <c>PsxCleanExeLoader.py</c>.</param>
+            <param name="ExtensionDirectory">Path to provisioned clean-room Sleigh extension folder.</param>
+            <param name="ExportDirectory">Path where Ghidra exports <c>functions.json</c> and C files.</param>
+            <param name="BatchArguments">Deterministic offline <c>analyzeHeadless</c> argument list.</param>
+            <param name="CommandLinePreview">Human-readable preview of the batch command line.</param>
+        </member>
+        <member name="M:reStation.Decomp.PsxGhidraBatchPlan.#ctor(reEngine.Core.Decomp.OfflineToolchainStatus,System.String,System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String},System.String)">
+            <summary>Deterministic offline Ghidra batch invocation plan and clean-room loader scripts.</summary>
+            <param name="Toolchain">Resolved offline Ghidra + JDK toolchain status.</param>
+            <param name="LayoutJsonPath">Path to generated <c>psx-layout.json</c>.</param>
+            <param name="ScriptDirectory">Path to generated Jython script directory.</param>
+            <param name="LoaderScriptPath">Path to generated <c>PsxCleanExeLoader.py</c>.</param>
+            <param name="ExtensionDirectory">Path to provisioned clean-room Sleigh extension folder.</param>
+            <param name="ExportDirectory">Path where Ghidra exports <c>functions.json</c> and C files.</param>
+            <param name="BatchArguments">Deterministic offline <c>analyzeHeadless</c> argument list.</param>
+            <param name="CommandLinePreview">Human-readable preview of the batch command line.</param>
+        </member>
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.Toolchain">
+            <summary>Resolved offline Ghidra + JDK toolchain status.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.LayoutJsonPath">
+            <summary>Path to generated <c>psx-layout.json</c>.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.ScriptDirectory">
+            <summary>Path to generated Jython script directory.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.LoaderScriptPath">
+            <summary>Path to generated <c>PsxCleanExeLoader.py</c>.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.ExtensionDirectory">
+            <summary>Path to provisioned clean-room Sleigh extension folder.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.ExportDirectory">
+            <summary>Path where Ghidra exports <c>functions.json</c> and C files.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.BatchArguments">
+            <summary>Deterministic offline <c>analyzeHeadless</c> argument list.</summary>
+        </member>
+        <member name="P:reStation.Decomp.PsxGhidraBatchPlan.CommandLinePreview">
+            <summary>Human-readable preview of the batch command line.</summary>
+        </member>
+        <member name="T:reStation.Decomp.R3000AInsnKind">
+            <summary>Instruction decoding category for MIPS R3000A and PS1 COP2/GTE words.</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.DataWord">
+            <summary>Non-instruction data literal inside mixed code/data executable sections.</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.Nop">
+            <summary>Canonical <c>nop</c> encoding (<c>0x00000000</c>).</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.AluR">
+            <summary>Register-register ALU instruction (<c>op = 0</c>).</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.ShiftImm">
+            <summary>Immediate shift instruction (<c>sll/srl/sra</c>).</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.JumpReg">
+            <summary>Register jump/call (<c>jr/jalr</c>).</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.Syscall">
+            <summary>System call (<c>syscall</c>).</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.Break">
+            <summary>Breakpoint (<c>break</c>).</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.HiLo">
+            <summary>Multiply/divide and HI/LO move instructions.</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.RegimmBranch">
+            <summary>REGIMM conditional branch (<c>bltz/bgez/bltzal/bgezal</c>).</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.JumpImm">
+            <summary>26-bit jump/call (<c>j/jal</c>).</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.BranchImm">
+            <summary>Conditional PC-relative branch (<c>beq/bne/blez/bgtz</c>).</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.AluImm">
+            <summary>Immediate ALU instruction (<c>addi..lui</c>).</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.Cop0">
+            <summary>COP0 system control instruction (<c>mfc0/mtc0/rfe</c>).</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.LoadStore">
+            <summary>Byte/halfword/word load or store instruction.</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.Cop2Transfer">
+            <summary>COP2 GTE register transfer (<c>mfc2/cfc2/mtc2/ctc2</c>).</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.Cop2Command">
+            <summary>COP2 GTE vector/geometry/lighting command (<c>rtps/rtpt/nclip/avsz3/avsz4/mvmva/...</c>).</summary>
+        </member>
+        <member name="F:reStation.Decomp.R3000AInsnKind.Cop2LoadStore">
+            <summary>COP2 GTE memory load/store (<c>lwc2/swc2</c>).</summary>
+        </member>
+        <member name="T:reStation.Decomp.R3000AInsn">
+            <summary>Structured MIPS R3000A + GTE COP2 decoded instruction.</summary>
+        </member>
+        <member name="M:reStation.Decomp.R3000AInsn.#ctor(System.UInt32,System.UInt32,reStation.Decomp.R3000AInsnKind,System.String,System.UInt32,System.Int32,System.Int32,System.Int32,System.Int32,System.UInt32,System.Int16,System.UInt32,System.UInt32)">
+            <summary>Structured MIPS R3000A + GTE COP2 decoded instruction.</summary>
+        </member>
+        <member name="P:reStation.Decomp.R3000AInsn.IsKnownInstruction">
+            <summary>True when the word decoded into a known R3000A/COP0/COP2 instruction.</summary>
+        </member>
+        <member name="T:reStation.Decomp.PsxR3000ACodec">
+            <summary>Stateless bidirectional R3000A + COP2/GTE 32-bit instruction codec.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxR3000ACodec.Decode(System.UInt32,System.UInt32)">
+            <summary>Decodes one 32-bit little-endian MIPS R3000A / GTE word at <paramref name="address"/>.</summary>
+        </member>
+        <member name="M:reStation.Decomp.PsxR3000ACodec.Encode(reStation.Decomp.R3000AInsn@)">
+            <summary>Encodes a structured <see cref="T:reStation.Decomp.R3000AInsn"/> back into its 32-bit machine instruction word.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.MechanicalFragmentFileRegex_0">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the MechanicalFragmentFileRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.MechanicalFragmentFileRegex_0.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.MechanicalFragmentFileRegex_0.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.MechanicalFragmentFileRegex_0.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.MechanicalFragmentFileRegex_0.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.MechanicalFragmentFileRegex_0.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.MechanicalFragmentFileRegex_0.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.MechanicalFragmentFileRegex_0.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.MechanicalFragmentFileRegex_0.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.GhidraCommentTellRegex_1">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the GhidraCommentTellRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.GhidraCommentTellRegex_1.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.GhidraCommentTellRegex_1.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.GhidraCommentTellRegex_1.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.GhidraCommentTellRegex_1.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.GhidraCommentTellRegex_1.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.GhidraCommentTellRegex_1.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.GhidraCommentTellRegex_1.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.GhidraCommentTellRegex_1.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CompilerDiagnosticLineRegex_2">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the CompilerDiagnosticLineRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.CompilerDiagnosticLineRegex_2.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CompilerDiagnosticLineRegex_2.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CompilerDiagnosticLineRegex_2.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CompilerDiagnosticLineRegex_2.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CompilerDiagnosticLineRegex_2.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CompilerDiagnosticLineRegex_2.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CompilerDiagnosticLineRegex_2.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CompilerDiagnosticLineRegex_2.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CondHeadRegex_3">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the CondHeadRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.CondHeadRegex_3.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CondHeadRegex_3.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CondHeadRegex_3.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CondHeadRegex_3.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CondHeadRegex_3.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CondHeadRegex_3.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CondHeadRegex_3.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CondHeadRegex_3.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.SwitchHeadRegex_4">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the SwitchHeadRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.SwitchHeadRegex_4.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SwitchHeadRegex_4.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.SwitchHeadRegex_4.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SwitchHeadRegex_4.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.SwitchHeadRegex_4.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SwitchHeadRegex_4.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SwitchHeadRegex_4.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.SwitchHeadRegex_4.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NumericCaseRegex_5">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the NumericCaseRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.NumericCaseRegex_5.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NumericCaseRegex_5.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NumericCaseRegex_5.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NumericCaseRegex_5.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NumericCaseRegex_5.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NumericCaseRegex_5.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NumericCaseRegex_5.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NumericCaseRegex_5.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CharSwitchExprRegex_6">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the CharSwitchExprRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.CharSwitchExprRegex_6.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CharSwitchExprRegex_6.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CharSwitchExprRegex_6.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CharSwitchExprRegex_6.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CharSwitchExprRegex_6.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CharSwitchExprRegex_6.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CharSwitchExprRegex_6.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CharSwitchExprRegex_6.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CallbackCastRegex_7">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the CallbackCastRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.CallbackCastRegex_7.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CallbackCastRegex_7.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CallbackCastRegex_7.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CallbackCastRegex_7.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CallbackCastRegex_7.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CallbackCastRegex_7.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CallbackCastRegex_7.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CallbackCastRegex_7.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.RawCodePtrTypeRegex_8">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the RawCodePtrTypeRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.RawCodePtrTypeRegex_8.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RawCodePtrTypeRegex_8.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.RawCodePtrTypeRegex_8.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RawCodePtrTypeRegex_8.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.RawCodePtrTypeRegex_8.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RawCodePtrTypeRegex_8.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RawCodePtrTypeRegex_8.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.RawCodePtrTypeRegex_8.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.FunAddressRegex_9">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the FunAddressRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.FunAddressRegex_9.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.FunAddressRegex_9.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.FunAddressRegex_9.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.FunAddressRegex_9.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.FunAddressRegex_9.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.FunAddressRegex_9.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.FunAddressRegex_9.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.FunAddressRegex_9.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NormalizedGteRegex_10">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the NormalizedGteRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.NormalizedGteRegex_10.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NormalizedGteRegex_10.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NormalizedGteRegex_10.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NormalizedGteRegex_10.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.NormalizedGteRegex_10.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NormalizedGteRegex_10.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NormalizedGteRegex_10.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.NormalizedGteRegex_10.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.StructDefRegex_11">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the StructDefRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.StructDefRegex_11.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.StructDefRegex_11.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.StructDefRegex_11.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.StructDefRegex_11.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.StructDefRegex_11.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.StructDefRegex_11.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.StructDefRegex_11.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.StructDefRegex_11.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ArrayDimRegex_12">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ArrayDimRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.ArrayDimRegex_12.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ArrayDimRegex_12.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ArrayDimRegex_12.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ArrayDimRegex_12.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ArrayDimRegex_12.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ArrayDimRegex_12.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ArrayDimRegex_12.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ArrayDimRegex_12.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Utilities">
+            <summary>Helper methods used by generated <see cref="T:System.Text.RegularExpressions.Regex"/>-derived implementations.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout">
+            <summary>Default timeout value set in <see cref="T:System.AppContext"/>, or <see cref="F:System.Text.RegularExpressions.Regex.InfiniteMatchTimeout"/> if none was set.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_hasTimeout">
+            <summary>Whether <see cref="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout"/> is non-infinite.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.IndexOfNonAsciiOrAny_512CD2A9CD68EE1DD31CC1C27B6B4DAD8FFC663CBEF0FE220CD0C2FB140BBE71(System.ReadOnlySpan{System.Char})">
+            <summary>Finds the next index of any character that matches a character in the set [*/\s\s].</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.IsBoundary(System.ReadOnlySpan{System.Char},System.Int32)">
+            <summary>Determines whether the specified index is a boundary.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.IsWordChar(System.Char)">
+            <summary>Determines whether the character is part of the [\w] set.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.StackPop(System.Int32[],System.Int32@,System.Int32@,System.Int32@)">
+            <summary>Pops 2 values from the backtracking stack.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.StackPush(System.Int32[]@,System.Int32@,System.Int32)">
+            <summary>Pushes 1 value onto the backtracking stack.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.StackPush(System.Int32[]@,System.Int32@,System.Int32,System.Int32)">
+            <summary>Pushes 2 values onto the backtracking stack.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.StackPush(System.Int32[]@,System.Int32@,System.Int32,System.Int32,System.Int32)">
+            <summary>Pushes 3 values onto the backtracking stack.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_asciiHexDigits">
+            <summary>Supports searching for characters in or not in "0123456789ABCDEFabcdef".</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_ascii_8E0010008E001000">
+            <summary>Supports searching for characters in or not in "ABCGTabcgt".</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_ascii_FFC1FFFFFE7BFFFFFFFFFFFFFFFFFFFF">
+            <summary>Supports searching for characters in or not in "\0\u0001\u0002\u0003\u0004\u0005\u0006\a\b\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f!\"#$%&amp;'()+,-.0123456789:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u007f".</summary>
+        </member>
+    </members>
+</doc>

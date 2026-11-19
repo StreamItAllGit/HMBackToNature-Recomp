@@ -1,128 +1,110 @@
-# HMBackToNature-Recomp — User Guide (`v0.2.0-hf.2`)
+# MeadowValley BackToEarth (SlateOne) 04 Recomp — User Guide
 
-**Version:** `0.2.0-hf.2` (`2026-11-15` · Clean-Room `.recomp`, Local AOT, `Schema B` & `HM-12` Fix) | **Target Retail Disc:** North American *Harvest Moon: Back to Nature* (`SLUS-01115`) | **Engine Stack:** `reEngine v0.2.1-hf.1` + `reStation v0.2.7` (`0.2.x` track)
+**Current Release Baseline:** `v0.2.0-hf.2` (`2026-11-15`) | **Next Active Release:** `v0.3.0` (`Public Beta` on `reSlate v0.3.0` + `reEngine v0.3.0`) | **Target Retail Copy:** North American `SLUS-01115`
 
 > [!NOTE]
-> `HMBackToNature-Recomp v0.2.0-hf.2` ships a 100% clean-room `.recomp` package (zero bundled `*.g.cs` or retail binaries), compiles native AOT assemblies locally into `<dataDir>\cache\` after verifying your retail `SLUS-01115` disc, defaults to authentic `4:3` framing, and provides the `21`-action `Schema B` `"Harvest Moon Modern PC"` control mapping. Gameplay follows a strict **100% Pure Simulation + Presentation Modernization** policy: stamina, clock speed, rucksack capacity, item pricing, RNG, and unshipped co-op remain untouched. Japanese *For Girl* (`SLPS-03059`) is out of scope for `v1.0.0`.
+> **Beta (Pre-1.0) & Pure Simulation Guarantee:** Pre-1.0 releases in the `0.x` line focus on bringing the native recompilation to rock-solid completeness. Gameplay remains **100% Pure Simulation + Presentation Modernization** — stamina consumption, game clock speed, rucksack limits, shipping values, RNG behavior, and unshipped multiplayer remain untouched. Non-USA editions (`SLPS`, `SLES`) and the separate `SLPS-03059` title are unsupported for `v1.0.0`. Zero retail game files, assets, textures, system BIOS dumps, or third-party achievement clients are included.
 
-## 1. Milestone Trajectory (`v0.1.0` $\rightarrow$ `v2.0.0`)
+---
+
+## 1. Milestone Trajectory (`v0.1.0` -> `v2.0.0`)
 
 | Milestone | Status | User-Visible Outcome |
 | :--- | :---: | :--- |
-| `v0.1.0` | Done | Clean-room project layout, module manifest, custom icon suite, and BYO-disc SHA-256 verification baseline. |
-| `v0.1.1` | Done | First verified `SLUS-01115` Title Screen boot, Dual-Slot `A_FILE` overlays, Part 9 / XA audio, thin launcher, and signed setup executable. |
-| `v0.2.0-hf.2` | **Current (`R2 -> R3`)** | Clean-room zero-`*.g.cs` package with local `<dataDir>\cache\` AOT + collectible RyuJIT overlays, resident PsyQ `.text` VBlank fix, `21`-action `Schema B` controls (`"PRESS START"` bridge, `cropGrid`, `quickActions`), `4:3` default, offline suite `reEngine` discovery (`HM-12`), and `--jit-bringup` diagnostics. |
-| `v0.3.0` | Planned | Smart Isometric `16:9` / `21:9` widescreen (outdoor expansion, compact `<= 320 px` room framing, `4:3` HUD lock), `60–240+ Hz` sub-tick smoothing, `Vulkan` / `ParallelCpu` backends, and `<dataDir>\hdpacks\` texture overrides. |
-| `v0.4.0` | Planned | `100%` pure static `R3` parity across all overlays, DualShock analog & rumble, dual-slot `BASLUS-01115` `.mcr` memory cards, and Year-3 credits parity. |
-| `v1.0.0` | Planned | Going Gold: `10`-fixture tri-backend certification (`opengl`, `vulkan`, `parallelCpu`) and full playthrough verification. |
-| `v2.0.0` | Planned | Cross-platform support across `10` host architectures and first-party clean-room achievement triggers (`recomp-achievements`). |
+| `v0.1.0` | Done | Clean-room project workspace, SHA-256 disc verification gate, and branded icon suite. |
+| `v0.1.1` | Done | First verified `SLUS-01115` Title Screen boot, `A_FILE` overlays, audio bridge, launcher, and setup installer. |
+| `v0.2.0-hf.2` | **Current Baseline** | Clean-room zero-generated-C# package with local `<dataDir>\cache\` native compilation, `21`-action modern PC controls (`"PRESS START"` confirm, crop-grid mode), `4:3` default framing, and offline suite discovery. |
+| `v0.3.0` | **Next (Public Beta)** | Upgrades onto `reSlate v0.3.0`, fixes `Continue` memory card loop + `30 Hz` frame pacing + doubled menu input, preserves existing saves/settings into `data\config\settings.json` and `data\memcards\`, speeds up local startup compilation, adds live `F1 -> Controls` options + standalone `Portable.zip`, and prepares public release repositories. |
+| `v0.4.0` | Planned | Adds `Vulkan` and multi-threaded `ParallelCpu` renderers, smart isometric `16:9` / `21:9` framing (widened outdoor view, safe compact interior room framing, `4:3`-locked HUD), `60–240+ Hz` camera and character smoothing, and `<dataDir>\hdpacks\` HD texture support. |
+| `v0.5.0` | Planned | Achieves 100% static execution with zero runtime translation fallbacks, `360°` analog stick and controller rumble support, isolated Dual-Slot `.mcr` diary saves + `uStation` launch integration, Year-3 evaluation & credits parity, and `10`-scene multi-backend verification. |
+| `v1.0.0` | Planned | Confirmed Gold (`win-x64`) following a complete human-verified Year-1 through Year-3 playthrough. |
+| `v2.0.0` | Planned | Portable saves across `10` platforms plus clean-room first-party achievement tracking. |
+
+---
 
 ## 2. Installation & First-Time Setup
 
-1. Download and run **`HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe`**.
-   - Default install target: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp` (use `--install-dir <path>` or `--dir <path>` to choose another folder, `--profile lightweight|full`, or `--reengine-dir <path>`).
-   - **Zero-Daemon Ecosystem Install:** Uses `AllowAutoStart = false` (zero background services) and links cleanly against `reEngine v0.2.1-hf.1` + `reStation v0.2.7`.
-   - **Data Safety on Upgrade / Uninstall:** Your `data\rom\` retail disc folder and `saves\` memory cards/quick-saves are preserved automatically across upgrades and standard `--uninstall` runs unless `--purge-data` is explicitly passed.
-2. Supply your own legally dumped North American **`SLUS-01115`** disc image inside **`data\rom\`** (details below).
-3. Verify media integrity once from PowerShell or Command Prompt:
+### Current Setup (`v0.2.0-hf.2`) & Planned `v0.3.0` Options
+1. Run the Windows Setup executable (`HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe`; beginning in `v0.3.0`, `MeadowValley-BackToEarth-SlateOne-04-Setup-v0.3.0-win-x64.exe` OR extract the standalone `MeadowValley-BackToEarth-SlateOne-04-v0.3.0-win-x64-Portable.zip`).
+   - Default install location: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\` (cutting over to `...\MeadowValley-BackToEarth-SlateOne-04` at `v0.3.0`, remembering your preferred base directory cleanly).
+   - **Zero Background Services:** Uses `AllowAutoStart = false` (no Windows startup entries or persistent background daemons).
+   - **Your Data Stays Safe:** `data\rom\`, `data\memcards\`, `data\config\`, and legacy `saves\` are automatically preserved across upgrades and standard `--uninstall` runs unless `--purge-data` is passed. Legacy `v0.2.0-hf.2` `.mcr` memory cards and settings migrate automatically into `v0.3.0` without deleting your originals.
+2. Place your own clean North American `SLUS-01115` disc image inside `data\rom\`.
+3. Verify your media once and launch:
    ```powershell
    .\HMBackToNatureRecomp.exe --verify
+   .\HMBackToNatureRecomp.exe
    ```
-4. Double-click **`Harvest Moon - Back to Nature`** on your Desktop / Start Menu (or run `.\HMBackToNatureRecomp.exe`) to launch. On first launch, `reStation` builds `<dataDir>\cache\hmbacktonature-recomp\<cacheKey>\hmbacktonature-recomp.Generated.dll` locally from your verified disc + clean-room `aot-recipe.json`.
+   *(Planned `v0.3.0` launcher name: `MeadowValley-BackToEarth-SlateOne-04.exe`.)*
 
-### Installer CLI Options (`HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe`)
-- `--install-dir <path>` / `--dir <path>`: Override destination installation folder.
-- `--profile <lightweight|full>`: Choose installer dependency profile.
-- `--silent`: Non-interactive installation or upgrade.
-- `--verify`: Validate installed files and checksums without modifying user data.
-- `--uninstall` *(optional `--purge-data`)*: Remove program binaries (`data\rom\` and `saves\` kept unless `--purge-data` is set).
-- `--dry-run`, `--data-dir <path>`, `--log-dir <path>`, `--config <path>`, `--reengine-dir <path>`, `--suite-dir <path>`, `--engine-dir <path>`, `--skip-bootstrap`, `-h|--help`, `-v|--version`.
+### Setup Installer Flags
+- `--install-dir <path>` / `--dir <path>`: Choose a custom install destination.
+- `--profile <lightweight|full>`: Select installer runtime bundle profile.
+- `--silent`, `--verify`, `--uninstall` *(optional `--purge-data`)*, `--dry-run`, `--data-dir`, `--log-dir`, `--config`, `--reengine-dir`, `--suite-dir`, `--engine-dir`, `--skip-bootstrap`, `-h|--help`, `-v|--version`.
+
+---
 
 ## 3. Bring-Your-Own Retail Disc (`data\rom\`) & File Verification
 
-Place a clean Redump-verified North American *Harvest Moon: Back to Nature* (`SLUS-01115`, single-track Mode 2/2352) disc image inside **`data\rom\`**:
-- **Installed production:** `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\data\rom\`
-- **Portable builds:** `.\data\rom\` next to `HMBackToNatureRecomp.exe`
+Place a clean Redump-verified North American `SLUS-01115` single-track Mode 2/2352 disc image (`.cue`+`.bin`, `.chd`, or `.iso`) inside `data\rom\` (subdirectories are scanned automatically in `.cue > .chd > .iso > .bin > .img` priority, or pass `--disc <path>`):
 
-**Recursive Auto-Discovery:** `HMBackToNatureRecomp.exe` scans `data\rom\` and any nested subfolders (for example `data\rom\SLUS-01115\`) automatically in `.cue > .chd > .iso > .bin > .img` priority — no `--disc` argument is required once your image is placed there. You may also point explicitly at an external file or folder with `--disc <path>` or `--preload-media <path>`.
-
-Before launching gameplay, the runtime validates the **`8` required ISO-9660 files** (plus `1` optional PS1 System Area entry whenever present) against built-in cryptographic SHA-256 digests:
-
-| Relative Disc Entry | Expected Bytes | Required | Purpose |
+| Disc Entry | Expected Bytes | Required | Purpose |
 | :--- | ---: | :---: | :--- |
-| `SYSTEM.CNF` | `69` | Yes | Boot configuration pointing to `SLUS_011.15` |
-| `SLUS_011.15` | `323,584` | Yes | Main PlayStation resident executable |
-| `A_FILE.HDT` | `132` | Yes | `33`-offset partition header table (`32` partitions) |
-| `A_FILE.BIN` | `133,935,104` | Yes | Virtual disc archive (overlays, sprites, soundbanks) |
-| `STR/01.XA` | `16,875,264` | Yes | CD-XA streaming audio bank 1 (`2,336`-byte M2F2 sectors) |
-| `STR/02.XA` | `915,712` | Yes | CD-XA streaming audio bank 2 |
-| `STR/03.XA` | `710,144` | Yes | CD-XA streaming audio bank 3 |
-| `STR/04.XA` | `2,597,632` | Yes | CD-XA streaming audio bank 4 |
+| `SYSTEM.CNF` | `69` | Yes | Boot configuration (`SLUS_011.15`) |
+| `SLUS_011.15` | `323,584` | Yes | Resident game executable |
+| `A_FILE.HDT` | `132` | Yes | `33`-offset virtual container header (`32` partitions) |
+| `A_FILE.BIN` | `133,935,104` | Yes | Virtual archive containing overlays, sprites, and soundbanks |
+| `STR/01.XA` – `STR/04.XA` | `16.8 MB` / `915 KB` / `710 KB` / `2.6 MB` | Yes | Streaming ADPCM audio banks (`01.XA`–`04.XA`) |
 | `license_data.dat` | `28,032` | Optional | System Area sectors `0..11` (verified whenever present) |
 
-> [!TIP]
-> Starting in `v0.3.0`, optional user-authored HD texture packs load from `<dataDir>\hdpacks\` (`0` assets bundled; legacy `.snowpak` format is retired).
+> **HD Texture Packs (`v0.4.0+`):** Optional user-supplied HD texture packs will load cleanly from `<dataDir>\hdpacks\` without modifying gameplay logic or bundling copyrighted textures.
 
-## 4. Controls, 3-Tier Input Modes & Hotkeys
+---
 
-Press **`F1`** during gameplay to open the slide-over **Settings & Keybinds** drawer and switch between three input profiles (`inputProfileMode` inside `settings.json`, using `useGlobalFormatRules = true` with automatic `.bak.json` backups inside `config_history\`):
-1. **`perGameModern` (`"Harvest Moon Modern PC"` — Default):** Contextual keyboard, mouse, and controller layout that adapts `LClick` automatically between `Square` (Use Tool) during free-roam and `Cross` (Confirm) inside menus and dialogue boxes.
-2. **`perGameController`:** Per-game traditional PlayStation pad mapping overrides.
-3. **`globalController`:** Inherits your shared `reEngine` / `reStation` controller profile across games.
+## 4. Controls, In-Game Settings Drawer & Hotkeys
 
-### Default `"Harvest Moon Modern PC"` `Schema B` Mapping (`15` Rows / `21` Atomic Actions)
+Press **`F1`** anytime in game to open the **Settings & Keybinds** drawer (`data\config\settings.json` in `v0.3.0+`; timestamped backups kept in `config_history\`). Choose between `perGameModern` (default contextual PC profile), `perGameController`, or `globalController` profiles, plus live **`isometricMoveMode`** (`cropGrid` aligns WASD `45°` to tilled rows; `screenSpace` uses cardinal directions) and **`controllerDpadMode`** (`quickActions`, `dpadWalkStickRun`, or `stickWalkDpadRun`).
 
-`settings.json` (`schemaVersion: 2`, `isWidescreen16By9: false` `4:3` pillarbox default) also exposes `isometricMoveMode` (`"cropGrid"` aligns `W/S/A/D` `45°` to tilled crop rows; `"screenSpace"` uses cardinal directions) and `controllerDpadMode` (`"quickActions"`, `"dpadWalkStickRun"`, or `"stickWalkDpadRun"`).
-
-| Row | `Schema B` `actionId`(s) | KBM `[1st, 2nd, 3rd]` | Controller `[1st, 2nd, 3rd]` | Native PS1 Action |
+| Row | Action ID(s) | Keyboard / Mouse (`[1st, 2nd, 3rd]`) | Controller (`[1st, 2nd, 3rd]`) | Function |
 | :---: | :--- | :--- | :--- | :--- |
-| `1` | `moveUp`, `moveDown`, `moveLeft`, `moveRight` | `W/S/A/D`, `Arrows` | `Left Stick`, `D-Pad*` | `8`-way isometric / crop-grid movement |
-| `2` | `primaryAttack` | `Left Click` (`1001`), `C` | `X (West)`, `RT (R2)` | `Square` (Use / Charge Tool; `LClick` confirms Title) |
-| `3` | `interact` | `E`, `Space`, `Right Click` (`1002`) | `A (South)` | `Cross` (Talk, check, pick up, ship) |
-| `4` | `useItem` | `Q`, `F` | `B (East)` | Pocket / pull held rucksack item (`R1` / `Circle`) |
-| `5` | `secondaryAction` | `R`, `X`, `Mouse4` (`1004`) | `LT (L2)` | Eat / secondary action / put away |
-| `6` | `sprint` | `LShift`, `LAlt` | `L3 (LS Click)` | Run / walk toggle parity |
-| `7` | `cyclePrev`, `cycleNext` | `Wheel Up`/`[`/`1`, `Wheel Down`/`]`/`2` | `LB (L1)`, `RB (R1)` | Cycle tools / bag slots |
-| `8` | `callMount` | `H` | `D-Pad Up*` | Whistle horse (`L2`) |
-| `9` | `callCompanion` | `G` | `D-Pad Down*` | Whistle dog (`L1`) |
-| `10` | `inventory` | `Tab`, `I`, `B` | `Y (North)` | Rucksack / Inventory (`Triangle`) |
-| `11` | `journal` | `J`, `K` | `R3`, `D-Pad Right*` | Status & Farm Earnings (`Start`) |
-| `12` | `map` | `M`, `N` | `View`, `Touchpad`, `D-Pad Left*` | Town & Farm Map (`Select`) |
-| `13` | `pause` | `Esc`, `P` | `Menu / Start` | Pause / System menu |
-| `14` | `menuConfirm`, `menuCancel` | `E`/`Enter`/`Space`, `Esc`/`RClick`/`Backspace` | `A`/`Menu`, `B` | Menu & Title `"PRESS START"` confirm / cancel |
-| `15` | `quickSave`, `quickLoad` | `F5`, `F9` | Unbound | `"RST1"`+`"RSTX"` (`"OVLY"`) Quick Save / Load |
+| `1` | `moveUp`, `moveDown`, `moveLeft`, `moveRight` | `W/S/A/D`, `Arrows` | `Left Stick`, `D-Pad*` | `8`-way movement |
+| `2` | `primaryAttack` | `Left Click`, `C` | `X (West)`, `RT (R2)` | Use / charge tool (`LClick` confirms Title) |
+| `3` | `interact` | `E`, `Space`, `Right Click` | `A (South)` | Talk, pick up, inspect, ship |
+| `4` | `useItem` | `Q`, `F` | `B (East)` | Hold / stow item from rucksack |
+| `5` | `secondaryAction` | `R`, `X`, `Mouse4` | `LT (L2)` | Eat / secondary action |
+| `6` | `sprint` | `LShift`, `LAlt` | `L3 (LS Click)` | Run / walk toggle |
+| `7` | `cyclePrev`, `cycleNext` | `Wheel Up`/`[`/`1`, `Wheel Down`/`]`/`2` | `LB (L1)`, `RB (R1)` | Cycle equipped tools or items |
+| `8` | `callMount` | `H` | `D-Pad Up*` | Whistle for horse |
+| `9` | `callCompanion` | `G` | `D-Pad Down*` | Whistle for dog |
+| `10` | `inventory` | `Tab`, `I`, `B` | `Y (North)` | Open rucksack |
+| `11` | `journal` | `J`, `K` | `R3`, `D-Pad Right*` | Open earnings / status journal |
+| `12` | `map` | `M`, `N` | `View`, `Touchpad`, `D-Pad Left*` | Open town & farm map |
+| `13` | `pause` | `Esc`, `P` | `Menu / Start` | System / pause menu |
+| `14` | `menuConfirm`, `menuCancel` | `E`/`Enter`/`Space`, `Esc`/`RClick`/`Backspace` | `A`/`Menu`, `B` | Menu & Title confirm / cancel |
+| `15` | `quickSave`, `quickLoad` | `F5`, `F9` | Unbound | Quick Save / Quick Load host snapshots |
 
-### Runtime Hotkeys
-- **`F1`**: Toggle Settings & Keybinds slide-over drawer (click any row to capture a key, mouse button `1001..1007`, or gamepad button `2001..2032`).
-- **`F3`**: Toggle compact live performance / frame-pacing HUD strip.
-- **`F5` / `F9`**: Quick Save and Quick Load host state snapshots (`RST1+RSTX`).
+**Hotkeys:** **`F1`** Toggle Settings & Keybinds Drawer · **`F3`** Toggle Frame-Pacing HUD · **`F5` / `F9`** Quick Save / Load.
 
-## 5. Launcher Command-Line Reference (`HMBackToNatureRecomp.exe`)
+---
 
-Common flags for advanced users and shortcuts:
-- **Media & Engine Discovery:** `--disc <path>`, `--preload-media <path>`, `--verify`, `--module <path>`, `--engine-dir <path>`, `--engines-root <path>`, `--reengine-dir <path>`, `--suite-dir <path>`, `--profile <lightweight|full|json>`, `--execution-tier <mode>`, `--jit-bringup`, `--force-zero-rwx`
-- **User Storage & Override Paths:** `--data-dir <path>`, `--config <path>`, `--log-dir <path>`, `--port <1..65535>`
-- **Display & Performance:** `--backend <opengl|vulkan|parallelCpu|software>`, `--scale <1..8>`, `--fps-mode <original|enhanced|lockedCap|unlocked>`, `--target-fps <hz>`, `--vsync`, `--no-vsync`, `--show-fps`
-- **Automation & Diagnostics:** `--frames <n>`, `--wait`, `--tray-only`, `--dry-run`, `--open-settings`, `--enable-logs`, `-h|--help`, `-v|--version`
+## 5. Launcher Command-Line Flags & Exit Codes
 
-### Launcher Exit Codes
-- `0` — Clean exit, `--verify` pass, `--help`, or `--version`
-- `1` — General runtime or verification error
-- `2` — Invalid command-line arguments
-- `3` — Isolated data directory containment check failed
-- `4` — Missing `reEngine` / `reStation` runtime, module assembly, or missing/mismatched `SLUS-01115` disc media
-- `5` — `--jit-bringup` fail-fast assert telemetry exit (`0x800129E8`)
-- `130` — Cancelled by user (`Ctrl+C` / `SIGINT`)
+- **Common Flags:** `--disc`, `--preload-media`, `--verify`, `--doctor`, `--module`, `--engine-dir`, `--engines-root`, `--reengine-dir`, `--suite-dir`, `--profile`, `--execution-tier`, `--jit-bringup`, `--force-zero-rwx`, `--data-dir`, `--config`, `--log-dir`, `--save-dir`, `--backend`, `--require-backend`, `--scale`, `--fps-mode`, `--target-fps`, `--vsync`, `--no-vsync`, `--frames`, `--wait`, `--tray-only`, `--dry-run`, `--open-settings`, `--enable-logs`, `--show-fps`, `-h|--help`, `-v|--version`.
+- **Exit Codes:** `0` Success / Help / Version · `1` Runtime fault · `2` Bad CLI usage / disallowed `Release` automation flag · `3` Containment check failed · `4` Missing engine/module or disc mismatch · `5` `--jit-bringup` fail-fast exit · `6` Unavailable `--require-backend` · `130` Cancelled (`SIGINT`).
 
-## 6. Known Notes (`v0.2.0-hf.2`) & Troubleshooting
+---
 
-- **First-Launch Local AOT Cache Build:** On the very first boot after verifying your disc, `reStation` compiles `<dataDir>\cache\hmbacktonature-recomp\<cacheKey>\hmbacktonature-recomp.Generated.dll` (and `bringup.profile.json` under `--jit-bringup`) locally from clean-room `aot-recipe.json`. Subsequent launches reuse the cached assembly automatically.
-- **Disc Verification Failed (Exit `4`):** Confirm your image is the North American Redump `SLUS-01115` release (European `SLES` and Japanese `SLPS` variants have different SHA-256 digests and are unsupported). Ensure `.cue` + `.bin` stay together in the same folder inside `data\rom\`.
-- **Missing Engine Runtime (Exit `4`):** Run `HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe` again without `--skip-bootstrap`, or point `--engine-dir` / `--reengine-dir` / `--suite-dir` to an existing `reStation v0.2.x` install.
-- **Corrupt User Settings:** Delete or restore your previous timestamped `.bak.json` backup from `data\config_history\`.
+## 6. Troubleshooting & Support
+
+- **First-Launch Cache Compile:** On the very first boot after verifying your disc, `reSlate` compiles your local `<dataDir>\cache\` native library automatically; later boots reuse it. (Improving warm-start `A_FILE.BIN` scan speed is tracked in `v0.3.0`.)
+- **Disc Verification Failed (Exit `4`):** Verify you are supplying North American `SLUS-01115` (non-USA discs have different digests) and keep `.cue` + `.bin` files together inside `data\rom\`.
+- **Missing Engine Runtime (Exit `4`):** Re-run the Setup installer without `--skip-bootstrap`, or pass `--engine-dir` / `--reengine-dir` pointing to a matching `reSlate` (`0.3.x` for `v0.3.0`, `reStation 0.2.x` for `v0.2.0-hf.2`).
+- **Corrupt Config File:** Check `data\config_history\` for your most recent `.bak.json` backup.
+
+---
 
 ## 7. License & Legal
 
-`HMBackToNature-Recomp` source code and runtime tooling are released under the **MIT License** (`LICENSE`).
+Source code, clean-room tooling, launcher, and installer scripts in this project are released under the **MIT License**.
 
-**Non-Affiliation & Clean-Room Notice:** *Harvest Moon* and *Harvest Moon: Back to Nature* are registered trademarks of Natsume Inc. and Marvelous Inc. (formerly Victor Interactive Software), and *PlayStation* is a registered trademark of Sony Interactive Entertainment Inc. `HMBackToNature-Recomp` is an independent fan-made clean-room preservation project not affiliated with, sponsored by, or endorsed by Natsume Inc., Marvelous Inc., or Sony Interactive Entertainment Inc. **Zero copyrighted game assets, executable code, music, textures, or PlayStation BIOS ROMs are included or distributed with this project** — users must provide their own legally obtained North American `SLUS-01115` retail copy.
+**Non-Affiliation & Clean-Room Notice:** *Harvest Moon* and *Harvest Moon: Back to Nature* are registered trademarks of Natsume Inc. and Marvelous Inc. (formerly Victor Interactive Software), and *PlayStation* is a registered trademark of Sony Interactive Entertainment Inc. This project is an independent clean-room fan preservation effort and is not affiliated with, sponsored by, endorsed by, or connected to Natsume Inc., Marvelous Inc., or Sony Interactive Entertainment Inc. **Zero copyrighted game assets, executable code, music, textures, or PlayStation BIOS files are included or distributed** — users must provide their own legally obtained North American `SLUS-01115` retail copy.

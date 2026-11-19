@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "appId": "hmbacktonature-recomp",
+  "appId": "meadowvalley-backtoearth-slateone-04",
   "installProfile": "lightweight",
   "reEngineInstallDir": "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine\\reEngine",
   "suiteInstallDir": "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine",
-  "umbrellaSubpath": "StreamItAll\\reEngine\\games\\HMBackToNatureRecomp",
+  "umbrellaSubpath": "StreamItAll\\reEngine\\games\\MeadowValley-BackToEarth-SlateOne-04",
   "decompSchemaVersion": "1.0.0",
   "goalDecompTier": "D4",
   "executionTierMode": "aotWithJitFallback",

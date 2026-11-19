@@ -28,20 +28,21 @@ public sealed record Slus01115BinarySpec(
 public static class Slus01115ModuleConstants
 {
     public const int SchemaVersion = 1;
-    public const string ModuleId = "hmbacktonature-recomp";
-    public const string Title = "Harvest Moon: Back to Nature";
-    public const string DisplayName = "Harvest Moon: Back to Nature (SLUS-01115)";
+    public const string ModuleId = "meadowvalley-backtoearth-slateone-04";
+    public static readonly string[] LegacyModuleIds = ["hmbacktonature-recomp"];
+    public const string Title = "MeadowValley BackToEarth (SlateOne) 04";
+    public const string DisplayName = "MeadowValley BackToEarth (SlateOne) 04 (SLUS-01115)";
     public const string PlatformId = "ps1";
-    public const string Version = "0.2.0-hf.2";
-    public const string EngineId = "reStation";
-    public const string EngineVersion = "0.2.7";
-    public const string CompatibleEngineTrack = "0.2.x";
-    public static readonly string[] SupportedEngineTracks = ["0.2.x"];
+    public const string Version = "0.3.0";
+    public const string EngineId = "reSlate";
+    public const string EngineVersion = "0.3.0";
+    public const string CompatibleEngineTrack = "0.3.x";
+    public static readonly string[] SupportedEngineTracks = ["0.3.x"];
     public const string ExecutionTierMode = "aotWithJitFallback";
     public const string AotRecipeFileName = "aot-recipe.json";
     public const string PreloadRomDir = "data/rom";
     public const string SerialNumber = "SLUS-01115";
-    public const string EntryAssembly = "HMBackToNatureRecomp.recomp.dll";
+    public const string EntryAssembly = "MeadowValley-BackToEarth-SlateOne-04.recomp.dll";
     public const string DefaultBootExecutable = "SLUS_011.15";
     public const string ModuleTypeName = "HMBackToNatureRecomp.Module.HMBackToNatureGameModule";
 

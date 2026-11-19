@@ -1,78 +1,74 @@
-# HMBackToNature-Recomp — Strategic Roadmap (`0.1.x` $\rightarrow$ `2.0.0`)
+# MeadowValley BackToEarth (SlateOne) 04 Recomp — Strategic Roadmap
 
-**Updated:** `2026-11-15` | **Current Shipped Version:** `0.2.0-hf.2` (`R2 -> R3` Local AOT, `Schema B` & `HM-12` Verified) | **Next Active Track:** `0.3.0` (Smart Isometric Widescreen, `60–240+ Hz`, `Vulkan`/`ParallelCpu` & `hdpacks\`)
+Current baseline: **v0.2.0-hf.2** | Active target: **v0.3.0 (Public Beta)** | North Star: **v1.0.0 Confirmed Gold -> v2.0.0 Summit** | See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
 
 ```mermaid
 flowchart LR
-    V010["v0.1.0 · R1 Scaffold\n(Shipped 2026-11-14)"] --> V011["v0.1.1 · R2 Title Boot\n(Shipped 2026-11-14)"]
-    V011 --> V020["v0.2.0-hf.2 · Local AOT, Schema B & HM-12\n(Shipped 2026-11-15)"]
-    V020 --> V030["v0.3.0 · Smart Isometric Wide & 60-240+ Hz\n(Next Lockstep)"]
-    V030 --> V040["v0.4.0 · Pure Static R3 & DualShock\n(Lockstep)"]
-    V040 --> V100["v1.0.0 · Gate #2 Gold\n(10-Fixture + Playthrough)"]
-    V100 --> V200["v2.0.0 · 10-Platform Summit\n(recomp-achievements)"]
+    V010["v0.1.0 - v0.2.0-hf.2 (Shipped)\nScaffold, Title Boot, Local AOT & Schema B"] --> V030["v0.3.0 (Next - Public Beta)\nreSlate v0.3.0, .decomp AOT Opt, Playtest Fixes & 7-File Installer"]
+    V030 --> V040["v0.4.0\nVulkan/ParallelCpu, Smart Wide 16:9/21:9, 60-240+ Hz & hdpacks"]
+    V040 --> V050["v0.5.0 (Enhanced RC)\n100% Pure Static, Trace Parity, Rumble, Slot 1/2 Saves & 10-Fixture Suite"]
+    V050 --> V100["v1.0.0 (Confirmed Gold)\nFull Playthrough Sign-Off (SLUS-01115)"]
+    V100 --> V200["v2.0.0 (Summit)\n10-Platform Save Portability & First-Party Achievements"]
 ```
 
 ---
 
 ## 1. North Star Goal
 
-Deliver a **100% Pure Simulation + Presentation Modernization** clean-room PlayStation 1 static recompilation of *Harvest Moon: Back to Nature* (`SLUS-01115`) as the second lockstep proving ground (**Gate #2**, alongside `KingsFieldRecomp`) on `reStation` and `reEngine`.
-- **`1.0.0` (Going Gold):** Native Windows `x64` playability through Year 3 evaluation and credits at `60–240+ Hz` with Smart Isometric `16:9`/`21:9` framing, DualShock analog & rumble, Dual-Slot `BASLUS-01115` `.mcr` memory cards, `<dataDir>\hdpacks\` texture support, `10/10` tri-backend fixture parity (`opengl`, `vulkan`, `parallelCpu`), and explicit Stream playthrough sign-off.
-- **`2.0.0` (Cross-Platform Summit):** Portable saves and clean-room `recomp-achievements` mastery across `10` `hostRid` platforms with zero bundled retail media and zero external third-party achievement clients.
+Deliver a **100% Pure Simulation + Presentation Modernization** clean-room `SlateOne` (`MIPS32 R3000A` + `GTE`) static recompilation of North American `SLUS-01115` as a lockstep proving ground (alongside `CrownDepths-ForsakenIsle-SlateOne-02-Recomp`) on `reSlate` and `reEngine`:
+- **`v1.0.0` (Confirmed Gold — `win-x64`):** 100% pure static overlay execution (`0` JIT or interpreter fallbacks), upstream multi-scene trace parity, `10/10` seasonal/overlay fixtures verified across `opengl`, `vulkan`, and `parallelCpu`, Smart Isometric `16:9`/`21:9` framing with `4:3` HUD anchoring, `60–240+ Hz` interpolation without mutating simulation math, analog gamepad rumble, isolated dual-slot `BASLUS-01115` `.mcr` memory cards, optional `<dataDir>\hdpacks\`, and mandatory human playthrough sign-off through Year-3 evaluation and credits.
+- **`v2.0.0` (Cross-Platform Summit):** Portable `.mcr` and quick-save states alongside first-party clean-room achievements (`recomp-achievements`) across `10` target platforms, with zero bundled copyrighted media and zero external third-party achievement clients.
 
 ---
 
-## 2. Active In-Dev Milestone (`v0.2.0-hf.2` Shipped -> Next: `v0.3.0` Lockstep)
+## 2. Active In-Dev Milestone (`v0.3.0` — Public Beta Cutover, AOT Optimization & Installer Excellence)
 
-`v0.2.0-hf.2` (`T1`–`T7` + doc/history parity on top of `v0.2.0-hf.1`) shipped on `2026-11-15` (`@dean` Gate 2 `PASS`, `72/72` Release `/warnaserror` tests, and `@inspecter` Isolated OS-Temp QA #5 `PASS`; moved into `## 4. Completed Milestones`). Next active sprint awaits upstream `reStation v0.3.0` Wave 0 SDKs and `/plan` Gate 1 approval:
+**Cornerstone Theme:** Prepare and ship the first **Public Beta (`v0.3.0`, `--prerelease`)** aligned 1:1 onto `reSlate v0.3.0`, `reEngine v0.3.0`, and `Foundation v0.5.0`, consuming the `52`-module clean-source `MeadowValley-BackToEarth-SlateOne-04.decomp` bundle (`v0.2.1`), eliminating live playtest blockers, hardening installer quality, and scrubbing history for public distribution:
 
-- [ ] **Pre-Sprint Gate (`v0.3.0` Intake):** Freeze `<dataDir>\hdpacks\` (no `.snowpak`) + `IsometricViewportProfile` schemas under `Standard 18` (`/define`) and lock the `v0.3.0` blueprint in `Dev\docs\plans\` once `reStation v0.3.0` SDKs land.
+- [ ] **Coded Public Identity & SDK Upgrade:** Cut over `module.recomp.json`, `app.manifest.json`, `decomp.manifest.json`, Setup/Portable binaries, and package outputs to `MeadowValley-BackToEarth-SlateOne-04` (`engineId: "reSlate"`, `0.3.x`, keeping local workspace paths stable to avoid Git churn), refresh SDK dependencies (`Foundation v0.5.0`, `reEngine v0.3.0`, `reSlate v0.3.0`), and migrate launcher/installer probes cleanly to `reSlate.exe`/`reSlate.Player.exe` with `.ready` marker validation.
+- [ ] **`.decomp` Recipe Ingestion & AOT Optimization:** Consume `MeadowValley-BackToEarth-SlateOne-04.decomp` (`52` modules, `68` entries) directly in the recipe generator; lift `0x8002C5B8` to eliminate live boot interpreter fallbacks; wrap companion overlays in a `.text`-only hashing adapter so mutable globals in `Part 11` and `Part 27` never cause full-partition SHA-256 thrashing out of compiled AOT; normalize cache keys on verified disc content; and file an upstream `reSlate` proposal for O(1) container-offset and per-executable overlay seed hints.
+- [ ] **Memory Card, Cadence & Menu Input Fixes:** Preserve upgrading players' saves via non-destructive alias migration from legacy `memcard_{hmbacktonature-recomp,SLUS-01115}_slot*.mcr` and quick-saves into canonical `data\memcards\`; switch settings cleanly to `data\config\settings.json`; declare `ControlOptions` (`controllerDpadMode`, `isometricMoveMode`) for `F1 -> Controls`; stop per-frame analog axis clamping and `Esc` menu dual-binding in native action hooks; verify live Continue memory-card loading, single-press New Game menu selection, and file/verify `Original` `TargetFps=30` + `60 Hz` audio cadence.
+- [ ] **Installer Excellence, `Portable.zip` & 4-Drive Sandbox Verification:** Adopt declarative `installer.manifest.json` and `LastInstallBaseDir` install-history memory; eliminate `Builds\v<Ver>\AGENTS.md` and redundant outer folders; ship the canonical 7-file release layout including standalone `MeadowValley-BackToEarth-SlateOne-04-v0.3.0-win-x64-Portable.zip` with NTFS hardlinks; enforce zero UI-automation or WinForms contamination in `Release` binaries (`ExitCode = 2` on `--automation-port`); and pass dual `Release`/`Debug` synthetic tests plus 4-drive isolated Sandbox E2E verification (`0` host mutations).
+- [ ] **Pre-Public History Scrub & Maintainer Review Gate (`requireHumanReviewBeforePush: true`):** Add root `SECURITY.md` and `CONTRIBUTING.md`, scrub remaining commercial trademarks (outside `## License & Legal`), historical generated C# commits (`git-filter-repo` after `Archive\pre-scrub-v0.3.0.7z`), and workstation artifacts; obtain explicit human approval before flipping public repository visibility and publishing `--prerelease` Beta across GitHub, Google Drive, Discord, and Notion.
 
-> [!IMPORTANT]
-> Pre-1.0 versions advance by `PATCH+1` by default (`Standard 03`); promoting `0.1.1 -> 0.2.0` (`MINOR`) was explicitly approved by Stream on `2026-11-15` via `/grill-me`, `v0.2.0-hf.1` shipped the verified `HM-12` offline suite discovery fix, and `v0.2.0-hf.2` completed historical doc/report retired-harness scrubbing and lockstep release alignment.
+> [!NOTE]
+> Major and minor version bumps (`0.2.0-hf.2 -> 0.3.0 -> 0.4.0 -> ... -> 1.0.0`) always require explicit maintainer approval. `Vulkan`, `ParallelCpu`, smart isometric widescreen, `60–240+ Hz` smoothing, and `<dataDir>\hdpacks\` intentionally wait for `v0.4.0` until upstream `reSlate v0.3.1` + shared `reEngine.Host` GPU consolidation ships.
 
 ---
 
-## 3. Upcoming Horizons (`v0.3.0` $\rightarrow$ `v0.4.0` $\rightarrow$ `v1.0.0` $\rightarrow$ `v2.0.0`)
+## 3. Upcoming Milestones (`v0.4.0` -> `v2.0.0`)
 
-### `v0.3.0` — Smart Isometric `16:9`/`21:9`, `60–240+ Hz`, `Vulkan` / `ParallelCpu` & `hdpacks\`
-- Schema freeze for `<dataDir>\hdpacks\` (explicitly banning `.snowpak`) + `IsometricViewportProfile` camera/cull settings.
-- Adopt `reStation v0.3.0`: `"vulkan"` (`ExitCode = 6`) & bit-exact `"parallelCpu"`, OpenGL `StoreImage`/`MoveImage`/`GP0(E6h)`/`ABR` parity, outdoor isometric `16:9`/`21:9` widening with `<= 320 px` indoor room clamping & `4:3` HUD lock, `p11_animl` (`x >= 0x140`) VRAM protection, stride-aware `60–240+ Hz` interpolation (`480i` suppress + `0x180..0x1AA` XA fade attenuation), and `<dataDir>\hdpacks\` runtime hooks.
+### `v0.4.0` — Shared Host GPU (`Vulkan` / `ParallelCpu`), Smart Isometric `16:9`/`21:9`, `60–240+ Hz` & `hdpacks\`
+- **Cornerstone Theme:** Adopt `reSlate v0.3.1` (`reEngine.Host` shared render/audio/enhancement stack) once released.
+- **Deliverables:** Register configuration keys for HD texture packs and isometric viewport bounds before coding; enable `"vulkan"` (`ExitCode = 6` when unavailable) and deterministic `"parallelCpu"` (`1x` SHA-256 bit-exact to `"software"`); widen outdoor isometric framing cleanly to `16:9` / `21:9` while edge-clamping compact `<= 320 px` indoor rooms and pinning HUD/dialogue/portraits inside the `4:3` safe-zone; enable `60–240+ Hz` camera/farmer/NPC/animal interpolation (`480i` menu smoothing suppression, `60 Hz` audio lock + `0x180..0x1AA` XA fade attenuation, zero guest RAM writes); and integrate `<dataDir>\hdpacks\` while shielding `p11_animl` (`x >= 0x140`) dynamic sprites.
+- **Verification Gate:** Bit-exact `1x` `parallelCpu` vs. `software` checksums, zero indoor void bleed or VRAM guard alerts, zero sub-tick RAM writes at `120 Hz` / `240 Hz`, and visual parity across `opengl`, `vulkan`, and `parallelCpu`.
 
-### `v0.4.0` — `100%` Pure Static `R3` Parity, DualShock & Memory Cards
-- Schema freeze for `DualShockActuatorConfig` + `BASLUS-01115` `MemCardSlotProfile`.
-- Promote all `SLUS-01115` images (`jit=0, threadedIr=0, interp=0`, `isR4PromotionReady = true`), add `360°` DualShock analog (`0x5C..0xA4` deadzone) + rumble (`0x42–0x4D`), isolate Slot 1 (`bu00:`) / Slot 2 (`bu10:`) `.mcr` saves (`--save-dir`, `uStation --open --wait`), certify all `4` core oracle fixtures (`boot_title`, `farm_turnip_field`, `town_dual_slot_transition`, `part9_vab_xa_audio`), and verify Year-3 credits parity.
+### `v0.5.0` — 100% Pure Static Execution (`Enhanced RC`), Trace Parity, Rumble & Isolated `.mcr` Saves
+- **Cornerstone Theme:** Reach 100% pure static overlay execution and full-campaign Enhanced Release Candidate readiness on `reSlate v0.4.0` + `reEngine v0.4.0`.
+- **Deliverables:** Register analog/rumble and memory-card configuration keys before coding; eliminate every remaining runtime JIT/threaded-IR/interpreter dispatch across `SLUS_011.15` and all `13` overlays (`isPureStaticReady = true`, deprecating legacy promotion flags); cross-check multi-scene execution traces against upstream `MeadowValley-BackToEarth-SlateOne-04-Decomp` `v0.3.0`; add `360°` analog stick deadzone (`0x5C..0xA4`) and haptic rumble (`0x42–0x4D`, zero guest RAM writes); wire `--save-dir` + `uStation --open --wait` bounded teardown + isolated Slot 1 (`bu00:`) / Slot 2 (`bu10:`) `BASLUS-01115` `.mcr` verification; certify `4` core oracle scenes + Year-3 evaluation/credits; and clear the automated `10`-fixture tri-backend certification suite + 4-drive Sandbox E2E.
+- **Verification Gate:** Zero runtime fallback dispatches under `staticAotOnly`, zero trace divergence against upstream reference captures, `10/10` fixtures passing across `opengl`, `vulkan`, and `parallelCpu`, and zero host leakage.
 
-### `v1.0.0` — Going Gold (`reStation` Gate #2)
-- Dual certification gate: automated `10/10` multi-overlay/seasonal tri-backend fixture pass (`opengl`, `vulkan`, `parallelCpu`) plus explicit human playthrough sign-off across North American `SLUS-01115`.
+### `v1.0.0` — Confirmed Gold (`win-x64`)
+- **Cornerstone Theme:** Final human-verified Gold certification on `reSlate v1.0.0` + `reEngine v1.0.0`.
+- **Deliverables:** All automated checks from `v0.5.0` plus an explicit full-playthrough sign-off (`Spring Year 1` through `Year 3` evaluation, credits roll, and `Party Picture` save flag on North American `SLUS-01115`), shipped as a GA 7-file distribution.
 
-### `v2.0.0` — Cross-Platform Summit & First-Party `recomp-achievements`
-- Portable saves and `recomp-achievements` triggers evaluated cleanly at simulation tick-end (`InSubTickRender == false`) across `10` `hostRid` platforms (`reEngine` toast + `uStation` mastery vault; zero external third-party achievement clients).
+### `v2.0.0` — 10-Platform Summit & First-Party Achievements (`recomp-achievements`)
+- **Cornerstone Theme:** Portable multi-OS rollout and clean-room achievement tracking on `reEngine v2.0.0` + `reSlate v2.0.0`.
+- **Deliverables:** Scale portable `.mcr` and `"RST1"`+`"RSTX"` save states across `10` desktop, handheld, mobile, web, and console targets; register and ship a clean-room `recomp-achievements` manifest evaluated strictly at committed simulation tick-ends (`InSubTickRender == false`) feeding `reEngine` toasts and `uStation`'s local vault (`0` external third-party achievement clients).
 
 ---
 
 ## 4. Completed Milestones
 
-- [x] **`v0.2.0-hf.2`, `v0.2.0-hf.1` & `v0.2.0` (`R2 -> R3` Local AOT, `Schema B` Controls, `HM-12` Fix & Hygiene, 2026-11-15):**
-  - Plan Receipt: `0.2.0.2026-11-15.md` | Isolated QA #5 Receipt: `0.2.0-hf.1.2026-11-15_05.-.isolated-verification-pass.md`
-  - [x] **T1 — Clean-Room Distribution & `v0.2.0-hf.2` Upstream Foundation/Engine Contracts (`HM-01`, `HM-04`):** Eliminated `869` tracked `*.g.cs` files and loose `2.92 MB` DLL; locked `reEngine v0.2.1-hf.1` / `reStation v0.2.7` (`compatibleEngineTrack: "0.2.x"`) / `Foundation v0.4.1-hf.1` contracts and `<dataDir>\modules\hmbacktonature-recomp\` isolation.
-  - [x] **T2 — On-Demand `<dataDir>\cache\` AOT with Resident PsyQ SDK `.text` Lifting & Collectible RyuJIT:** Lifted resident `SLUS-01115` + PsyQ SDK `.text` (`0x80010000`–`0x8005E800`, `0x4E800` B / `1,682` entries) into local `<dataDir>\cache\hmbacktonature-recomp\<cacheKey>\hmbacktonature-recomp.Generated.dll`, wired collectible `AssemblyLoadContext` (`0x800B7E20` / `0x8012DDE8`), `"OVLY"` QuickSaves, and `--jit-bringup` (`ExitCode = 5`, `bringup.profile.json`).
-  - [x] **T3 — Standard 09 §8.4 `Schema B` Native Controls & Title `"PRESS START"` Fix (`HM-09`, `HM-11`):** Delivered `15` `Schema B` rows (`21` atomic `actionId`s), `INativeGameActionHook` (`SplashOverlayId = 0x01U`, `TitleOverlayId = 0x0DU`, phase `0x1D` `"PRESS START"` -> `Start` `0x0800`), `controllerDpadMode` (`"quickActions"`), and `isometricMoveMode` (`"cropGrid"`).
-  - [x] **T4 — Default `4:3` Aspect & Live `reStation v0.2.7` Rendering Improvements (`HM-07`, `HM-08`, `HM-10`):** Defaulted `isWidescreen16By9 = false` (`4:3`) and `frameRateMode = "original"` (`schemaVersion: 2`), returned `false` on `IRecompWidescreenProvider` for `v0.2.0`, and adopted live `Software <-> OpenGL 3.3` hot-swap + pooled GL VRAM queue + GPU-composited drawer.
-  - [x] **T5 — `4`-Pillar Installer Alignment, `HM-12` Discovery Fix & `APP_ISOLATED_TEST=1` Containment:** Upgraded installer/launcher to Tier A 4-Folder layout (`AppEnvironment`, `InstallerRuntimeContext`, `<suiteRoot>\reEngine\engines` + `settings.json` offline suite discovery, `--profile` normalization, `--tray-only`/`--verify`, signed `AllowAutoStart = false` setup).
-  - [x] **T6–T7 — `0`-Warning Tests, Historical Doc Parity, Gate 2, Isolated `APP_ISOLATED_TEST=1` QA #5 & Release:** Passed `72/72` Release `/warnaserror` tests (`0` warnings), `@dean` Gate 2 `PASS`, single-pass `Installers\` & `Releases\` (`audit_installer.ps1` `Passed: True`), `@inspecter` isolated OS-temp QA #5 `PASS` (bare `--verify` & `--suite-dir` `ExitCode = 0` without `--reengine-dir`, Cold/Warm AOT, `OpenGL` `4:3` `360`f, Enhanced `120 FPS`, `--jit-bringup` `ExitCode = 5`, `TEMP_EXISTS_AFTER_PURGE=False`, `RETAIL_ROM_COUNT=0`, `0` host delta), scrubbed historical plans/reports/`CHANGELOG.md`/`Builds\v0.1.1\AGENTS.md`, deleted `4` stale `swarm-devv-*` branches, and synced Root Quartet, Manual Shelf & GitHub Release.
-- [x] **`v0.1.1` (`R2` Playable Slim Module & Title Screen Boot, 2026-11-14):**
-  - Plan Receipt: `0.1.1.2026-11-14.md`
-  - Aligned `Dev\Directory.Build.props` to `.NET 8.0` (`net8.0`), synced `reStation v0.1.5` + `reEngine v0.1.3` + `Foundation v0.3.1` SDKs, and set `module.recomp.json` (`HMBackToNatureRecomp.recomp.dll`).
-  - Statically lifted all `14` `SLUS-01115` executables (`2,575` named game functions across `869` `<= 320 LOC` `.g.cs` files) and wired `AFilePartitionTable`, `.text`-scoped `DualSlotOverlayTracker` + `"HMOV"` v1 `"OVLY"` chunk codec (`56`-B `.bss` exclusion), `IsometricVramGuard`, `Part9SoundbankInspector`, and read-only `Slus01115SubTickHook`.
-  - Delivered `"Harvest Moon Modern PC"` `16`-action 3-tier controls (`IsGameplayContextActive` + `F1 -> Keybinds` + `useGlobalFormatRules = true`), modular `< 2 MB` `HMBackToNatureRecomp.exe` with recursive `data\rom\<subDir>\` auto-discovery, and signed 4-pillar `HMBackToNatureRecomp-Setup-v0.1.1-win-x64.exe` (`AllowAutoStart = false`, embedded `reEngine v0.1.3` + `reStation v0.1.5` bootstraps, preserves `data\rom\` + `saves\`).
-  - Passed `67/67` synthetic xUnit tests (`0` warnings), live `1,200`-frame `4x OpenGL 3.3 Core` Title Screen boot + `F1 -> Keybinds` script capture, fail-closed containment (`Exit 3`), immediate retail purge (`RETAIL_LEAK_COUNT = 0`), and `decomp.manifest.json` `R2.passed = true` (`2026-11-14T21:58:59.410Z`).
-- [x] **`v0.1.0` (`R1` Architecture & Clean-Room Scaffold, 2026-11-14):** Scaffolded clean-room 4-folder `Tier A` layout, `module.recomp.json`, `byo_media_sha256.json`, vector/icon assets, Root Quartet, 4-Doc Manual Shelf, and 5-root `HMBackToNature-Recomp.code-workspace` linked to `HarvestMoonBackToNature-PlayStation` (`D4/S4`), clearing `R1` verification (`20/20 PASS`; `0.1.0.2026-11-14_0938.-.fleet-audit-remediation.md`).
+- [x] **`v0.2.0-hf.2` / `v0.2.0-hf.1` / `v0.2.0` (2026-11-15):** Removed `869` tracked generated C# files in favor of local `<dataDir>\cache\` AOT + collectible overlay loading, added `21`-action modern PC controls (`"PRESS START"` bridge, `cropGrid`/`quickActions`), defaulted to `4:3` framing, fixed offline suite discovery and `--jit-bringup` (`ExitCode = 5`), passed `72/72` synthetic unit tests (`0` warnings) + isolated temp verification, and scrubbed historical artifacts. ([Notes](CHANGELOG.md#020-hf2---2026-11-15))
+- [x] **`v0.1.1` (2026-11-14):** Delivered `A_FILE` partition reader, Dual-Slot overlay tracker with `.bss` exclusion, `0x0E`/`Part 9`/`STR/*.XA` validators, `16`-action controls, thin launcher, signed Setup executable, `67/67` synthetic tests, and verified `1,200`-frame Title Screen boot. ([Notes](CHANGELOG.md#011---2026-11-14))
+- [x] **`v0.1.0` (2026-11-14):** Established clean-room 4-folder layout, module manifest, SHA-256 disc gate, original vector/icon assets, documentation shelf, and research archive link. ([Notes](CHANGELOG.md#010---2026-11-14))
 
 ---
 
-## 5. Icebox & Explicit Exclusions
+## 5. Icebox
 
-- **Gameplay Alterations:** Permanently excluded — *HMBackToNature-Recomp* enforces **100% Pure Simulation** (no stamina, clock, rucksack, pricing, or RNG cheats, and no unshipped co-op).
-- **Non-USA Editions (`SLPS-03059` *For Girl* / `SLES` PAL):** Explicitly out of scope for `v1.0.0` (`SLUS-01115` only).
-- **Bundled Retail Content or BIOS & External Achievement Clients:** Zero copyrighted ROMs, disc containers, textures, BIOS images, or external third-party achievement integrations will ever ship in this repository.
+- **Gameplay Alterations (Permanent Non-Goal):** Stamina, clock speed, rucksack limits, shipping prices, RNG, and unshipped co-op will never be modified in `SLUS-01115`.
+- **Regional Retail Variants (`SLPS-02489` / `SLES-02997`) & Companion Edition (`SLPS-03059`):** Deferred past `v1.0.0`; `SLPS-03059` is an independent release outside this repository.
+- **Copyrighted Media, BIOS & External Achievement Clients:** Zero retail game files, textures, audio, BIOS dumps, or third-party achievement integrations will ever be distributed.
+- **Optional Separate Native Port:** Any future zero-emulation native port or clean-room engine rewrite must live in its own standalone repository completely separate from `reEngine`, `reSlate`, and this module.

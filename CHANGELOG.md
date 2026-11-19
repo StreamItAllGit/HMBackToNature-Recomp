@@ -3,6 +3,11 @@
 All notable changes to `HMBackToNature-Recomp` are documented in this file following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+### Added
+- **Public Clean-Room Governance Policies**: Added root `SECURITY.md` and `CONTRIBUTING.md` ahead of the planned `v0.3.0` Public Beta repository release.
+
+### Changed
+- **Scope & Milestone Alignment (`v0.3.0` -> `v2.0.0`)**: Realigned `ROADMAP.md`, `FEATURES.md`, `README.md`, and technical manuals onto `reSlate v0.3.0` (`reEngine v0.3.0`, `Foundation v0.5.0`) and upstream `MeadowValley-BackToEarth-SlateOne-04.decomp` (`v0.2.1`) for `v0.3.0` Public Beta (`MeadowValley BackToEarth (SlateOne) 04 Recomp` cutover, AOT recipe/overlay-hash optimization, memory card/cadence/menu playtest fixes, 7-file installer + `Portable.zip`, 4-drive sandbox E2E, and human-gated pre-public history review), shifting shared `reEngine.Host` GPU (`Vulkan`/`ParallelCpu`), smart isometric widescreen, `60-240+ Hz` interpolation, and `hdpacks\` to `v0.4.0` followed by `v0.5.0` Enhanced RC, `v1.0.0` Confirmed Gold, and `v2.0.0` Summit.
 
 ## [0.2.0-hf.2] - 2026-11-15
 ### Changed

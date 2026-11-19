@@ -5,14 +5,22 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <AssemblyName>HMBackToNatureRecomp-Setup-v$(Version)-win-x64</AssemblyName>
+    <AssemblyName>MeadowValley-BackToEarth-SlateOne-04-Setup-v$(Version)-win-x64</AssemblyName>
     <RootNamespace>HMBackToNatureRecomp.Installer</RootNamespace>
-    <ApplicationTitle>Harvest Moon: Back to Nature Recompiled Setup</ApplicationTitle>
+    <ApplicationTitle>MeadowValley BackToEarth (SlateOne) 04 Recomp Setup</ApplicationTitle>
     <ApplicationIcon>..\..\assets\HMBackToNature-Recomp.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' Or '$(HMBTNTestAutomation)' == 'true'">
+    <DefineConstants>$(DefineConstants);HMBTN_TEST_AUTOMATION</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="HMBackToNatureRecomp.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="installer.manifest.json" LogicalName="HMBackToNatureRecomp.Installer.installer.manifest.json" Condition="Exists('installer.manifest.json')" />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,7 +37,16 @@
       <HintPath>..\..\lib\reEngine\reEngine.Core.dll</HintPath>
     </Reference>
     <Reference Include="reStation.Contracts">
-      <HintPath>..\..\lib\reStation\reStation.Contracts.dll</HintPath>
+      <HintPath>..\..\lib\reSlate\reStation.Contracts.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Configuration)' == 'Debug' Or '$(HMBTNTestAutomation)' == 'true'">
+    <Reference Include="Foundation.Automation">
+      <HintPath>..\..\lib\Foundation\Foundation.Automation.dll</HintPath>
+    </Reference>
+    <Reference Include="Foundation.UI">
+      <HintPath>..\..\lib\Foundation\Foundation.UI.dll</HintPath>
     </Reference>
   </ItemGroup>
 
@@ -45,8 +62,8 @@
   <ItemGroup Condition="'$(ReEngineBootstrapGz)' != '' and Exists('$(ReEngineBootstrapGz)')">
     <EmbeddedResource Include="$(ReEngineBootstrapGz)" LogicalName="HMBackToNatureRecomp.Installer.Embedded.reEngine-Setup.gz" />
   </ItemGroup>
-  <ItemGroup Condition="'$(ReStationBootstrapGz)' != '' and Exists('$(ReStationBootstrapGz)')">
-    <EmbeddedResource Include="$(ReStationBootstrapGz)" LogicalName="HMBackToNatureRecomp.Installer.Embedded.reStation-Setup.gz" />
+  <ItemGroup Condition="'$(ReSlateBootstrapGz)' != '' and Exists('$(ReSlateBootstrapGz)')">
+    <EmbeddedResource Include="$(ReSlateBootstrapGz)" LogicalName="HMBackToNatureRecomp.Installer.Embedded.reSlate-Setup.gz" />
   </ItemGroup>
 
 </Project>
