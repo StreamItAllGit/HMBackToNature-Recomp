@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerRuntimeBundleHelper
-// @purpose: Extracts and executes optional bundled reEngine (v0.2.1-hf.1) and reStation (v0.2.7) GZip payloads when Full profile is selected.
+// @purpose: Extracts and executes optional bundled reEngine and reSlate v0.3.0 (with legacy reStation fallback) GZip payloads when Full profile is selected.
 // @depends-on: System.Diagnostics, System.IO.Compression, System.Reflection, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap, reStation.Contracts
 // @exports: BundleRuntimeResult, InstallerRuntimeBundleHelper
 
@@ -18,7 +18,8 @@ internal sealed record BundleRuntimeResult(bool Success, string? EffectiveReEngi
 internal static class InstallerRuntimeBundleHelper
 {
     internal const string ReEngineResourceName = "HMBackToNatureRecomp.Installer.Embedded.reEngine-Setup.gz";
-    internal const string ReStationResourceName = "HMBackToNatureRecomp.Installer.Embedded.reStation-Setup.gz";
+    internal const string ReSlateResourceName = "HMBackToNatureRecomp.Installer.Embedded.reSlate-Setup.gz";
+    internal const string LegacyReStationResourceName = "HMBackToNatureRecomp.Installer.Embedded.reStation-Setup.gz";
 
     internal static Func<string, Stream?>? ResourceStreamOpenerForTests { get; set; }
     internal static Func<string, string[], CancellationToken, Task<int>>? ExternalBootstrapRunnerForTests { get; set; }
@@ -27,7 +28,8 @@ internal static class InstallerRuntimeBundleHelper
     {
         Assembly asm = assembly ?? typeof(InstallerRuntimeBundleHelper).Assembly;
         return asm.GetManifestResourceInfo(ReEngineResourceName) is not null &&
-               asm.GetManifestResourceInfo(ReStationResourceName) is not null;
+               (asm.GetManifestResourceInfo(ReSlateResourceName) is not null ||
+                asm.GetManifestResourceInfo(LegacyReStationResourceName) is not null);
     }
 
     internal static async Task<BundleRuntimeResult> EnsureBundledRuntimesIfFullAsync(
@@ -53,16 +55,20 @@ internal static class InstallerRuntimeBundleHelper
         string targetReEngineDir = Path.GetFullPath(plan.TargetReEngineDir);
         if (isolatedBoundary is not null)
             targetReEngineDir = AppEnvironment.AssertPathContained(targetReEngineDir, isolatedBoundary);
+        else if (ctx.IsSandboxActive)
+            targetReEngineDir = SandboxEnvironmentSeam.AssertSandboxPathIfActive(targetReEngineDir, ctx.Sandbox);
 
-        if (!plan.NeedsReEngine && !plan.NeedsReStation)
+        if (!plan.NeedsReEngine && !plan.NeedsReSlate)
         {
-            reportProgress?.Invoke(50, $"Suite already up to date (reEngine v{plan.InstalledReEngineVersion}, reStation v{plan.InstalledReStationVersion}).");
+            reportProgress?.Invoke(50, $"Suite already up to date (reEngine v{plan.InstalledReEngineVersion}, reSlate v{plan.InstalledReSlateVersion}).");
             return new BundleRuntimeResult(true, targetReEngineDir, $"Verified suite {plan.Summary}.");
         }
 
         string extractRoot = isolatedBoundary is not null
             ? Path.Combine(isolatedBoundary, "_hmbtn_boot_" + Guid.NewGuid().ToString("N")[..8])
-            : Path.Combine(Path.GetTempPath(), "hmbtn-boot-" + Guid.NewGuid().ToString("N")[..8]);
+            : ctx.IsSandboxActive && !string.IsNullOrWhiteSpace(ctx.Sandbox.SandboxRoot)
+                ? Path.Combine(ctx.Sandbox.SandboxRoot, "_hmbtn_boot_" + Guid.NewGuid().ToString("N")[..8])
+                : Path.Combine(Path.GetTempPath(), "hmbtn-boot-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(extractRoot);
 
         try
@@ -82,24 +88,28 @@ internal static class InstallerRuntimeBundleHelper
                 ctx.WriteLog("BOOTSTRAP", reRes.Message);
             }
 
-            if (plan.NeedsReStation)
+            if (plan.NeedsReSlate)
             {
-                reportProgress?.Invoke(38, $"Installing bundled reStation v{InstallerBootstrapHelper.BundledReStationVersion}...");
-                string reStationExe = Path.Combine(extractRoot, "reStation-bootstrap.exe");
-                if (!await TryExtractGzipResourceAsync(asm, ReStationResourceName, reStationExe, ct).ConfigureAwait(false))
+                reportProgress?.Invoke(38, $"Installing bundled reSlate v{InstallerBootstrapHelper.BundledReSlateVersion}...");
+                string reSlateExe = Path.Combine(extractRoot, "reSlate-bootstrap.exe");
+                bool extracted = await TryExtractGzipResourceAsync(asm, ReSlateResourceName, reSlateExe, ct).ConfigureAwait(false)
+                    || await TryExtractGzipResourceAsync(asm, LegacyReStationResourceName, reSlateExe, ct).ConfigureAwait(false);
+                if (!extracted)
                     return new BundleRuntimeResult(false, targetReEngineDir,
-                        "Bundled reStation setup payload is missing from this build. Run the published Setup EXE or choose Lightweight.");
+                        "Bundled reSlate setup payload is missing from this build. Run the published Setup EXE or choose Lightweight.");
 
-                string targetStationDir = ReEngineBootstrapHelper.BuildEngineVersionInstallDir(
-                    targetReEngineDir, ReStationEngineInfo.EngineId, ReStationEngineInfo.Version);
+                string targetSlateDir = ReEngineBootstrapHelper.BuildEngineVersionInstallDir(
+                    targetReEngineDir, ReStationEngineInfo.EngineId, InstallerBootstrapHelper.BundledReSlateVersion);
                 if (isolatedBoundary is not null)
-                    targetStationDir = AppEnvironment.AssertPathContained(targetStationDir, isolatedBoundary);
+                    targetSlateDir = AppEnvironment.AssertPathContained(targetSlateDir, isolatedBoundary);
+                else if (ctx.IsSandboxActive)
+                    targetSlateDir = SandboxEnvironmentSeam.AssertSandboxPathIfActive(targetSlateDir, ctx.Sandbox);
 
                 var args = new List<string>
                 {
                     "--silent", "--no-launch", "--no-shortcuts",
                     "--reengine-dir", targetReEngineDir,
-                    "--install-dir", targetStationDir
+                    "--install-dir", targetSlateDir
                 };
                 if (ctx.IsIsolatedTestProcess && isolatedBoundary is not null)
                 {
@@ -107,14 +117,14 @@ internal static class InstallerRuntimeBundleHelper
                     args.Add(isolatedBoundary);
                 }
 
-                int exitCode = await RunBootstrapExecutableAsync(reStationExe, args.ToArray(), ctx.IsIsolatedTestProcess, ct).ConfigureAwait(false);
+                int exitCode = await RunBootstrapExecutableAsync(reSlateExe, args.ToArray(), ctx.IsIsolatedTestProcess, ct).ConfigureAwait(false);
                 if (exitCode != 0)
                     return new BundleRuntimeResult(false, targetReEngineDir,
-                        $"Bundled reStation v{InstallerBootstrapHelper.BundledReStationVersion} setup exited with code {exitCode}.");
-                ctx.WriteLog("BOOTSTRAP", $"Installed reStation v{InstallerBootstrapHelper.BundledReStationVersion} at '{targetStationDir}'.");
+                        $"Bundled reSlate v{InstallerBootstrapHelper.BundledReSlateVersion} setup exited with code {exitCode}.");
+                ctx.WriteLog("BOOTSTRAP", $"Installed reSlate v{InstallerBootstrapHelper.BundledReSlateVersion} at '{targetSlateDir}'.");
             }
 
-            reportProgress?.Invoke(55, "Bundled runtimes ready; installing Harvest Moon: Back to Nature Recompiled...");
+            reportProgress?.Invoke(55, $"Bundled runtimes ready; installing {InstallerArgsAndContainment.DisplayName}...");
             return new BundleRuntimeResult(true, targetReEngineDir, $"Full profile installed runtimes to '{targetReEngineDir}'.");
         }
         finally
@@ -141,7 +151,7 @@ internal static class InstallerRuntimeBundleHelper
         }
 
         ReEngineBootstrapResult res = await ReEngineBootstrapHelper.EnsureReEngineInstalledAsync(
-            bootstrapExePath, targetReEngineDir, !isolatedTest, isolatedTest, isolatedBoundary, ct).ConfigureAwait(false);
+            bootstrapExePath, targetReEngineDir, !isolatedTest, isolatedTest, isolatedTest ? isolatedBoundary : null, ct).ConfigureAwait(false);
         return new BundleRuntimeResult(res.Success, res.ReEngineInstallDir, res.DiagnosticMessage);
     }
 

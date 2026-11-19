@@ -1,12 +1,14 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerLegacyMigrationHelper
-// @purpose: Install profile persistence and opt-in legacy flat-install rescue preserving user ROMs, saves, and memcards.
-// @depends-on: System.Text, System.Text.Json, System.Text.Json.Nodes, System.Windows.Forms, Foundation.Installer
+// @purpose: Canonical data\config\settings.json profile persistence and opt-in legacy HMBackToNatureRecomp rescue preserving ROMs, saves, memcards, and configs.
+// @depends-on: System.Globalization, System.Text, System.Text.Json, System.Text.Json.Nodes, System.Windows.Forms, Foundation.Core, Foundation.Installer
 // @exports: InstallerLegacyMigrationHelper
 
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Windows.Forms;
+using Foundation.Core;
 using Foundation.Installer;
 
 namespace HMBackToNatureRecomp.Installer;
@@ -18,18 +20,25 @@ internal static class InstallerLegacyMigrationHelper
     internal static string NormalizeProfileId(string? raw) =>
         string.Equals(raw?.Trim(), "full", StringComparison.OrdinalIgnoreCase) ? "full" : "lightweight";
 
+    internal static string ResolveCanonicalSettingsPath(string dataDir) =>
+        Path.Combine(Path.GetFullPath(dataDir), "config", "settings.json");
+
     internal static void PersistInstallProfileSettings(
         string dataDir, string installDir, string profileId, string? reEngineDir, string? suiteDir, InstallerRuntimeContext ctx)
     {
         if (string.IsNullOrWhiteSpace(dataDir) || ctx.DryRun) return;
         string fullData = Path.GetFullPath(dataDir);
-        Directory.CreateDirectory(fullData);
-        string settingsPath = Path.Combine(fullData, "settings.json");
+        string settingsPath = ResolveCanonicalSettingsPath(fullData);
+        string legacyFlatPath = Path.Combine(fullData, "settings.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(settingsPath)!);
+
+        if (!File.Exists(settingsPath) && File.Exists(legacyFlatPath))
+            File.Copy(legacyFlatPath, settingsPath, overwrite: false);
 
         JsonObject root = TryLoadObject(settingsPath) ?? new JsonObject();
         root["schemaVersion"] = 2;
-        root["appId"] = "hmbacktonature-recomp";
-        root["updatedAtUtc"] = DateTimeOffset.UtcNow.ToString("O");
+        root["appId"] = InstallerArgsAndContainment.AppId;
+        root["updatedAtUtc"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
         root["installProfile"] = NormalizeProfileId(profileId);
         root["umbrellaSubpath"] = InstallerArgsAndContainment.UmbrellaSubpath;
 
@@ -75,6 +84,7 @@ internal static class InstallerLegacyMigrationHelper
             copiedFiles += CopySubtreeIfMissing(Path.Combine(legacyRoot, "saves"), Path.Combine(fullTargetData, "saves"));
             copiedFiles += CopySubtreeIfMissing(Path.Combine(legacyRoot, "data", "memcards"), Path.Combine(fullTargetData, "memcards"));
             copiedFiles += CopySubtreeIfMissing(Path.Combine(legacyRoot, "memcards"), Path.Combine(fullTargetData, "memcards"));
+            copiedFiles += CopySubtreeIfMissing(Path.Combine(legacyRoot, "data", "config"), Path.Combine(fullTargetData, "config"));
 
             string legacySettings = File.Exists(Path.Combine(legacyRoot, "data", "settings.json"))
                 ? Path.Combine(legacyRoot, "data", "settings.json")
@@ -103,26 +113,49 @@ internal static class InstallerLegacyMigrationHelper
                 : null;
             if (!string.IsNullOrWhiteSpace(root))
             {
-                yield return Path.Combine(Path.GetFullPath(root), "legacy", "HMBackToNatureRecomp");
-                yield return Path.Combine(Path.GetFullPath(root), "legacy", "HMBackToNature-Recomp");
+                string full = Path.GetFullPath(root);
+                yield return Path.Combine(full, "legacy", "HMBackToNatureRecomp");
+                yield return Path.Combine(full, "legacy", "HMBackToNature-Recomp");
+                yield return Path.Combine(full, "games", "HMBackToNatureRecomp");
             }
             yield break;
         }
 
-        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        SandboxResolution? sandbox = ctx.IsSandboxActive ? ctx.Sandbox : null;
+        if (!ctx.ShouldSuppressHostMutations)
+        {
+            if (TryReadValidatedRegistryPath(ctx.Registry, @"Software\Microsoft\Windows\CurrentVersion\Uninstall\HMBackToNatureRecomp", "InstallLocation", sandbox) is { } regLegacy)
+                yield return regLegacy;
+            if (TryReadValidatedRegistryPath(ctx.Registry, InstallerEngine.SharedStreamItAllRegistrySubKey, InstallerEngine.LastInstallBaseDirValueName, sandbox) is { } baseDir)
+                yield return Path.Combine(baseDir, "StreamItAll", "reEngine", "games", "HMBackToNatureRecomp");
+        }
+
+        string localAppData = KnownFolderPaths.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, sandbox ?? SandboxResolution.Inactive);
         if (string.IsNullOrWhiteSpace(localAppData)) yield break;
+        yield return Path.Combine(localAppData, "Programs", "StreamItAll", "reEngine", "games", "HMBackToNatureRecomp");
+        yield return Path.Combine(localAppData, "Programs", "StreamItAll", "HMBackToNatureRecomp");
         yield return Path.Combine(localAppData, "Programs", "HMBackToNature-Recomp");
         yield return Path.Combine(localAppData, "Programs", "HMBackToNatureRecomp");
-        yield return Path.Combine(localAppData, "Programs", "StreamItAll", "HMBackToNatureRecomp");
+    }
+
+    private static string? TryReadValidatedRegistryPath(
+        IPlatformRegistry registry, string subKey, string valueName, SandboxResolution? sandbox)
+    {
+        string? raw = registry.GetValue(PlatformRegistryHive.CurrentUser, subKey, valueName)?.AsString();
+        if (string.IsNullOrWhiteSpace(raw) || !Path.IsPathFullyQualified(raw.Trim())) return null;
+        string full = Path.GetFullPath(raw.Trim().Trim('"'));
+        return sandbox is { IsSandboxActive: true } && !SandboxEnvironmentSeam.IsPathWithinSandbox(full, sandbox) ? null : full;
     }
 
     private static bool ShouldCleanupLegacyInstall(string legacyRoot, HostCliOptions host, InstallerRuntimeContext ctx)
     {
-        if (!host.Silent && !ctx.IsIsolatedTestProcess && Environment.UserInteractive && OperatingSystem.IsWindows())
+        bool suppressModals = ctx.ShouldSuppressLiveHostMutations ||
+                              !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FOUNDATION_SUPPRESS_MODALS"));
+        if (!host.Silent && !suppressModals && Environment.UserInteractive && OperatingSystem.IsWindows())
         {
             return MessageBox.Show(
-                $"Migrated your ROMs, saves, and memory cards from '{legacyRoot}'.\n\nRemove legacy non-user application binaries from that old folder? (Your data\\rom\\, saves\\, and memcards\\ will not be deleted.)",
-                "Harvest Moon: Back to Nature Recompiled — Confirm Legacy Cleanup",
+                $"Migrated your ROMs, saves, configs, and memory cards from '{legacyRoot}'.\n\nRemove legacy non-user application binaries from that old folder? (Your data\\rom\\, saves\\, memcards\\, and config\\ will not be deleted.)",
+                $"{InstallerArgsAndContainment.DisplayName} — Confirm Legacy Cleanup",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question) == DialogResult.Yes;
         }

@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Launcher.LauncherHelpText
-// @purpose: Help and version text for the slim Harvest Moon: Back to Nature Recompiled v0.2.0-hf.2 launcher.
+// @purpose: Help and version text for the slim MeadowValley BackToEarth (SlateOne) 04 Recomp v0.3.0 launcher.
 // @depends-on: none
 // @exports: LauncherHelpText
 
@@ -8,11 +8,11 @@ namespace HMBackToNatureRecomp.Launcher;
 internal static class LauncherHelpText
 {
     internal const string Usage = """
-        Harvest Moon: Back to Nature Recompiled v0.2.0-hf.2 (SLUS-01115 clean-room launcher for reStation 0.2.x)
-        Usage: HMBackToNatureRecomp.exe [options]
+        MeadowValley BackToEarth (SlateOne) 04 Recomp v0.3.0 (SLUS-01115 clean-room launcher for reSlate 0.3.x)
+        Usage: MeadowValley-BackToEarth-SlateOne-04.exe [options]
 
         Suite & Engine Routing:
-          --engine-dir <dir>                 Explicit reStation v0.2.x player directory
+          --engine-dir <dir>                 Explicit reSlate v0.3.x player directory
           --engines-root <dir>               Explicit engines root directory
           --reengine-dir <dir>               Explicit reEngine suite core directory
           --suite-dir <dir>                  Explicit StreamItAll\reEngine suite umbrella directory
@@ -27,12 +27,16 @@ internal static class LauncherHelpText
           --execution-tier <mode>            staticAotOnly | aotWithJitFallback | aotWithThreadedIr | jitBringup | interpreterOracle
           --jit-bringup                      Enable optional JIT bringup fallback
           --force-zero-rwx                   Enforce strict zero-RWX execution
-          --backend opengl|vulkan|parallelCpu|software  --scale 1|2|4|8  --fps-mode original|enhanced|lockedCap|unlocked
-          --target-fps <n|unlocked>          --vsync [on|off]     --no-vsync   --frames <n>
+          --backend opengl|vulkan|parallelCpu|software  --require-backend <id>
+          --scale 1|2|4|8  --fps-mode original|enhanced|lockedCap|unlocked  --target-fps <n|unlocked>
+          --vsync [on|off]  --no-vsync  --frames <n>
 
         Testing, Isolation & Diagnostics (APP_ISOLATED_TEST=1 requires explicit --data-dir):
-          --data-dir <dir>  --config <path>  --log-dir <dir>  --port <n>  --dump-screenshot <png>
-          --tray-only  --dry-run  --verify  --open-settings  --dump-ui-preview
-          --enable-logs  --show-fps  --wait  --version  --help
+          --data-dir <dir>  --config <path>  --log-dir <dir>  --save-dir <dir>  --fixture <path>
+          --port <n>  --dump-screenshot <png>  --dump-audio <wav>  --doctor
+          --tray-only  --dry-run  --verify  --open-settings  --enable-logs  --show-fps  --wait
+          --automation-port <n>  --automation-token <tok>  (Debug/Test builds only; Release returns ExitCode = 2)
+          --version  --help
+        Exit codes: 0 ok, 1 error, 2 invalid CLI / Release automation gate, 3 containment, 4 missing engine/media, 5 bringup spin, 6 DeferredBackendExitCode (--require-backend unavailable), 130 canceled.
         """;
 }

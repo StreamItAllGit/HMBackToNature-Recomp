@@ -1,13 +1,12 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerBootstrapHelper
-// @purpose: Suite version inspection, smart profile auto-default (Full when missing/older, Lightweight when up-to-date), and preload directory creation.
-// @depends-on: System.Globalization, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap, reEngine.Core.Manifests, reStation.Contracts
+// @purpose: Suite version inspection for reEngine + reSlate v0.3.0, smart profile auto-default (Full when missing/older, Lightweight when up-to-date), and preload directory creation.
+// @depends-on: System.Globalization, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap, reEngine.Core.Resolution, reStation.Contracts
 // @exports: PrerequisiteCheckResult, SuiteBootstrapPlan, InstallerBootstrapHelper
 
 using System.Globalization;
 using Foundation.Core;
 using Foundation.Installer;
 using reEngine.Core.Bootstrap;
-using reEngine.Core.Manifests;
 using reEngine.Core.Resolution;
 using reStation.Contracts;
 
@@ -16,15 +15,15 @@ namespace HMBackToNatureRecomp.Installer;
 internal sealed record PrerequisiteCheckResult(bool IsReady, string? ReEngineDir, string? EngineExePath, string? EngineVersion, string Message);
 
 internal sealed record SuiteBootstrapPlan(
-    string? InstalledReEngineVersion, string? InstalledReStationVersion, string TargetReEngineDir,
-    string TargetEnginesRoot, string? ResolvedEngineExePath, bool NeedsReEngine, bool NeedsReStation,
+    string? InstalledReEngineVersion, string? InstalledReSlateVersion, string TargetReEngineDir,
+    string TargetEnginesRoot, string? ResolvedEngineExePath, bool NeedsReEngine, bool NeedsReSlate,
     bool HasExplicitInvalidEngineDir, string Summary);
 
 internal static class InstallerBootstrapHelper
 {
     internal const string RequiredTrack = ReStationEngineInfo.CompatibleEngineTrack;
     internal const string BundledReEngineVersion = ReEnginePackagingConstants.Version;
-    internal const string BundledReStationVersion = ReStationEngineInfo.Version;
+    internal const string BundledReSlateVersion = ReStationEngineInfo.Version;
 
     internal static int CompareEcosystemSemVer(SemVer a, SemVer b)
     {
@@ -48,13 +47,14 @@ internal static class InstallerBootstrapHelper
         string? isolatedBoundary = ctx.IsIsolatedTestProcess && !string.IsNullOrWhiteSpace(ctx.DataDirectory)
             ? InstallerArgsAndContainment.ResolveIsolatedBoundary(ctx.DataDirectory)
             : null;
+        SandboxResolution? activeSandbox = ctx.IsSandboxActive ? ctx.Sandbox : null;
         string? explicitReTarget = InstallerSuiteDiscovery.ResolveExplicitReEngineTarget(host, overrideReEngineDir);
         string? foundReDir = null;
         SemVer? foundReVer = null;
 
         IEnumerable<string> reCandidates = explicitReTarget is not null
             ? [explicitReTarget]
-            : InstallerSuiteDiscovery.EnumerateReEngineCandidates(effectiveInstallDir, ctx.IsIsolatedTestProcess, isolatedBoundary);
+            : InstallerSuiteDiscovery.EnumerateReEngineCandidates(effectiveInstallDir, ctx.IsIsolatedTestProcess, isolatedBoundary, ctx);
         foreach (string candidate in reCandidates)
         {
             if (InstallerSuiteDiscovery.TryReadInstalledReEngineVersion(candidate, out SemVer ver))
@@ -66,55 +66,55 @@ internal static class InstallerBootstrapHelper
         }
 
         string targetReEngineDir = explicitReTarget ?? foundReDir ??
-            InstallerSuiteDiscovery.DeriveDefaultReEngineDir(effectiveInstallDir, ctx.IsIsolatedTestProcess, isolatedBoundary);
+            InstallerSuiteDiscovery.DeriveDefaultReEngineDir(effectiveInstallDir, ctx.IsIsolatedTestProcess, isolatedBoundary, activeSandbox);
         string targetEnginesRoot = ReEngineBootstrapHelper.ResolveEnginesRootDir(targetReEngineDir);
 
         string? explicitEngine = InstallerSuiteDiscovery.TryResolveDirectEngineDir(host.EngineDir, out SemVer? explicitVer);
         bool explicitInvalid = !string.IsNullOrWhiteSpace(host.EngineDir) && explicitEngine is null;
         string? resolvedExe = explicitEngine;
-        SemVer? foundStationVer = explicitVer;
+        SemVer? foundSlateVer = explicitVer;
 
         if (resolvedExe is null && !explicitInvalid)
         {
             IEnumerable<string> roots = explicitReTarget is not null
                 ? [targetEnginesRoot]
-                : InstallerSuiteDiscovery.EnumerateEnginesRoots(effectiveInstallDir, targetEnginesRoot, ctx.IsIsolatedTestProcess, isolatedBoundary);
-            (resolvedExe, foundStationVer) = InstallerSuiteDiscovery.FindBestInstalledReStation(roots);
+                : InstallerSuiteDiscovery.EnumerateEnginesRoots(effectiveInstallDir, targetEnginesRoot, ctx.IsIsolatedTestProcess, isolatedBoundary, activeSandbox);
+            (resolvedExe, foundSlateVer) = InstallerSuiteDiscovery.FindBestInstalledReSlate(roots);
         }
 
         SemVer.TryParse(BundledReEngineVersion, out SemVer targetReVer);
-        SemVer.TryParse(BundledReStationVersion, out SemVer targetStationVer);
+        SemVer.TryParse(BundledReSlateVersion, out SemVer targetSlateVer);
         bool needsRe = foundReVer is null || CompareEcosystemSemVer(foundReVer.Value, targetReVer) < 0;
-        bool needsStation = foundStationVer is null || CompareEcosystemSemVer(foundStationVer.Value, targetStationVer) < 0;
+        bool needsSlate = foundSlateVer is null || CompareEcosystemSemVer(foundSlateVer.Value, targetSlateVer) < 0;
 
         string summary = $"reEngine={(foundReVer?.ToString() ?? "missing")} (bundled {BundledReEngineVersion}), " +
-                         $"reStation={(foundStationVer?.ToString() ?? "missing")} (bundled {BundledReStationVersion})";
+                         $"reSlate={(foundSlateVer?.ToString() ?? "missing")} (bundled {BundledReSlateVersion})";
         return new SuiteBootstrapPlan(
-            foundReVer?.ToString(), foundStationVer?.ToString(), targetReEngineDir, targetEnginesRoot,
-            resolvedExe, needsRe, needsStation, explicitInvalid, summary);
+            foundReVer?.ToString(), foundSlateVer?.ToString(), targetReEngineDir, targetEnginesRoot,
+            resolvedExe, needsRe, needsSlate, explicitInvalid, summary);
     }
 
     internal static string ResolveEffectiveProfile(HostCliOptions host, SuiteBootstrapPlan plan) =>
         host.HasExplicitProfile
             ? InstallerLegacyMigrationHelper.NormalizeProfileId(host.ProfileId)
             : host.SkipBootstrap ? "lightweight"
-            : (plan.NeedsReEngine || plan.NeedsReStation ? "full" : "lightweight");
+            : (plan.NeedsReEngine || plan.NeedsReSlate ? "full" : "lightweight");
 
     internal static PrerequisiteCheckResult CheckOfflinePrerequisites(HostCliOptions host, InstallerRuntimeContext ctx, string effectiveInstallDir)
     {
         SuiteBootstrapPlan plan = InspectSuiteForProfile(host, ctx, effectiveInstallDir);
         if (plan.HasExplicitInvalidEngineDir)
             return new PrerequisiteCheckResult(false, null, null, null,
-                $"--engine-dir '{host.EngineDir}' does not contain a valid reStation ({RequiredTrack} >= {BundledReStationVersion}) executable.");
-        if (plan.NeedsReEngine && plan.NeedsReStation)
-            return new PrerequisiteCheckResult(false, null, null, null, $"Neither reEngine (>= {BundledReEngineVersion}) nor reStation (>= {BundledReStationVersion}) was found; Full mode bundles both.");
+                $"--engine-dir '{host.EngineDir}' does not contain a valid reSlate ({RequiredTrack} >= {BundledReSlateVersion}) executable.");
+        if (plan.NeedsReEngine && plan.NeedsReSlate)
+            return new PrerequisiteCheckResult(false, null, null, null, $"Neither reEngine (>= {BundledReEngineVersion}) nor reSlate (>= {BundledReSlateVersion}) was found; Full mode bundles both.");
         if (plan.NeedsReEngine)
-            return new PrerequisiteCheckResult(false, null, plan.ResolvedEngineExePath, plan.InstalledReStationVersion,
+            return new PrerequisiteCheckResult(false, null, plan.ResolvedEngineExePath, plan.InstalledReSlateVersion,
                 $"reEngine (>= {BundledReEngineVersion}) needs install/upgrade; Full mode bundles v{BundledReEngineVersion}.");
-        if (plan.NeedsReStation)
-            return new PrerequisiteCheckResult(false, plan.TargetReEngineDir, null, plan.InstalledReStationVersion,
-                $"reStation (>= {BundledReStationVersion}) needs install/upgrade; Full mode bundles v{BundledReStationVersion}.");
-        return new PrerequisiteCheckResult(true, plan.TargetReEngineDir, plan.ResolvedEngineExePath, plan.InstalledReStationVersion, $"Suite ready: {plan.Summary}");
+        if (plan.NeedsReSlate)
+            return new PrerequisiteCheckResult(false, plan.TargetReEngineDir, null, plan.InstalledReSlateVersion,
+                $"reSlate (>= {BundledReSlateVersion}) needs install/upgrade; Full mode bundles v{BundledReSlateVersion}.");
+        return new PrerequisiteCheckResult(true, plan.TargetReEngineDir, plan.ResolvedEngineExePath, plan.InstalledReSlateVersion, $"Suite ready: {plan.Summary}");
     }
 
     internal static void EnsureInstalledPreloadRomDir(string installDir)
