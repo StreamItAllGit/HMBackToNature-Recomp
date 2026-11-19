@@ -18,10 +18,9 @@ internal static class InstallerSuiteDiscovery
 {
     internal static string? ResolveExplicitReEngineTarget(HostCliOptions host, string? overrideDir)
     {
-        if (!string.IsNullOrWhiteSpace(overrideDir)) return Path.GetFullPath(overrideDir);
-        if (!string.IsNullOrWhiteSpace(host.ReEngineDir)) return Path.GetFullPath(host.ReEngineDir);
-        if (!string.IsNullOrWhiteSpace(host.SuiteDir))
-            return Path.Combine(Path.GetFullPath(host.SuiteDir), ReEnginePackagingConstants.SuiteName);
+        if (!string.IsNullOrWhiteSpace(overrideDir)) return InstallerPathResolver.NormalizeReEngineDir(overrideDir);
+        if (!string.IsNullOrWhiteSpace(host.ReEngineDir)) return InstallerPathResolver.NormalizeReEngineDir(host.ReEngineDir);
+        if (!string.IsNullOrWhiteSpace(host.SuiteDir)) return InstallerPathResolver.NormalizeReEngineDir(host.SuiteDir);
         return null;
     }
 
@@ -32,12 +31,17 @@ internal static class InstallerSuiteDiscovery
             string.Equals(p.Name, "games", StringComparison.OrdinalIgnoreCase) &&
             p.Parent is { } suite)
         {
-            return Path.Combine(suite.FullName, ReEnginePackagingConstants.SuiteName);
+            return string.Equals(suite.Name, ReEnginePackagingConstants.SuiteName, StringComparison.OrdinalIgnoreCase) ||
+                   InstallerPathResolver.TryExtractReEngineRootFromGameDir(installDir) is not null
+                ? suite.FullName
+                : Path.Combine(suite.FullName, ReEnginePackagingConstants.SuiteName);
         }
         if (isolatedTest)
             return ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(null, isolatedBoundary, isolatedTest: true);
 
-        string canonical = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir();
+        string canonical = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) is { Length: > 0 } lad
+            ? lad : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "Local"),
+            "Programs", ReEnginePackagingConstants.StudioName, ReEnginePackagingConstants.SuiteName);
         return sandbox is { IsSandboxActive: true } ? KnownFolderPaths.MapHostPathToSandbox(canonical, sandbox) : canonical;
     }
 
@@ -47,18 +51,24 @@ internal static class InstallerSuiteDiscovery
         SandboxResolution? sandbox = !isolatedTest && ctx is { IsSandboxActive: true } ? ctx.Sandbox : null;
         string? inferred = Directory.GetParent(Path.GetFullPath(installDir))?.Parent?.FullName;
         if (!string.IsNullOrWhiteSpace(inferred))
-            yield return Path.Combine(inferred, ReEnginePackagingConstants.SuiteName);
+        {
+            yield return InstallerPathResolver.NormalizeReEngineDir(inferred);
+            yield return inferred;
+        }
 
         if (!isolatedTest && ctx is { ShouldSuppressHostMutations: false })
         {
-            if (TryReadRegistryPath(ctx.Registry, @"Software\Microsoft\Windows\CurrentVersion\Uninstall\reEngine", "InstallLocation", sandbox) is { } regEngine)
-                yield return regEngine;
-            if (TryReadRegistryPath(ctx.Registry, InstallerEngine.SharedStreamItAllRegistrySubKey, InstallerEngine.LastInstallBaseDirValueName, sandbox) is { } baseDir)
+            if (TryReadRegistryPath(ctx.Registry, InstallerPathResolver.ReEngineUninstallSubKey, "InstallLocation", sandbox) is { } regEngine)
+                yield return InstallerPathResolver.NormalizeReEngineDir(regEngine);
+            foreach (string subKey in new[] { InstallerPathResolver.ReSlateUninstallSubKey, InstallerPathResolver.ReStationUninstallSubKey, InstallerPathResolver.LegacyGameUninstallSubKey })
             {
-                string leaf = Path.GetFileName(baseDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-                yield return string.Equals(leaf, ReEnginePackagingConstants.StudioName, StringComparison.OrdinalIgnoreCase)
-                    ? Path.Combine(baseDir, ReEnginePackagingConstants.SuiteName, ReEnginePackagingConstants.DisplayName)
-                    : Path.Combine(baseDir, ReEnginePackagingConstants.StudioName, ReEnginePackagingConstants.SuiteName, ReEnginePackagingConstants.DisplayName);
+                if (TryReadRegistryPath(ctx.Registry, subKey, "InstallLocation", sandbox) is { } siblingLoc)
+                    yield return InstallerPathResolver.NormalizeReEngineDir(siblingLoc);
+            }
+            if (TryReadRegistryPath(ctx.Registry, InstallerEngine.SharedStreamItAllRegistrySubKey, InstallerEngine.LastInstallBaseDirValueName, sandbox) is { } baseDir &&
+                InstallerPathResolver.TrySanitizeLastInstallBaseDir(baseDir) is { } cleanBase)
+            {
+                yield return Path.Combine(cleanBase, ReEnginePackagingConstants.StudioName, ReEnginePackagingConstants.SuiteName);
             }
         }
 
@@ -67,13 +77,13 @@ internal static class InstallerSuiteDiscovery
             (!isolatedTest || IsContained(envHome, boundary)) &&
             (sandbox is null || SandboxEnvironmentSeam.IsPathWithinSandbox(envHome, sandbox)))
         {
-            yield return Path.GetFullPath(envHome);
+            yield return InstallerPathResolver.NormalizeReEngineDir(envHome);
         }
 
         if (!isolatedTest)
         {
-            string canonical = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir();
-            yield return sandbox is not null ? KnownFolderPaths.MapHostPathToSandbox(canonical, sandbox) : canonical;
+            string canonicalSuite = ReEngineBootstrapHelper.ResolveDefaultSuiteInstallDir();
+            yield return sandbox is not null ? KnownFolderPaths.MapHostPathToSandbox(canonicalSuite, sandbox) : canonicalSuite;
         }
         else if (!string.IsNullOrWhiteSpace(boundary))
         {

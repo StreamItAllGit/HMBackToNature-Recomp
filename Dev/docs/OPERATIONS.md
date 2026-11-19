@@ -1,7 +1,7 @@
 # Operations Runbook — HMBackToNature-Recomp (`MeadowValley-BackToEarth-SlateOne-04-Recomp`)
 
-- **Last Updated:** `2026-11-19` *(Shipped Release: `v0.3.0` Public Beta; Next Active Target: `v0.4.0`)*
-- **Stack:** `.NET 8.0` (`net8.0`) · `Foundation v0.5.0` · `reEngine v0.3.0` · `reSlate v0.3.0` (`reStation.{Contracts,Core}` ABI preserved)
+- **Last Updated:** `2026-11-19` *(Shipped Release: `v0.3.1` Public Beta; Next Active Target: `v0.4.0`)*
+- **Stack:** `.NET 8.0` (`net8.0`) · `Foundation v0.5.0` · `reEngine v0.3.0` · `reSlate v0.3.0` (incl. `v0.3.0-hf.1`, `reStation.{Contracts,Core}` ABI preserved)
 - **Container Layout:** Strictly **4 folders** at project root (`Archive/`, `Builds/`, `Dev/`, `Releases/`, dual-junctioned under `<WORKSPACE_ROOT>\Releases\Personal\HMBackToNature-Recomp\` and `<WORKSPACE_ROOT>\Releases\Personal\MeadowValley-BackToEarth-SlateOne-04-Recomp\`) — zero `Installers/` folder, zero `Builds\v<Ver>\AGENTS.md`.
 
 ---
@@ -11,19 +11,19 @@
 Run all commands from the project root (`Personal/HMBackToNature-Recomp/`) with Python `-B` so zero `__pycache__` artifacts remain:
 
 ```powershell
-# 1. Synthetic unit regression suite (78/78 passing in Release and Debug with /warnaserror, 0 warnings, 0 retail assets)
+# 1. Synthetic unit regression suite (84/84 passing in Release and Debug with /warnaserror, 0 warnings, 0 retail assets)
 $env:APP_ISOLATED_TEST = "1"
 dotnet test Dev\HMBackToNatureRecomp.slnx -c Release /p:TreatWarningsAsErrors=true
 dotnet test Dev\HMBackToNatureRecomp.slnx -c Debug /p:TreatWarningsAsErrors=true
 
 # 2. Single-pass release packaging (Build -> Signed 4-Pillar Setup -> 7-File Portable.zip + Releases\ -> Archive\.7z -> audit_installer)
-powershell -NoProfile -ExecutionPolicy Bypass -File "Dev\scripts\build_release.ps1" -Version 0.3.0
+powershell -NoProfile -ExecutionPolicy Bypass -File "Dev\scripts\build_release.ps1" -Version 0.3.1
 
 # 3. Verify / refresh aot-recipe.json cleanly from upstream MeadowValley-BackToEarth-SlateOne-04.decomp (v0.2.1, 52 modules)
 powershell -NoProfile -ExecutionPolicy Bypass -File "Dev\scripts\relift_slus01115.ps1" -DecompBundle "..\HarvestMoonBackToNature-PlayStation\MeadowValley-BackToEarth-SlateOne-04.decomp"
 
 # 4. Stage 2 4-Drive Sandbox E2E verification (12/12 Foundation checks + GUI Wizard + Setup/Portable + Release ExitCode=2)
-powershell -NoProfile -ExecutionPolicy Bypass -File "Dev\scripts\run_stage2_sandbox_e2e.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "Dev\scripts\run_stage2_sandbox_e2e.ps1" -Version 0.3.1
 
 # 5. Documentation, AGENTS.md, anti-overclaim & 4-folder layout audits
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\scope\scripts\audit_dossier.ps1" -ProjectPath "."
@@ -44,11 +44,16 @@ python -B "..\R&D\Dev\task_graph_helper.py" --project HMBackToNature-Recomp
   - `Assert-BinaryPurity`: Release Launcher (`*.exe`) & Module (`*.recomp.dll`) carry **0** PE metadata references to `Foundation.Automation` or `System.Windows.Forms`.
   - `Assert-InstallerPurity`: Release Setup executable carries **0** `Foundation.Automation` or `InstallerAutomationHook` PE metadata references; invoking Release Launcher or Installer with `--automation-port 5050` fails closed immediately with **`ExitCode = 2`**.
   - **UI Preview Retirement:** Legacy `--dump-ui-preview` is retired at `v0.3.0` in favor of Debug/Test-only `Foundation.Automation` Stage 2 Sandbox E2E.
-- **Stage 2 4-Drive Sandbox E2E (`v0.3.0` Implemented — `Dev\scripts\run_stage2_sandbox_e2e.ps1` + `Foundation\Dev\tools\run_sandbox_e2e.py`):**
+- **Stage 2 4-Drive Sandbox E2E (`v0.3.1` — `Dev\scripts\run_stage2_sandbox_e2e.ps1` + `Foundation\Dev\tools\run_sandbox_e2e.py`):**
   - Reports `GetThreadDesktop()` preflight honestly upfront (inside Antigravity agent sandboxes this executes under `WinSta0\exebox-*`, `IsPhysicalMonitor=False`) and verifies ephemeral 4-drive mounts (`SANDBOX_C_DRIVE`, `SANDBOX_D_DRIVE`, `SANDBOX_REMOVABLE_DRIVE`, `SANDBOX_DISC_DRIVE` with `hostDiffCount == 0`):
-    1. **Foundation + Debug/Test Automation Build:** `12/12` Foundation sandbox checks, visible Setup Wizard GUI (`Lightweight` -> `Full` -> `Details` -> `Install` -> `Finish` -> screenshot -> synchronous `--uninstall` clean exit), and interactive automation Launcher/Player flow (`F9` legacy `slot0.rst` load + `F1 -> Controls` `dpadWalkStickRun` & `screenSpace` persisted to `<dataDir>\config\settings.json`, `0` occurrences of `pc=0x8002C5B8`, inspected non-blank screenshots).
+    1. **Foundation + Debug/Test Automation Build:** `12/12` Foundation sandbox checks, visible Setup Wizard GUI (`Lightweight` -> `Full` -> `Details` -> Wizard folder auto-sort -> `Install` -> `Finish` -> screenshot -> synchronous `--uninstall` with `5`-attempt `.ready`/empty-dir retry cleanup), poisoned `LastInstallBaseDir` + misnested `v0.3.0` recovery, `reSlate v0.3.0-hf.1` launcher discovery (`LauncherSemVerHelper`), `30 Hz` `VSync(2)` boot cadence (`0x80032CFC` vs `0x800575D4`), Title `PRESS START -> Menu` release latch (`Slus01115NativeActionHook`), and interactive automation flow (`F9` legacy `slot0.rst` load + `F1 -> Controls` persisted to `<dataDir>\config\settings.json`, `0` occurrences of `pc=0x8002C5B8`).
     2. **Release Build:** Setup Full install, `Portable.zip` unpacked launch check, non-destructive `.mcr`/`.rst` migration into `data\memcards\` & `data\saves\`, and `--automation-port` fail-closed **`ExitCode = 2`** on both Launcher and Setup EXEs.
   - Mandatory immediate cleanup of `$env:TEMP\hmbtn*` (`RETAIL_LEAK_COUNT = 0`, `TEMP_EXISTS_AFTER_PURGE = False`).
+
+### `v0.3.1` Recovery, Hotfix SemVer & Cadence Diagnostics
+- **Suite-First Installer Resolution (`InstallerPathResolver` / `InstallerWizardAutoSort`):** Priority chain checks valid existing game install -> misnested install collapse -> `HKCU\...\Uninstall\reEngine\InstallLocation` -> `REENGINE_HOME` -> `reSlate`/`reStation`/legacy game keys -> sanitized `LastInstallBaseDir` -> canonical `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\MeadowValley-BackToEarth-SlateOne-04`. Duplicate `reEngine\reEngine` paths are eliminated across `installer.manifest.json`, `Program.cs`, `InstallerSuiteDiscovery`, `InstallerArgsAndContainment`, and `InstallerLegacyMigrationHelper`; Wizard selection auto-sorts generic parents into `<chosen>\StreamItAll\reEngine\games\MeadowValley-BackToEarth-SlateOne-04` and keeps `--reengine-dir` synchronized two-way while preserving explicit standalone CLI `--install-dir` paths.
+- **Misnested `v0.3.0` Self-Healing & `--confirm-legacy-cleanup`:** Detects `engines\...\StreamItAll\...` installs, migrates `data\{rom,saves,memcards,config}` cleanly (stripping poisoned `suiteInstallDir`), repairs `HKCU\Software\StreamItAll\LastInstallBaseDir`, and prompts interactively (or honors `--confirm-legacy-cleanup` in `--silent` mode) before pruning legacy binaries and empty wrapper directories.
+- **Hotfix SemVer & Runtime Cadence:** `LauncherSemVerHelper` ranks `-hf.<n> > stable` so `reSlate v0.3.0-hf.1` resolves when `engineVersion == "0.3.0"`. `Slus01115VSyncHelper` intercepts `VSyncWaitPc = 0x80032CFC` against `0x800575D4` (`<= 16` bounded `TryAdvanceToNextVBlank()`, safe when masked/early-boot, `InSubTickRender` stub) to keep `VSync(2)` at `30.00 Hz` with `60 Hz` SPU (`44.1 kHz`) audio intact.
 
 ### Exit Code Quick Reference (`INTERFACES.md`)
 `0` Pass / Clean Exit · `1` Fatal Fault · `2` Bad CLI Usage / Disallowed Release `--automation-port` · `3` Containment Fault · `4` Missing Engine/Module/Disc or SHA Mismatch · `5` `--jit-bringup` Watchdog · `6` Unavailable `--require-backend` · `130` Cancelled (`SIGINT`).

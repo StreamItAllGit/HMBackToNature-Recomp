@@ -209,7 +209,7 @@
       "verifiedAtUtc": null
     }
   },
-  "updatedAtUtc": "2026-11-19T04:53:00.000Z",
+  "updatedAtUtc": "2026-11-19T08:40:00.000Z",
   "manifestType": "decomp-track",
   "researchAxis": "decomp",
   "currentStudyTier": "S4",
@@ -217,7 +217,7 @@
   "downstreamProjects": [],
   "upstreamResearchPath": "HarvestMoonBackToNature-PlayStation",
   "$schema": "https://schemas.local/manifest.v2.json",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "researchId": "harvest-moon-back-to-nature-play-station",
   "graduatedFromPath": "R&D/decomps/ps1/harvest-moon-btn",
   "corpusRoot": "Corpus"

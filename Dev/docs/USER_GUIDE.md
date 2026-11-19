@@ -1,6 +1,6 @@
 # MeadowValley BackToEarth (SlateOne) 04 Recomp — User Guide
 
-**Current Release:** `v0.3.0` (`Public Beta` on `reSlate v0.3.0` + `reEngine v0.3.0`) | **Target Retail Copy:** North American `SLUS-01115`
+**Current Release:** `v0.3.1` (`Public Beta` on `reSlate v0.3.0` / `v0.3.0-hf.1` + `reEngine v0.3.0`) | **Target Retail Copy:** North American `SLUS-01115`
 
 > [!NOTE]
 > **Beta (Pre-1.0) & Pure Simulation Guarantee:** Pre-1.0 releases in the `0.x` line focus on bringing the native recompilation to rock-solid completeness. Gameplay remains **100% Pure Simulation + Presentation Modernization** — stamina consumption, game clock speed, rucksack limits, shipping values, RNG behavior, and unshipped multiplayer remain untouched. Non-USA editions (`SLPS`, `SLES`) and the separate `SLPS-03059` title are unsupported for `v1.0.0`. Zero retail game files, assets, textures, system BIOS dumps, or third-party achievement clients are included.
@@ -14,7 +14,8 @@
 | `v0.1.0` | Done | Clean-room project workspace, SHA-256 disc verification gate, and branded icon suite. |
 | `v0.1.1` | Done | First verified `SLUS-01115` Title Screen boot, `A_FILE` overlays, audio bridge, launcher, and setup installer. |
 | `v0.2.0-hf.2` | Done | Clean-room zero-generated-C# package with local `<dataDir>\cache\` native compilation, `21`-action modern PC controls (`"PRESS START"` confirm, crop-grid mode), `4:3` default framing, and offline suite discovery. |
-| `v0.3.0` | **Current Release (Public Beta)** | Upgrades onto `reSlate v0.3.0`, fixes `Continue` memory card loop + `30 Hz` frame pacing + doubled menu input (`Esc` conflict resolved), preserves existing saves/settings into `data\config\settings.json` and `data\memcards\`, optimizes `.text`-only AOT overlays + `0x8002C5B8`, adds live `F1 -> Controls` options + standalone `Portable.zip`, and prepares public release repositories. |
+| `v0.3.0` | Done | Upgrades onto `reSlate v0.3.0`, fixes `Continue` memory card loop + doubled menu input (`Esc` conflict resolved), preserves existing saves/settings into `data\config\settings.json` and `data\memcards\`, optimizes `.text`-only AOT overlays + `0x8002C5B8`, adds live `F1 -> Controls` options + standalone `Portable.zip`, and prepares public release repositories. |
+| `v0.3.1` | **Current Release (Public Beta)** | Adds suite-first Setup path resolution, Wizard folder auto-sorting with two-way Companion `reEngine` sync, automatic misnested `v0.3.0` self-healing & `--confirm-legacy-cleanup`, `reSlate v0.3.0-hf.1` hotfix discovery, authentic `30 Hz` (`VSync(2)`) cadence with locked `60 Hz` (`44.1 kHz`) audio, and Title `PRESS START -> Menu` release protection. |
 | `v0.4.0` | Planned | Adds `Vulkan` and multi-threaded `ParallelCpu` renderers, smart isometric `16:9` / `21:9` framing (widened outdoor view, safe compact interior room framing, `4:3`-locked HUD), `60–240+ Hz` camera and character smoothing, and `<dataDir>\hdpacks\` HD texture support. |
 | `v0.5.0` | Planned | Achieves 100% static execution with zero runtime translation fallbacks, `360°` analog stick and controller rumble support, isolated Dual-Slot `.mcr` diary saves + `uStation` launch integration, Year-3 evaluation & credits parity, and `10`-scene multi-backend verification. |
 | `v1.0.0` | Planned | Confirmed Gold (`win-x64`) following a complete human-verified Year-1 through Year-3 playthrough. |
@@ -24,11 +25,12 @@
 
 ## 2. Installation & First-Time Setup
 
-### Current Setup & Portable Bundle (`v0.3.0`)
-1. Run `MeadowValley-BackToEarth-SlateOne-04-Setup-v0.3.0-win-x64.exe` OR extract standalone `MeadowValley-BackToEarth-SlateOne-04-v0.3.0-win-x64-Portable.zip`.
-   - Default install location: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\MeadowValley-BackToEarth-SlateOne-04\` (remembering your preferred base directory cleanly).
+### Current Setup & Portable Bundle (`v0.3.1`)
+1. Run `MeadowValley-BackToEarth-SlateOne-04-Setup-v0.3.1-win-x64.exe` OR extract standalone `MeadowValley-BackToEarth-SlateOne-04-v0.3.1-win-x64-Portable.zip`.
+   - **Suite-First Install Path & Auto-Sort:** Setup checks existing `reEngine` / game installations first and defaults cleanly to `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\MeadowValley-BackToEarth-SlateOne-04\` (with Companion `reEngine` at `%LOCALAPPDATA%\Programs\StreamItAll\reEngine`). Picking any general folder in the interactive Setup Wizard (for example `<chosen>\Games`) automatically organizes your install under `<chosen>\StreamItAll\reEngine\games\MeadowValley-BackToEarth-SlateOne-04` and keeps the **Companion reEngine Directory** synchronized two ways. Standalone CLI `--install-dir` paths remain supported.
+   - **Automatic `v0.3.0` Recovery:** If an earlier `v0.3.0` build installed into a misnested `engines\...` path, `v0.3.1` Setup redirects to `<reEngineRoot>\games\MeadowValley-BackToEarth-SlateOne-04\`, repairs your saved install-base preference, migrates your `data\rom\`, `saves\`, `memcards\`, and `config\` files safely, and prompts before cleaning old binaries from the misnested folder (pass `--confirm-legacy-cleanup` when automating with `--silent`).
    - **Zero Background Services:** Uses `AllowAutoStart = false` (no Windows startup entries or persistent background daemons).
-   - **Your Data Stays Safe:** `data\rom\`, `data\memcards\`, `data\config\`, and legacy `saves\` are automatically preserved across upgrades and standard `--uninstall` runs unless `--purge-data` is passed. Legacy `v0.2.0-hf.2` `.mcr` memory cards, `.rst` quick-saves, and settings migrate automatically into `v0.3.0` without deleting your originals.
+   - **Your Data Stays Safe:** `data\rom\`, `data\memcards\`, `data\config\`, and legacy `saves\` are automatically preserved across upgrades and standard `--uninstall` runs unless `--purge-data` is passed. Legacy `v0.2.0-hf.2` `.mcr` memory cards, `.rst` quick-saves, and settings migrate automatically into `v0.3.1` without deleting your originals.
 2. Place your own clean North American `SLUS-01115` disc image inside `data\rom\`.
 3. Verify your media once and launch:
    ```powershell
@@ -39,6 +41,7 @@
 ### Setup Installer Flags
 - `--install-dir <path>` / `--dir <path>`: Choose a custom install destination.
 - `--profile <lightweight|full>`: Select installer runtime bundle profile.
+- `--confirm-legacy-cleanup`: Allow silent removal of non-user application binaries from an older/misnested install after migrating user data (`--migrate-legacy` or automatic misnested recovery).
 - `--silent`, `--verify`, `--uninstall` *(optional `--purge-data`)*, `--dry-run`, `--data-dir`, `--log-dir`, `--config`, `--reengine-dir`, `--suite-dir`, `--engine-dir`, `--skip-bootstrap`, `-h|--help`, `-v|--version`.
 
 ---
@@ -84,6 +87,8 @@ Press **`F1`** anytime in game to open the **Settings & Keybinds** drawer (`data
 
 **Hotkeys:** **`F1`** Toggle Settings & Keybinds Drawer · **`F3`** Toggle Frame-Pacing HUD · **`F5` / `F9`** Quick Save / Load.
 
+> **Title Screen Input Note:** Pressing or clicking `PRESS START` requires releasing the click or button before `New Game` / `Continue` selection can confirm, preventing a single click from auto-selecting `Load Game`. Gameplay and menu timing lock cleanly to authentic `30 Hz` cadence with `60 Hz` (`44.1 kHz`) audio.
+
 ---
 
 ## 5. Launcher Command-Line Flags & Exit Codes
@@ -97,7 +102,7 @@ Press **`F1`** anytime in game to open the **Settings & Keybinds** drawer (`data
 
 - **First-Launch Cache Compile:** On the very first boot after verifying your disc, `reSlate` compiles your local `<dataDir>\cache\` native library automatically (`0x8002C5B8` included with zero boot fallbacks, and `.text`-only overlay SHA checks); later boots reuse it.
 - **Disc Verification Failed (Exit `4`):** Verify you are supplying North American `SLUS-01115` (non-USA discs have different digests) and keep `.cue` + `.bin` files together inside `data\rom\`.
-- **Missing Engine Runtime (Exit `4`):** Re-run the Setup installer without `--skip-bootstrap`, or pass `--engine-dir` / `--reengine-dir` pointing to a matching `reSlate 0.3.x` installation.
+- **Missing Engine Runtime (Exit `4`):** Re-run the Setup installer without `--skip-bootstrap`, or pass `--engine-dir` / `--reengine-dir` pointing to a matching `reSlate 0.3.x` installation (supports both `v0.3.0` and `-hf.1` hotfix releases automatically).
 - **Corrupt Config File:** Check `data\config_history\` for your most recent `.bak.json` backup.
 
 ---

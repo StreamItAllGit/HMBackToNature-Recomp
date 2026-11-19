@@ -243,6 +243,31 @@ function Assert-ValidPng([string]$Path, [int]$MinBytes = 4096) {
     } finally { $bmp.Dispose() }
 }
 
+function Start-ExeboxLiveVlcStream([int]$AutomationPort, [string]$AutomationToken, [int]$TargetPid = 0, [int]$UdpPort = 5004, [int]$Fps = 20) {
+    $streamScript = Join-Path $env:USERPROFILE ".gemini\config\skills\exebox-stream\scripts\start_exebox_vlc_stream.ps1"
+    if (-not (Test-Path -LiteralPath $streamScript)) { return $null }
+    $bound = Get-NetUDPEndpoint -LocalPort $UdpPort -ErrorAction SilentlyContinue
+    if (-not $bound) { Write-Host "[exebox-stream] UDP port $UdpPort not bound; waiting for Test Viewer (udp://@127.0.0.1:$UdpPort)."; return $null }
+    $psArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $streamScript, "-AutomationPort", "$AutomationPort", "-AutomationToken", $AutomationToken, "-UdpPort", "$UdpPort", "-Fps", "$Fps")
+    if ($TargetPid -gt 0) { $psArgs += @("-TargetPid", "$TargetPid") }
+    $psi = [System.Diagnostics.ProcessStartInfo]::new("powershell.exe")
+    $psi.Arguments = (($psArgs | ForEach-Object { Quote-WindowsArg $_ }) -join " ")
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+    Write-Host ("[exebox-stream] Streaming PID={0} AutomationPort={1} -> udp://@127.0.0.1:{2} ({3} FPS)" -f $TargetPid, $AutomationPort, $UdpPort, $Fps)
+    return [System.Diagnostics.Process]::Start($psi)
+}
+
+function Stop-ExeboxLiveVlcStream($StreamProc) {
+    if ($null -eq $StreamProc) { return }
+    try {
+        if (-not $StreamProc.WaitForExit(1500)) {
+            & cmd.exe /c ("taskkill /T /F /PID " + $StreamProc.Id + " >nul 2>&1")
+            $null = $StreamProc.WaitForExit(2000)
+        }
+    } catch { }
+    try { $StreamProc.Dispose() } catch { }
+}
+
 function New-ManufacturedPs1Memcard([string]$DestinationPath, [string]$ProductSaveName = "BASLUS-01115FM00") {
     New-Item -ItemType Directory -Force (Split-Path -Parent $DestinationPath) | Out-Null
     $buf = New-Object byte[] 131072

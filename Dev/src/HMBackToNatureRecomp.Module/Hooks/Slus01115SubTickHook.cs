@@ -44,6 +44,9 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
     /// <summary>Resident retail assert halt stub (<c>break 0x400; jr $ra; li $v0, 1</c>).</summary>
     public const uint SysAssertFailPc = 0x800129E8U;
 
+    /// <summary>Resident PsyQ VSync wait loop entrypoint (<c>VSYNC_OBJ_178</c>) and counter address.</summary>
+    public const uint VSyncWaitPc = Slus01115VSyncHelper.VSyncWaitPc, VSyncCounterAddr = Slus01115VSyncHelper.VSyncCounterAddr;
+
     /// <summary>Resident <c>HmEngineState.fade_state</c> word (<c>0x8005E384 + 0x40</c>); non-zero indicates active fade transition.</summary>
     public const uint FadeStateAddr = 0x8005E3C4U;
 
@@ -218,6 +221,7 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
             return false;
         if (canonPc == SysAssertFailPc)
             return HandleRetailAssertStub(cpuEx);
+        if (canonPc == VSyncWaitPc && Slus01115VSyncHelper.TryInterceptVSyncWait(cpuEx)) { _lastFrameTicks = _timestampProvider(); return true; }
         if (canonPc == HmFrameSyncAndPollPc)
         {
             ApplyPendingPadOverride(cpuEx);
@@ -295,6 +299,7 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
 
         if (canonPc == HmFrameSyncAndPollPc ||
             canonPc == HmWaitVsyncAndCdSyncPc ||
+            canonPc == VSyncWaitPc ||
             canonPc == SysRunVsyncCbAndSwapPc ||
             canonPc == HmGpuResetOtAndSpritesPc ||
             canonPc == SysSetVsyncStridePc)

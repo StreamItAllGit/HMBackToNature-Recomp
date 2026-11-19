@@ -45,27 +45,44 @@ internal static class InstallerLegacyMigrationHelper
         string fullInstall = Path.GetFullPath(installDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         DirectoryInfo? installParent = Directory.GetParent(fullInstall);
         string? fullReEngine = !string.IsNullOrWhiteSpace(reEngineDir)
-            ? Path.GetFullPath(reEngineDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            ? InstallerPathResolver.NormalizeReEngineDir(reEngineDir)
             : null;
-
+        string? inferredRe = fullReEngine ?? InstallerPathResolver.TryExtractReEngineRootFromGameDir(fullInstall)
+            ?? (installParent is not null && string.Equals(installParent.Name, "games", StringComparison.OrdinalIgnoreCase) && installParent.Parent is { } gp
+                ? InstallerPathResolver.NormalizeReEngineDir(gp.FullName) : null);
+        string? resolvedReEngine = inferredRe ?? (!string.IsNullOrWhiteSpace(suiteDir) ? InstallerPathResolver.NormalizeReEngineDir(suiteDir) : null);
         string? resolvedSuite = !string.IsNullOrWhiteSpace(suiteDir)
-            ? Path.GetFullPath(suiteDir)
-            : (installParent is not null && string.Equals(installParent.Name, "games", StringComparison.OrdinalIgnoreCase)
-                ? installParent.Parent?.FullName
-                : (fullReEngine is not null
-                    ? (string.Equals(Path.GetFileName(fullReEngine), "reEngine", StringComparison.OrdinalIgnoreCase)
-                        ? Directory.GetParent(fullReEngine)?.FullName
-                        : fullReEngine)
-                    : null));
-        if (!string.IsNullOrWhiteSpace(resolvedSuite))
-            root["suiteInstallDir"] = resolvedSuite;
+            ? InstallerPathResolver.NormalizeReEngineDir(suiteDir) : resolvedReEngine;
 
-        string? resolvedReEngine = fullReEngine ?? (resolvedSuite is not null ? Path.Combine(resolvedSuite, "reEngine") : null);
-        if (!string.IsNullOrWhiteSpace(resolvedReEngine))
+        if (!string.IsNullOrWhiteSpace(resolvedSuite) && !InstallerPathResolver.IsMisnestedInstallPath(resolvedSuite))
+            root["suiteInstallDir"] = resolvedSuite;
+        else if (root["suiteInstallDir"]?.GetValue<string?>() is { } prevSuite && InstallerPathResolver.IsMisnestedInstallPath(prevSuite))
+            root.Remove("suiteInstallDir");
+
+        if (!string.IsNullOrWhiteSpace(resolvedReEngine) && !InstallerPathResolver.IsMisnestedInstallPath(resolvedReEngine))
             root["reEngineInstallDir"] = resolvedReEngine;
+        else if (root["reEngineInstallDir"]?.GetValue<string?>() is { } prevRe && InstallerPathResolver.IsMisnestedInstallPath(prevRe))
+            root.Remove("reEngineInstallDir");
 
         WriteFileAtomically(settingsPath, root.ToJsonString(WriteOpts));
         ctx.WriteLog("CONFIG", $"Persisted installProfile='{root["installProfile"]}' to '{settingsPath}'.");
+    }
+
+    internal static void TryHealMisnestedInstall(
+        string targetDataDir, string targetInstallDir, string? misnestedRoot, HostCliOptions host, InstallerRuntimeContext ctx)
+    {
+        if (ctx.DryRun || string.IsNullOrWhiteSpace(misnestedRoot) || !Directory.Exists(misnestedRoot) ||
+            PathsEqual(misnestedRoot, targetInstallDir) || !InstallerPathResolver.IsMisnestedInstallPath(misnestedRoot))
+            return;
+
+        int copied = CopyUserDataFromRoot(misnestedRoot, Path.GetFullPath(targetDataDir));
+        ctx.WriteLog("HEAL", $"Migrated user data from misnested install '{misnestedRoot}' to '{targetInstallDir}' (copiedFiles={copied}).");
+        if (HasNonUserFilesToClean(misnestedRoot) && ShouldCleanupLegacyInstall(misnestedRoot, host, ctx))
+        {
+            TryCleanupNonUserLegacyFiles(misnestedRoot);
+            PruneEmptyNestedWrapperDirs(misnestedRoot);
+            ctx.WriteLog("HEAL", $"Cleaned non-user binaries from misnested install '{misnestedRoot}'.");
+        }
     }
 
     internal static void TryMigrateLegacyInstall(
@@ -79,29 +96,35 @@ internal static class InstallerLegacyMigrationHelper
         foreach (string legacyRoot in EnumerateLegacyRoots(ctx))
         {
             if (!Directory.Exists(legacyRoot) || PathsEqual(legacyRoot, fullTargetInstall)) continue;
-            copiedFiles += CopySubtreeIfMissing(Path.Combine(legacyRoot, "data", "rom"), Path.Combine(fullTargetData, "rom"));
-            copiedFiles += CopySubtreeIfMissing(Path.Combine(legacyRoot, "data", "saves"), Path.Combine(fullTargetData, "saves"));
-            copiedFiles += CopySubtreeIfMissing(Path.Combine(legacyRoot, "saves"), Path.Combine(fullTargetData, "saves"));
-            copiedFiles += CopySubtreeIfMissing(Path.Combine(legacyRoot, "data", "memcards"), Path.Combine(fullTargetData, "memcards"));
-            copiedFiles += CopySubtreeIfMissing(Path.Combine(legacyRoot, "memcards"), Path.Combine(fullTargetData, "memcards"));
-            copiedFiles += CopySubtreeIfMissing(Path.Combine(legacyRoot, "data", "config"), Path.Combine(fullTargetData, "config"));
-
-            string legacySettings = File.Exists(Path.Combine(legacyRoot, "data", "settings.json"))
-                ? Path.Combine(legacyRoot, "data", "settings.json")
-                : Path.Combine(legacyRoot, "settings.json");
-            string targetSettings = Path.Combine(fullTargetData, "settings.json");
-            if (File.Exists(legacySettings) && !File.Exists(targetSettings))
-            {
-                Directory.CreateDirectory(fullTargetData);
-                File.Copy(legacySettings, targetSettings, overwrite: false);
-                copiedFiles++;
-            }
-
-            if (copiedFiles > 0 && ShouldCleanupLegacyInstall(legacyRoot, host, ctx))
+            int rootCopied = CopyUserDataFromRoot(legacyRoot, fullTargetData);
+            copiedFiles += rootCopied;
+            if (rootCopied > 0 && ShouldCleanupLegacyInstall(legacyRoot, host, ctx))
                 TryCleanupNonUserLegacyFiles(legacyRoot);
         }
 
         ctx.WriteLog("MIGRATE", $"Legacy migration checked (copiedFiles={copiedFiles}).");
+    }
+
+    private static int CopyUserDataFromRoot(string srcRoot, string fullTargetData)
+    {
+        int copiedFiles = 0;
+        copiedFiles += CopySubtreeIfMissing(Path.Combine(srcRoot, "data", "rom"), Path.Combine(fullTargetData, "rom"));
+        copiedFiles += CopySubtreeIfMissing(Path.Combine(srcRoot, "data", "saves"), Path.Combine(fullTargetData, "saves"));
+        copiedFiles += CopySubtreeIfMissing(Path.Combine(srcRoot, "saves"), Path.Combine(fullTargetData, "saves"));
+        copiedFiles += CopySubtreeIfMissing(Path.Combine(srcRoot, "data", "memcards"), Path.Combine(fullTargetData, "memcards"));
+        copiedFiles += CopySubtreeIfMissing(Path.Combine(srcRoot, "memcards"), Path.Combine(fullTargetData, "memcards"));
+        copiedFiles += CopySubtreeIfMissing(Path.Combine(srcRoot, "data", "config"), Path.Combine(fullTargetData, "config"));
+
+        string legacySettings = File.Exists(Path.Combine(srcRoot, "data", "settings.json"))
+            ? Path.Combine(srcRoot, "data", "settings.json") : Path.Combine(srcRoot, "settings.json");
+        string targetSettings = Path.Combine(fullTargetData, "settings.json");
+        if (File.Exists(legacySettings) && !File.Exists(targetSettings))
+        {
+            Directory.CreateDirectory(fullTargetData);
+            File.Copy(legacySettings, targetSettings, overwrite: false);
+            copiedFiles++;
+        }
+        return copiedFiles;
     }
 
     private static IEnumerable<string> EnumerateLegacyRoots(InstallerRuntimeContext ctx)
@@ -124,10 +147,14 @@ internal static class InstallerLegacyMigrationHelper
         SandboxResolution? sandbox = ctx.IsSandboxActive ? ctx.Sandbox : null;
         if (!ctx.ShouldSuppressHostMutations)
         {
-            if (TryReadValidatedRegistryPath(ctx.Registry, @"Software\Microsoft\Windows\CurrentVersion\Uninstall\HMBackToNatureRecomp", "InstallLocation", sandbox) is { } regLegacy)
+            if (TryReadValidatedRegistryPath(ctx.Registry, InstallerPathResolver.ProductUninstallSubKey, "InstallLocation", sandbox) is { } curGame &&
+                InstallerPathResolver.IsMisnestedInstallPath(curGame))
+                yield return curGame;
+            if (TryReadValidatedRegistryPath(ctx.Registry, InstallerPathResolver.LegacyGameUninstallSubKey, "InstallLocation", sandbox) is { } regLegacy)
                 yield return regLegacy;
-            if (TryReadValidatedRegistryPath(ctx.Registry, InstallerEngine.SharedStreamItAllRegistrySubKey, InstallerEngine.LastInstallBaseDirValueName, sandbox) is { } baseDir)
-                yield return Path.Combine(baseDir, "StreamItAll", "reEngine", "games", "HMBackToNatureRecomp");
+            if (TryReadValidatedRegistryPath(ctx.Registry, InstallerEngine.SharedStreamItAllRegistrySubKey, InstallerEngine.LastInstallBaseDirValueName, sandbox) is { } rawBase &&
+                InstallerPathResolver.TrySanitizeLastInstallBaseDir(rawBase) is { } cleanBase)
+                yield return Path.Combine(cleanBase, "StreamItAll", "reEngine", "games", "HMBackToNatureRecomp");
         }
 
         string localAppData = KnownFolderPaths.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, sandbox ?? SandboxResolution.Inactive);
@@ -162,16 +189,37 @@ internal static class InstallerLegacyMigrationHelper
         return host.ConfirmLegacyCleanup;
     }
 
+    private static bool HasNonUserFilesToClean(string root) =>
+        File.Exists(Path.Combine(root, ".ready")) || File.Exists(Path.Combine(root, "settings.example.json")) ||
+        Directory.Exists(Path.Combine(root, "app")) || Directory.Exists(Path.Combine(root, "logs")) ||
+        Directory.EnumerateFiles(root, "*.exe").Any() || Directory.EnumerateFiles(root, "*.dll").Any();
+
     private static void TryCleanupNonUserLegacyFiles(string legacyRoot)
     {
         foreach (string file in Directory.EnumerateFiles(legacyRoot, "*", SearchOption.TopDirectoryOnly))
         {
-            if (file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            string name = Path.GetFileName(file);
+            if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals(".ready", StringComparison.OrdinalIgnoreCase) || name.Equals("settings.example.json", StringComparison.OrdinalIgnoreCase))
                 try { File.Delete(file); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
-        string appDir = Path.Combine(legacyRoot, "app");
-        if (Directory.Exists(appDir))
-            try { Directory.Delete(appDir, recursive: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        foreach (string dir in new[] { Path.Combine(legacyRoot, "app"), Path.Combine(legacyRoot, "logs") })
+            if (Directory.Exists(dir)) try { Directory.Delete(dir, recursive: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    private static void PruneEmptyNestedWrapperDirs(string misnestedRoot)
+    {
+        DirectoryInfo? cursor = new(Path.GetFullPath(misnestedRoot));
+        while (cursor is not null && cursor.Exists && !Directory.EnumerateFileSystemEntries(cursor.FullName).Any())
+        {
+            string name = cursor.Name;
+            DirectoryInfo? parent = cursor.Parent;
+            try { cursor.Delete(false); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { break; }
+            if (string.Equals(name, "StreamItAll", StringComparison.OrdinalIgnoreCase) ||
+                parent is null || string.Equals(parent.Name, "engines", StringComparison.OrdinalIgnoreCase))
+                break;
+            cursor = parent;
+        }
     }
 
     private static int CopySubtreeIfMissing(string srcDir, string dstDir)

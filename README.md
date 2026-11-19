@@ -6,14 +6,14 @@
 
 Clean-room static `SlateOne` (`MIPS32 R3000A` + `GTE`) recompilation module for North American retail release `SLUS-01115`, built on `reSlate` and `reEngine`.
 
-![Version](https://img.shields.io/badge/version-0.3.0--beta-blue?style=flat) ![Next](https://img.shields.io/badge/next-v0.4.0-teal?style=flat) ![License](https://img.shields.io/badge/license-MIT-green?style=flat) ![Runtime](https://img.shields.io/badge/.NET-8.0-512BD4?style=flat) ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey?style=flat)
+![Version](https://img.shields.io/badge/version-0.3.1--beta-blue?style=flat) ![Next](https://img.shields.io/badge/next-v0.4.0-teal?style=flat) ![License](https://img.shields.io/badge/license-MIT-green?style=flat) ![Runtime](https://img.shields.io/badge/.NET-8.0-512BD4?style=flat) ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey?style=flat)
 
-**Active Milestone (v0.4.0 -> v1.0.0):** `▓▓▓▓▓░░░░░` **50% toward v1.0.0** — Shipped `v0.3.0` Public Beta runs on `reSlate v0.3.0` + `reEngine v0.3.0` (`MeadowValley-BackToEarth-SlateOne-04.recomp`) with `4,334`-entry `.decomp` AOT recipes, `.text`-scoped overlay verification, non-destructive save/settings migration, and `78/78` synthetic unit tests; next milestone `v0.4.0` adds shared `Vulkan`/`ParallelCpu` rendering, smart isometric widescreen, `60–240+ Hz` smoothing, and `hdpacks\`.
+**Active Milestone (v0.4.0 -> v1.0.0):** `▓▓▓▓▓░░░░░` **50% toward v1.0.0** — Shipped `v0.3.1` Public Beta runs on `reSlate v0.3.0` (including `v0.3.0-hf.1`) + `reEngine v0.3.0` (`MeadowValley-BackToEarth-SlateOne-04.recomp`) with suite-first Setup path recovery, authentic `30 Hz` frame cadence, single-click Title input protection, `4,334`-entry `.decomp` AOT recipes, `.text`-scoped overlay verification, and `84/84` synthetic unit tests; next milestone `v0.4.0` adds shared `Vulkan`/`ParallelCpu` rendering, smart isometric widescreen, `60–240+ Hz` smoothing, and `hdpacks\`.
 
 </div>
 
 > [!NOTE]
-> **Beta (Pre-1.0) & Pure Simulation Policy:** Releases in the `0.x` line are pre-1.0 Betas (staged for GitHub `--prerelease` publication pending final maintainer push review at `v0.3.0`). Stamina, clock cadence, rucksack limits, shipping prices, RNG, and unshipped co-op stay completely authentic to retail `SLUS-01115`. Zero copyrighted disc files, assets, textures, system ROMs, or third-party achievement clients are ever bundled.
+> **Beta (Pre-1.0) & Pure Simulation Policy:** Releases in the `0.x` line are pre-1.0 Betas (staged for GitHub `--prerelease` publication pending final maintainer push review). Stamina, clock cadence, rucksack limits, shipping prices, RNG, and unshipped co-op stay completely authentic to retail `SLUS-01115`. Zero copyrighted disc files, assets, textures, system ROMs, or third-party achievement clients are ever bundled.
 
 ---
 
@@ -23,9 +23,9 @@ Clean-room static `SlateOne` (`MIPS32 R3000A` + `GTE`) recompilation module for 
 
 ## Public Dev-Log & Clean-Room Lineage
 
-- **Clean-Room Research Upstream:** Consumes clean binary specifications, typed C headers, and lift metadata produced by the standalone sister research repository `MeadowValley-BackToEarth-SlateOne-04-Decomp` (`v0.2.1` — `52` warning-free C modules, `3,828` indexed functions, and `12` deterministic fixed-point math and simulation checks). Its exported clean-room `MeadowValley-BackToEarth-SlateOne-04.decomp` bundle feeds the `v0.3.0` local AOT recipe directly.
+- **Clean-Room Research Upstream:** Consumes clean binary specifications, typed C headers, and lift metadata produced by the standalone sister research repository `MeadowValley-BackToEarth-SlateOne-04-Decomp` (`v0.2.1` — `52` warning-free C modules, `3,828` indexed functions, and `12` deterministic fixed-point math and simulation checks). Its exported clean-room `MeadowValley-BackToEarth-SlateOne-04.decomp` bundle feeds the local AOT recipe directly.
 - **Static Recompilation Engine Stack:** Powered by `reSlate` (static `MIPS32 R3000A` + `GTE` ahead-of-time compiler and live runtime translator, integrated cleanly via `reEngine`'s zero-daemon launcher). Never a generic compatibility emulator — guest functions compile natively ahead of time or through `reSlate`'s guarded runtime translator, with interpreter execution isolated strictly to explicit developer verification mode.
-- **Playable Today vs. Upcoming Releases:** Current Public Beta `v0.3.0` verifies your own retail `SLUS-01115` disc, compiles native local AOT code with zero boot fallbacks (`0x8002C5B8` explicitly seeded across `4,334` recipe entries), protects `Part 11`/`Part 27` overlays via `.text`-only SHA-256 verification, migrates legacy `.mcr`/`.rst`/settings safely into `data\memcards\`, `data\saves\`, and `data\config\settings.json`, resolves continue-menu memory card, `30 Hz` frame-pacing, `Esc` conflict, and analog-axis issues on `reSlate v0.3.0`, exposes live `F1 -> Controls` options, and ships both a signed Setup executable and standalone `Portable.zip`. Upcoming `v0.4.0` brings shared `reEngine.Host` `Vulkan` / `ParallelCpu` rendering, smart isometric `16:9` / `21:9` framing, `60-240+ Hz` camera/entity smoothing, and `<dataDir>\hdpacks\`; `v0.5.0` completes 100% pure static overlay parity, multi-scene trace cross-checks, analog rumble, and `10`-fixture certification; `v1.0.0` requires an explicit full-playthrough sign-off.
+- **Playable Today vs. Upcoming Releases:** Current Public Beta `v0.3.1` verifies your own retail `SLUS-01115` disc, compiles native local AOT code with zero boot fallbacks (`0x8002C5B8` explicitly seeded across `4,334` recipe entries), protects `Part 11`/`Part 27` overlays via `.text`-only SHA-256 verification, discovers `reSlate v0.3.0` and `-hf.1` hotfix engines cleanly, enforces authentic `30 Hz` (`VSync(2)`) guest cadence alongside locked `60 Hz` (`44.1 kHz`) audio, latches Title `PRESS START -> Menu` transitions until button/click release, auto-sorts Setup install folders and self-heals misnested `v0.3.0` installs (`--confirm-legacy-cleanup`), migrates legacy `.mcr`/`.rst`/settings safely into `data\memcards\`, `data\saves\`, and `data\config\settings.json`, exposes live `F1 -> Controls` options, and ships both a signed Setup executable and standalone `Portable.zip`. Upcoming `v0.4.0` brings shared `reEngine.Host` `Vulkan` / `ParallelCpu` rendering, smart isometric `16:9` / `21:9` framing, `60-240+ Hz` camera/entity smoothing, and `<dataDir>\hdpacks\`; `v0.5.0` completes 100% pure static overlay parity, multi-scene trace cross-checks, analog rumble, and `10`-fixture certification; `v1.0.0` requires an explicit full-playthrough sign-off.
 
 ## Key Features
 
@@ -44,16 +44,16 @@ Clean-room static `SlateOne` (`MIPS32 R3000A` + `GTE`) recompilation module for 
 
 ### Quick Try
 
-1. Install using `MeadowValley-BackToEarth-SlateOne-04-Setup-v0.3.0-win-x64.exe` (or unpack standalone `MeadowValley-BackToEarth-SlateOne-04-v0.3.0-win-x64-Portable.zip`), supplying your own `SLUS-01115` image inside `data\rom\`.
+1. Install using `MeadowValley-BackToEarth-SlateOne-04-Setup-v0.3.1-win-x64.exe` (or unpack standalone `MeadowValley-BackToEarth-SlateOne-04-v0.3.1-win-x64-Portable.zip`), supplying your own `SLUS-01115` image inside `data\rom\`.
 2. Verify media checksums and launch:
    ```powershell
    .\MeadowValley-BackToEarth-SlateOne-04.exe --verify
    .\MeadowValley-BackToEarth-SlateOne-04.exe
    ```
 
-### Release Channels (`v0.3.0` Public Beta Rollout)
+### Release Channels (`v0.3.1` Public Beta Rollout)
 
-`v0.3.0` release bundles are built and verified locally; public repository visibility flips and uploads remain gated behind final maintainer review:
+`v0.3.1` release bundles are built and verified locally; public repository visibility flips and uploads remain gated behind final maintainer review:
 1. **GitHub Releases (`--prerelease` while `0.x`):** 7-file Windows bundle attaching `Setup.exe`, standalone `Portable.zip`, end-user guides, release notes, changelog, and `SHA256SUMS.txt`.
 2. **Google Drive Mirror:** Sanitized installer and portable archive mirror configured for public Beta distribution.
 3. **Discord Devlog:** Concise release announcements synchronized with shipped changelogs.
@@ -63,7 +63,7 @@ Clean-room static `SlateOne` (`MIPS32 R3000A` + `GTE`) recompilation module for 
 <summary>Developer verification, CLI overrides, and exit codes</summary>
 
 ```powershell
-# Run the full synthetic test suite with warnings treated as errors (78/78 passing in Release and Debug, zero retail media required)
+# Run the full synthetic test suite with warnings treated as errors (84/84 passing in Release and Debug, zero retail media required)
 $env:APP_ISOLATED_TEST = "1"
 dotnet test Dev\HMBackToNatureRecomp.slnx -c Release /p:TreatWarningsAsErrors=true
 dotnet test Dev\HMBackToNatureRecomp.slnx -c Debug /p:TreatWarningsAsErrors=true

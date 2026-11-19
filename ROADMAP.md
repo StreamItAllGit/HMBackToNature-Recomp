@@ -1,10 +1,10 @@
 # MeadowValley BackToEarth (SlateOne) 04 Recomp — Strategic Roadmap
 
-Current baseline: **v0.3.0 (Public Beta)** | Active target: **v0.4.0** | North Star: **v1.0.0 Confirmed Gold -> v2.0.0 Summit** | See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
+Current baseline: **v0.3.1 (Public Beta)** | Active target: **v0.4.0** | North Star: **v1.0.0 Confirmed Gold -> v2.0.0 Summit** | See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
 
 ```mermaid
 flowchart LR
-    V030["v0.1.0 - v0.3.0 (Shipped)\nLocal AOT, .decomp Optimization, Playtest Fixes & Public Beta"] --> V040["v0.4.0 (Active)\nVulkan/ParallelCpu, Smart Wide 16:9/21:9, 60-240+ Hz & hdpacks"]
+    V031["v0.1.0 - v0.3.1 (Shipped)\nLocal AOT, .decomp Optimization, Production Recovery & 30 Hz Cadence"] --> V040["v0.4.0 (Active)\nVulkan/ParallelCpu, Smart Wide 16:9/21:9, 60-240+ Hz & hdpacks"]
     V040 --> V050["v0.5.0 (Enhanced RC)\n100% Pure Static, Trace Parity, Rumble, Slot 1/2 Saves & 10-Fixture Suite"]
     V050 --> V100["v1.0.0 (Confirmed Gold)\nFull Playthrough Sign-Off (SLUS-01115)"]
     V100 --> V200["v2.0.0 (Summit)\n10-Platform Save Portability & First-Party Achievements"]
@@ -30,7 +30,7 @@ Deliver a **100% Pure Simulation + Presentation Modernization** clean-room `Slat
 - [ ] **Clean-Room `<dataDir>\hdpacks\` Texture Pack Hook:** Register HD pack configuration keys (`isHdTexturePackEnabled`, `clutSha256Hex`, `rectSha256Hex`, `texPage`) and integrate user-supplied `<dataDir>\hdpacks\` overrides while shielding dynamic `p11_animl` (`x >= 0x140`) sprite writes.
 
 > [!NOTE]
-> `v0.3.0` Public Beta builds are packaged and sandbox-verified locally; flipping public repository visibility and publishing `--prerelease` assets await explicit maintainer sign-off. Major and minor version bumps (`0.3.0 -> 0.4.0 -> ... -> 1.0.0`) require explicit maintainer approval.
+> `v0.3.1` Public Beta builds incorporate suite-first installer recovery, `reSlate v0.3.0-hf.1` hotfix discovery, and authentic `30 Hz` cadence / Title edge fixes; flipping public repository visibility and publishing `--prerelease` assets await explicit maintainer sign-off. Major and minor version bumps (`0.3.1 -> 0.4.0 -> ... -> 1.0.0`) require explicit maintainer approval.
 
 ---
 
@@ -53,6 +53,7 @@ Deliver a **100% Pure Simulation + Presentation Modernization** clean-room `Slat
 
 ## 4. Completed Milestones
 
+- [x] **`v0.3.1` (2026-11-19 — Production Recovery, Hotfix SemVer & Authentic `30 Hz` Cadence / Title Edge Fix):** Added suite-first Setup path resolution (`InstallerPathResolver`), interactive Wizard folder auto-sorting with two-way `--reengine-dir` sync (`InstallerWizardAutoSort`), misnested `v0.3.0` self-healing & `--confirm-legacy-cleanup`, `LastInstallBaseDir` self-repair, and hardened `.ready`/empty-dir uninstall retries; added `-hf.<n> > stable` SemVer precedence (`LauncherSemVerHelper`) resolving `reSlate v0.3.0-hf.1`; locked `VSync(2)` to authentic `30 Hz` guest cadence with `60 Hz` (`44.1 kHz`) audio (`Slus01115VSyncHelper`); latched Title `PRESS START -> Menu` transitions until button/click release; and passed `84/84` synthetic Release + Debug `/warnaserror` tests (`0` warnings). ([Notes](CHANGELOG.md#031---2026-11-19))
 - [x] **`v0.3.0` (2026-11-18 — Public Beta):** Cut over to coded identity `MeadowValley-BackToEarth-SlateOne-04` on `reSlate v0.3.0`, `reEngine v0.3.0`, and `Foundation v0.5.0`; ingested upstream `MeadowValley-BackToEarth-SlateOne-04.decomp` (`v0.2.1`, `52` C modules, `4,334` entries) with explicit `0x8002C5B8` boot lift and `.text`-scoped overlay hashing (`TextScopedOverlayModuleAdapter`); resolved `Continue` memory card loop, `30 Hz` frame-pacing, `Esc` dual-binding, and analog clobber fixes with live `F1 -> Controls` options and non-destructive `.mcr`/`.rst`/`settings.json` migration; modernized Setup (`installer.manifest.json`, `LastInstallBaseDir`, `.ready` discovery, synchronous in-place uninstall, Debug-only automation returning `ExitCode = 2` in Release); passed `78/78` Release + Debug `/warnaserror` tests, 4-drive Sandbox E2E (`hostDiffCount = 0`), and isolated history scrub validation (`Archive\pre-scrub-v0.3.0.7z` + `scrub_git_history.ps1` staged for maintainer sign-off before public push). ([Notes](CHANGELOG.md#030---2026-11-18))
 - [x] **`v0.2.0-hf.2` / `v0.2.0-hf.1` / `v0.2.0` (2026-11-15):** Removed `869` tracked generated C# files in favor of local `<dataDir>\cache\` AOT + collectible overlay loading, added `21`-action modern PC controls (`"PRESS START"` bridge, `cropGrid`/`quickActions`), defaulted to `4:3` framing, fixed offline suite discovery and `--jit-bringup` (`ExitCode = 5`), passed `72/72` synthetic unit tests (`0` warnings) + isolated temp verification, and scrubbed historical artifacts. ([Notes](CHANGELOG.md#020-hf2---2026-11-15))
 - [x] **`v0.1.1` (2026-11-14):** Delivered `A_FILE` partition reader, Dual-Slot overlay tracker with `.bss` exclusion, `0x0E`/`Part 9`/`STR/*.XA` validators, `16`-action controls, thin launcher, signed Setup executable, `67/67` synthetic tests, and verified `1,200`-frame Title Screen boot. ([Notes](CHANGELOG.md#011---2026-11-14))

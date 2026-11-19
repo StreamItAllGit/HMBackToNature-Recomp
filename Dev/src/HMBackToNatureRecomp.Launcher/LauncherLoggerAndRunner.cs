@@ -46,13 +46,18 @@ internal static class LauncherLoggerAndRunner
         bool isolated = LauncherCliAndContainment.IsIsolatedTestEnabled();
         string? isolatedBoundary = isolated && !string.IsNullOrWhiteSpace(options.DataDir) ? LauncherCliAndContainment.ResolveIsolatedBoundary(options.DataDir) : null;
 
+        IReadOnlyList<string> tracks = manifest.SupportedEngineTracks is { Count: > 0 } ? [.. manifest.SupportedEngineTracks] : [track];
         foreach (string enginesRoot in EnumerateEnginesRoots(baseDir, options, configPath, isolated, isolatedBoundary))
         {
             if (!Directory.Exists(enginesRoot)) continue;
+            (string? leaf, SemVer? leafVer) = LauncherSemVerHelper.TryResolveSideBySideLeaf(enginesRoot, manifest.EngineId, tracks, minVerStr);
             EngineResolutionResult res = resolver.ResolveForManifest(enginesRoot, recompManifest);
+            if (leaf is not null && leafVer is { } lv && (!res.Found || res.SelectedEngine is not { } sc || LauncherSemVerHelper.CompareEcosystemSemVer(lv, sc.Version) >= 0))
+            {
+                diagnostic = $"Resolved {manifest.EngineId} v{lv} at '{leaf}'.";
+                return leaf;
+            }
             if (res.Found && res.SelectedEngine is { } c) { diagnostic = $"Resolved {c.EngineId} v{c.Version} at '{c.ExecutablePath}'."; return c.ExecutablePath; }
-            string? leaf = TryResolveSideBySideLeaf(enginesRoot, manifest.EngineId, track, minVerStr);
-            if (leaf is not null) { diagnostic = $"Resolved {manifest.EngineId} player at '{leaf}'."; return leaf; }
         }
 
         diagnostic = $"Unable to locate compatible {manifest.EngineId} ({track} >= {minVerStr}) runtime offline. " +
@@ -123,55 +128,9 @@ internal static class LauncherLoggerAndRunner
         string full = Path.GetFullPath(rawPath);
         if (File.Exists(full) && full.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return full;
         if (!Directory.Exists(full)) return null;
-        string? direct = FindPlayerExeInLeaf(full);
-        if (direct is not null && !Directory.EnumerateFiles(full, "*.part", SearchOption.TopDirectoryOnly).Any() && MatchesManifestVersion(full, track, minVerStr))
+        string? direct = LauncherSemVerHelper.FindPlayerExeInLeaf(full);
+        if (direct is not null && !Directory.EnumerateFiles(full, "*.part", SearchOption.TopDirectoryOnly).Any() && LauncherSemVerHelper.MatchesManifestVersion(full, track, minVerStr))
             return direct;
-        return TryResolveSideBySideLeaf(full, engineId, track, minVerStr);
-    }
-
-    private static string? TryResolveSideBySideLeaf(string rootDir, string engineId, string track, string minVerStr)
-    {
-        if (!SemVer.TryParse(minVerStr, out SemVer minVer)) return null;
-        string? bestExe = null;
-        SemVer? bestVer = null;
-        bool bestCanonical = false;
-        foreach (string id in EngineAliasCatalog.GetEquivalentIds(engineId))
-        {
-            string idDir = Directory.Exists(Path.Combine(rootDir, id)) ? Path.Combine(rootDir, id) : rootDir;
-            if (!Directory.Exists(idDir)) continue;
-            bool isCanonical = string.Equals(id, ReStationEngineInfo.EngineId, StringComparison.OrdinalIgnoreCase);
-            foreach (string sub in Directory.EnumerateDirectories(idDir))
-            {
-                string folder = Path.GetFileName(sub);
-                if (folder.StartsWith(".staging-", StringComparison.OrdinalIgnoreCase) || !SemVer.TryParse(folder, out SemVer v)) continue;
-                if (!EngineTrackMatcher.IsTrackCompatible(track, v) || v.CompareTo(minVer) < 0 || !IsReadyEngineDir(sub, v)) continue;
-                string? exe = FindPlayerExeInLeaf(sub);
-                if (exe is null) continue;
-                int cmp = bestVer is null ? 1 : v.CompareTo(bestVer.Value);
-                if (cmp > 0 || (cmp == 0 && isCanonical && !bestCanonical)) { bestVer = v; bestExe = exe; bestCanonical = isCanonical; }
-            }
-        }
-        return bestExe;
-    }
-
-    private static bool IsReadyEngineDir(string dir, SemVer version) =>
-        File.Exists(Path.Combine(dir, ".ready")) ||
-        (!Directory.EnumerateFiles(dir, "*.part", SearchOption.TopDirectoryOnly).Any() && version.CompareTo(SemVer.Track030Threshold) < 0);
-
-    private static string? FindPlayerExeInLeaf(string leafDir) =>
-        new[]
-        {
-            Path.Combine(leafDir, "reSlate.Player.exe"), Path.Combine(leafDir, "app", "reSlate.Player.exe"),
-            Path.Combine(leafDir, "reSlate.exe"), Path.Combine(leafDir, "app", "reSlate.exe"),
-            Path.Combine(leafDir, "reStation.Player.exe"), Path.Combine(leafDir, "app", "reStation.Player.exe"),
-            Path.Combine(leafDir, "reStation.exe"), Path.Combine(leafDir, "app", "reStation.exe")
-        }.FirstOrDefault(File.Exists);
-
-    private static bool MatchesManifestVersion(string leafDir, string track, string minVerStr)
-    {
-        string manifestPath = Path.Combine(leafDir, "engine.manifest.json");
-        if (!File.Exists(manifestPath) || !SemVer.TryParse(minVerStr, out SemVer minVer)) return true;
-        try { using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(manifestPath)); return doc.RootElement.TryGetProperty("version", out JsonElement p) && SemVer.TryParse(p.GetString(), out SemVer v) && EngineTrackMatcher.IsTrackCompatible(track, v) && v.CompareTo(minVer) >= 0; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return false; }
+        return LauncherSemVerHelper.TryResolveSideBySideLeaf(full, engineId, [track], minVerStr).ExePath;
     }
 }

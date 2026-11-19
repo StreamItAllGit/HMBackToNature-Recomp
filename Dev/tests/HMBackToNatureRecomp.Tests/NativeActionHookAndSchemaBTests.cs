@@ -69,6 +69,10 @@ public sealed class NativeActionHookAndSchemaBTests
         (orMask, _) = hook.ConsumePendingPadOverride();
         Assert.Equal(PadStart, orMask);
 
+        // Release confirms before TitlePhase = 7 so held press does not auto-select Load Game
+        hook.ApplyNativeActions(cpu, [], [], ctx, false, out _);
+        _ = hook.ConsumePendingPadOverride();
+
         // Title overlay id=0x0D at TitlePhase = 7 (menu select) -> primaryAttack maps to PadCross
         cpu.Write32(0x800C4A24U, 7U);
         hook.ApplyNativeActions(cpu, ["primaryAttack"], ["primaryAttack"], ctx, false, out _);

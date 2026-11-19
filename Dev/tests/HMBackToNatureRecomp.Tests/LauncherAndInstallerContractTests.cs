@@ -20,6 +20,7 @@ using LauncherProgram = HMBackToNatureRecomp.Launcher.Program;
 
 namespace HMBackToNatureRecomp.Tests;
 
+[Collection("EnvIsolation")]
 public sealed class LauncherAndInstallerContractTests : IDisposable
 {
     private readonly string _tempRoot = Path.Combine(Path.GetTempPath(), "hmbtn_host_tests_" + Guid.NewGuid().ToString("N"));
@@ -178,7 +179,7 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
 
         InstallerAppDescriptor desc = InstallerProgram.CreateDescriptor();
         Assert.Equal("MeadowValley-BackToEarth-SlateOne-04", desc.ProductName);
-        Assert.Equal("0.3.0", desc.Version);
+        Assert.Equal("0.3.1", desc.Version);
         Assert.False(desc.AllowAutoStart);
         Assert.True(desc.AllowLegacyMigration);
 

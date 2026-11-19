@@ -65,15 +65,16 @@ internal static class Program
             return SandboxEnvironmentSeam.ContainmentExitCode;
         }
 
-        string effectiveInstallDir = InstallerArgsAndContainment.ResolveEffectiveInstallDir(host, ctx, descriptor, cli.InstallDir);
+        ResolvedGameInstallPaths initialPaths = InstallerPathResolver.ResolveInitialPaths(host, ctx, descriptor, cli.InstallDir);
+        string effectiveInstallDir = initialPaths.GameInstallDir;
         string effectiveDataDir = InstallerArgsAndContainment.ResolveEffectiveDataDir(host, ctx, effectiveInstallDir);
 
         SuiteBootstrapPlan plan = InstallerBootstrapHelper.InspectSuiteForProfile(host, ctx, effectiveInstallDir);
         string selectedProfile = InstallerBootstrapHelper.ResolveEffectiveProfile(host, plan);
         ctx.WriteLog("PROFILE", $"Selected profile='{selectedProfile}' (explicit={host.HasExplicitProfile}; {plan.Summary})");
 
-        string? secondaryDir = !string.IsNullOrWhiteSpace(host.ReEngineDir) ? Path.GetFullPath(host.ReEngineDir)
-            : (!string.IsNullOrWhiteSpace(host.SuiteDir) || !ctx.IsIsolatedTestProcess ? plan.TargetReEngineDir : null);
+        string? secondaryDir = !string.IsNullOrWhiteSpace(host.ReEngineDir) ? InstallerPathResolver.NormalizeReEngineDir(host.ReEngineDir)
+            : (!string.IsNullOrWhiteSpace(host.SuiteDir) || !ctx.IsIsolatedTestProcess ? plan.TargetReEngineDir : initialPaths.ReEngineInstallDir);
         bool forceAutomatedWizard =
 #if DEBUG || HMBTN_TEST_AUTOMATION
             host.AutomationPort.HasValue;
@@ -89,7 +90,7 @@ internal static class Program
         {
             InitializeWinForms();
             using InstallerWizardForm wizard = CreateConfiguredWizard(descriptor, ctx, effectiveInstallDir, cli.PayloadPath,
-                selectedProfile, secondaryDir, host.MigrateLegacy, host);
+                selectedProfile, secondaryDir, host.MigrateLegacy, host, initialPaths.DetectedMisnestedInstallDir);
 #if DEBUG || HMBTN_TEST_AUTOMATION
             using InstallerAutomationHook? automationHook = host.AutomationPort is { } autoPort
                 ? InstallerAutomationHook.Attach(wizard, autoPort, host.AutomationToken, ctx)
@@ -116,7 +117,7 @@ internal static class Program
                         : effectiveInstallDir)
                     : effectiveInstallDir)
                 : null;
-            string[] cliArgs = (!host.HasExplicitProfile && runInstall) ? [.. host.ForwardedArgs, "--profile", selectedProfile] : host.ForwardedArgs;
+            string[] cliArgs = InstallerArgsAndContainment.BuildEffectiveCliArgs(host, effectiveInstallDir, secondaryDir, selectedProfile, runInstall);
             exitCode = StandardInstallerHost.Run(descriptor, cliArgs, typeof(Program).Assembly);
             if (exitCode == 0 && preUninstallRoot is not null)
             {
@@ -124,6 +125,9 @@ internal static class Program
             }
             else if (exitCode == 0 && runInstall)
             {
+                SandboxResolution sb = ctx.IsSandboxActive ? ctx.Sandbox : SandboxResolution.Inactive;
+                InstallerPathResolver.TryRepairLastInstallBaseDir(ctx.Registry, effectiveInstallDir, sb, ctx.ShouldSuppressHostMutations);
+                InstallerLegacyMigrationHelper.TryHealMisnestedInstall(effectiveDataDir, effectiveInstallDir, initialPaths.DetectedMisnestedInstallDir, host, ctx);
                 InstallerBootstrapHelper.EnsureInstalledPreloadRomDir(effectiveInstallDir);
                 if (host.MigrateLegacy) InstallerLegacyMigrationHelper.TryMigrateLegacyInstall(effectiveDataDir, effectiveInstallDir, host, ctx);
                 InstallerLegacyMigrationHelper.PersistInstallProfileSettings(effectiveDataDir, effectiveInstallDir, selectedProfile, secondaryDir, host.SuiteDir, ctx);
@@ -182,7 +186,9 @@ internal static class Program
                     : null;
             else
             {
-                string canonicalRe = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir();
+                string canonicalRe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) is { Length: > 0 } lad
+                    ? lad : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "Local"),
+                    "Programs", ReEnginePackagingConstants.StudioName, ReEnginePackagingConstants.SuiteName);
                 effectiveSec = sandbox is not null ? KnownFolderPaths.MapHostPathToSandbox(canonicalRe, sandbox) : canonicalRe;
             }
         }
@@ -194,7 +200,7 @@ internal static class Program
         ];
         SecondaryPathPickerOptions? picker = string.IsNullOrWhiteSpace(effectiveSec)
             ? null
-            : new SecondaryPathPickerOptions("--reengine-dir", "Companion reEngine Directory:", effectiveSec, "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine\\reEngine", "Path to reEngine v0.3.0 root.");
+            : new SecondaryPathPickerOptions("--reengine-dir", "Companion reEngine Directory:", effectiveSec, "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine", "Path to reEngine v0.3.0 root.");
 
         InstallerMarkupManifest? manifest = LoadManifest();
         if (manifest is not null)
@@ -232,7 +238,7 @@ internal static class Program
     internal static InstallerWizardForm CreateConfiguredWizard(
         InstallerAppDescriptor descriptor, InstallerRuntimeContext ctx, string? initialInstallDir = null,
         string? externalPayloadPath = null, string? initialProfileId = null, string? initialSecondaryDir = null,
-        bool initialMigrateLegacy = false, HostCliOptions? host = null)
+        bool initialMigrateLegacy = false, HostCliOptions? host = null, string? detectedMisnestedDir = null)
     {
         InstallerThemeOptions theme = CreateThemeOptions(descriptor, ctx, initialSecondaryDir, initialMigrateLegacy);
         var envArgs = new List<string>();
@@ -248,8 +254,9 @@ internal static class Program
         Task<FoundationInstallResult> RunWizardInstallAsync(CancellationToken ct, Action<int, string> reportProgress)
         {
             string targetDir = string.IsNullOrWhiteSpace(wizardRef!.InstallDirTextBox.Text)
-                ? coreEngine.ResolveTargetInstallDir(initialInstallDir) : Path.GetFullPath(wizardRef.InstallDirTextBox.Text.Trim());
-            string chosenProfile = wizardRef.SelectedProfileId, chosenSec = wizardRef.SecondaryInstallDir;
+                ? coreEngine.ResolveTargetInstallDir(initialInstallDir) : InstallerPathResolver.NormalizeWizardGameInstallDir(wizardRef.InstallDirTextBox.Text);
+            string chosenProfile = wizardRef.SelectedProfileId;
+            string? chosenSec = string.IsNullOrWhiteSpace(wizardRef.SecondaryInstallDir) ? null : InstallerPathResolver.NormalizeReEngineDir(wizardRef.SecondaryInstallDir);
             bool createShortcuts = wizardRef.ShortcutsCheckBox.Checked, doMigrate = wizardRef.MigrateLegacyChecked;
             HostCliOptions effectiveHost = host ?? InstallerArgsAndContainment.ExtractHostArgs([]);
             IProgress<(int Pct, string Msg)> uiStep = new Progress<(int Pct, string Msg)>(p => reportProgress(p.Pct, p.Msg));
@@ -272,6 +279,9 @@ internal static class Program
                         MigrateLegacy: doMigrate), ct, uiMsg).ConfigureAwait(false);
                 if (!op.Success) return new FoundationInstallResult(false, op.InstallDirectory, op.PayloadSha256, op.FileCount, op.Message, false);
                 string dataDir = InstallerArgsAndContainment.ResolveEffectiveDataDir(effectiveHost, ctx, op.InstallDirectory);
+                SandboxResolution sb = ctx.IsSandboxActive ? ctx.Sandbox : SandboxResolution.Inactive;
+                InstallerPathResolver.TryRepairLastInstallBaseDir(ctx.Registry, op.InstallDirectory, sb, ctx.ShouldSuppressHostMutations);
+                InstallerLegacyMigrationHelper.TryHealMisnestedInstall(dataDir, op.InstallDirectory, detectedMisnestedDir, effectiveHost, ctx);
                 InstallerBootstrapHelper.EnsureInstalledPreloadRomDir(op.InstallDirectory);
                 if (doMigrate) InstallerLegacyMigrationHelper.TryMigrateLegacyInstall(dataDir, op.InstallDirectory, effectiveHost, ctx);
                 InstallerLegacyMigrationHelper.PersistInstallProfileSettings(dataDir, op.InstallDirectory, chosenProfile, boot.EffectiveReEngineDir ?? chosenSec, effectiveHost.SuiteDir, ctx);
@@ -284,6 +294,7 @@ internal static class Program
             hasPayload || !ctx.IsIsolatedTestProcess ? RunWizardInstallAsync : null;
         wizardRef = new InstallerWizardForm(coreEngine, false, initialInstallDir, customAction,
             effectiveProfile, initialSecondaryDir, initialMigrateLegacy, theme.AllowLegacyMigration, typeof(Program).Assembly);
+        InstallerWizardAutoSort.WireHandlers(wizardRef);
         ApplyBrandAssets(wizardRef, typeof(Program).Assembly);
         wizardRef.LightweightProfileRadioButton.Text = "Lightweight (Module Only)";
         wizardRef.FullProfileRadioButton.Text = "Full (Bundle reEngine + reSlate)";
@@ -315,9 +326,17 @@ internal static class Program
         if (string.IsNullOrWhiteSpace(installDir)) return;
         string fullInstall = Path.GetFullPath(installDir);
         string readyPath = Path.Combine(fullInstall, ".ready");
-        if (File.Exists(readyPath)) File.Delete(readyPath);
-        if (Directory.Exists(fullInstall) && !Directory.EnumerateFileSystemEntries(fullInstall).Any())
-            Directory.Delete(fullInstall, recursive: false);
+        for (int attempt = 0; attempt < 5; attempt++)
+        {
+            try
+            {
+                if (File.Exists(readyPath)) File.Delete(readyPath);
+                if (Directory.Exists(fullInstall) && !Directory.EnumerateFileSystemEntries(fullInstall).Any())
+                    Directory.Delete(fullInstall, recursive: false);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { if (attempt < 4) Thread.Sleep(100); }
+        }
     }
 
     private static void ApplyBrandAssets(InstallerWizardForm wizard, Assembly assembly)

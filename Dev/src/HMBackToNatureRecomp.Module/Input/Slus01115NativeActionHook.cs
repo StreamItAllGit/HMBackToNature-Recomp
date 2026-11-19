@@ -32,6 +32,7 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
 
     private ushort _pendingOrMask;
     private ushort _pendingClearMask;
+    private bool _suppressMenuConfirmUntilRelease;
 
     /// <summary>Returns and clears any pending wire-order PS1 pad override queued for sub-tick injection.</summary>
     public (ushort OrMask, ushort ClearMask) ConsumePendingPadOverride()
@@ -43,7 +44,12 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
     }
 
     /// <summary>Clears any queued pad override state (e.g. on module stop or fixture reset).</summary>
-    public void Reset() { _pendingOrMask = 0; _pendingClearMask = 0; }
+    public void Reset()
+    {
+        _pendingOrMask = 0;
+        _pendingClearMask = 0;
+        _suppressMenuConfirmUntilRelease = false;
+    }
 
     /// <inheritdoc />
     public void ApplyNativeActions(
@@ -69,6 +75,7 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         }
         else
         {
+            _suppressMenuConfirmUntilRelease = false;
             releaseMouseCapture = ContainsAny(pressedActions, "inventory", "journal", "map", "pause");
             ApplyGameplayActions(cpu, activeActions, pressedActions, in context, ref orMask, ref clearMask);
         }
@@ -86,12 +93,18 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         }
     }
 
-    private static void ApplyTitleBridge(
+    private void ApplyTitleBridge(
         IReStationCpuEx cpu, ReadOnlySpan<string> activeActions, ReadOnlySpan<string> pressedActions,
         ref ushort orMask, ref ushort clearMask)
     {
         uint activeOverlayId = cpu.Read32(Slus01115ModuleConstants.ActiveOverlayIdAddr);
         ushort titlePhase = cpu.Read16(TitlePhaseAddr);
+        bool confirmHeld = ContainsAny(activeActions, "menuConfirm", "primaryAttack") ||
+                           ContainsAny(pressedActions, "menuConfirm", "primaryAttack") ||
+                           Contains(activeActions, "pause") ||
+                           Contains(pressedActions, "pause");
+        if (!confirmHeld)
+            _suppressMenuConfirmUntilRelease = false;
 
         bool onLogoOrPressStart = activeOverlayId is 0U or SplashOverlayId ||
             (activeOverlayId == TitleOverlayId && titlePhase is TitlePhaseLogoIntro or TitlePhasePressStart or TitlePhasePressStartAlt);
@@ -101,13 +114,24 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
             {
                 orMask |= PadStart;
                 clearMask |= PadCross;
+                _suppressMenuConfirmUntilRelease = true;
             }
             return;
         }
 
-        if (activeOverlayId == TitleOverlayId && titlePhase == TitlePhaseMenuSelect &&
-            (Contains(activeActions, "primaryAttack") || Contains(pressedActions, "primaryAttack")))
-            orMask |= PadCross;
+        if (activeOverlayId == TitleOverlayId && titlePhase == TitlePhaseMenuSelect)
+        {
+            bool freshPress = ContainsAny(pressedActions, "primaryAttack", "menuConfirm");
+            if (_suppressMenuConfirmUntilRelease || (confirmHeld && !freshPress))
+            {
+                _suppressMenuConfirmUntilRelease = confirmHeld;
+                clearMask |= (PadCross | PadStart);
+                return;
+            }
+
+            if (Contains(pressedActions, "primaryAttack"))
+                orMask |= PadCross;
+        }
     }
 
     private static void ApplyGameplayActions(

@@ -3,8 +3,8 @@
   "schemaVersion": 2,
   "manifestType": "installer-manifest",
   "appId": "meadowvalley-backtoearth-slateone-04",
-  "version": "0.3.0",
-  "updatedAtUtc": "2026-11-19T05:00:00.000Z",
+  "version": "0.3.1",
+  "updatedAtUtc": "2026-11-19T08:40:00.000Z",
   "displayName": "MeadowValley BackToEarth (SlateOne) 04 Recomp",
   "appTitle": "MeadowValley BackToEarth (SlateOne) 04 Recomp Setup",
   "publisher": "StreamItAll",
@@ -34,8 +34,8 @@
     {
       "flagName": "--reengine-dir",
       "label": "Companion reEngine Directory:",
-      "defaultPath": "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine\\reEngine",
-      "placeholder": "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine\\reEngine",
+      "defaultPath": "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine",
+      "placeholder": "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine",
       "tooltip": "Optional companion reEngine router directory hosting reSlate v0.3.0 and peer engines (--reengine-dir)."
     }
   ]

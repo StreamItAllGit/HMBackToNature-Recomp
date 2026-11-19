@@ -81,7 +81,7 @@ function Invoke-WizardGuiStep([string]$ToolsDir, [string]$OutLogs) {
     if ($LASTEXITCODE -ne 0) { throw "Failed building HMBTNTestAutomation=true Installer ($LASTEXITCODE)" }
     $wizExe = Join-Path $wizStage "MeadowValley-BackToEarth-SlateOne-04-Setup-v$Version-win-x64.exe"
     $wizWorkDrive = Join-Path $dRoot "Stage2Wiz"; $wizInstallDir = Join-Path $dRoot "Programs\StreamItAll\reEngine\games\MeadowValley-BackToEarth-SlateOne-04"
-    $wizReEngineDir = Join-Path $dRoot "Programs\StreamItAll\reEngine\reEngine"; $wizLogDir = Join-Path $wizWorkDrive "logs"
+    $wizReEngineDir = Join-Path $dRoot "Programs\StreamItAll\reEngine"; $wizLogDir = Join-Path $wizWorkDrive "logs"
     if (Test-Path -LiteralPath $wizWorkDrive) { Remove-Item -LiteralPath $wizWorkDrive -Recurse -Force }
     if (Test-Path -LiteralPath $wizInstallDir) { Remove-Item -LiteralPath $wizInstallDir -Recurse -Force }
     New-Item -ItemType Directory -Force $wizWorkDrive, $wizLogDir | Out-Null
@@ -93,9 +93,11 @@ function Invoke-WizardGuiStep([string]$ToolsDir, [string]$OutLogs) {
     $wizProc = Start-ProcessWithEnv -FilePath $wizExe -ClearExistingEnv -EnvOverrides $wizEnv -ArgumentList @(
         "--install-dir", $wizInstallDir, "--reengine-dir", $wizReEngineDir, "--payload", $wizPayload, "--log-dir", $wizLogDir, "--no-launch", "--automation-port", "$port", "--automation-token", $tok
     )
+    $wizStream = $null
     try {
         $null = Wait-AutomationHealth -Proc $wizProc -Port $port -Token $tok
         $null = Show-VisibleWindowOnTop -Proc $wizProc -MinWidth 500 -MinHeight 300
+        $wizStream = Start-ExeboxLiveVlcStream -AutomationPort $port -AutomationToken $tok -TargetPid $wizProc.Id -UdpPort 5004 -Fps 20
         $null = Wait-TreeControl -Port $port -Token $tok -ControlId "Wizard_PrimaryButton"
         foreach ($rb in @("Wizard_ProfileFull", "Wizard_ProfileLightweight")) {
             $null = Invoke-LoopbackJson -Port $port -Token $tok -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = $rb }
@@ -126,7 +128,10 @@ function Invoke-WizardGuiStep([string]$ToolsDir, [string]$OutLogs) {
         Copy-Item -LiteralPath $snapPng -Destination $wizSnapCopy -Force; $evidenceFiles.Add($wizSnapCopy)
         try { $null = Invoke-LoopbackJson -Port $port -Token $tok -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = "Wizard_PrimaryButton" } } catch [System.Net.WebException] { $null = $_ }
         if (-not $wizProc.WaitForExit(15000) -or $wizProc.ExitCode -ne 0) { throw "Setup Wizard exit failed ($($wizProc.ExitCode))" }
-    } finally { if ($wizProc -and (-not $wizProc.HasExited)) { $wizProc.Kill(); $null = $wizProc.WaitForExit(5000) } }
+    } finally {
+        Stop-ExeboxLiveVlcStream $wizStream
+        if ($wizProc -and (-not $wizProc.HasExited)) { $wizProc.Kill(); $null = $wizProc.WaitForExit(5000) }
+    }
 
     foreach ($reqRel in @(".ready", "MeadowValley-BackToEarth-SlateOne-04.exe", "app\MeadowValley-BackToEarth-SlateOne-04.recomp", "data\config\settings.json")) {
         if (-not (Test-Path -LiteralPath (Join-Path $wizInstallDir $reqRel))) { throw "Wizard missed expected file: $reqRel" }
@@ -260,10 +265,12 @@ function Invoke-DualRuntimeVerification([string]$ToolsDir, [string]$OutLogs) {
         $ap = Start-ProcessWithEnv -FilePath $autoExe -ClearExistingEnv -EnvOverrides $sbEnv -WorkingDirectory $autoGame -ArgumentList @(
             "--wait", "--engine-dir", $autoPlayerDir, "--log-dir", $autoLogs, "--enable-logs", "--show-fps", "--backend", "opengl", "--automation-port", "$pAuto", "--automation-token", $tAuto
         )
+        $autoStream = $null
         try {
             $null = Wait-AutomationHealth -Proc $ap -Port $pAuto -Token $tAuto -WaitSeconds $TimeoutSeconds
             $playerProc = Get-ChildProcessByParentPid -ParentPid $ap.Id -NameMatch "reSlate.Player"
             $autoHwnd = Show-VisibleWindowOnTop -Proc $playerProc -MinWidth 800 -MinHeight 500
+            $autoStream = Start-ExeboxLiveVlcStream -AutomationPort $pAuto -AutomationToken $tAuto -TargetPid $playerProc.Id -UdpPort 5004 -Fps 20
             $null = Wait-TreeControl -Port $pAuto -Token $tAuto -ControlId "Drawer_TogglePill" -TimeoutMs 150000
             Start-Sleep -Milliseconds 1200
             $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/keyboard" -Body @{ action = "press"; key = "F9" }
@@ -284,7 +291,10 @@ function Invoke-DualRuntimeVerification([string]$ToolsDir, [string]$OutLogs) {
             Assert-ValidPng -Path $snapCtrl; $dstAutoCtrl = Join-Path $outAuto "stage2_auto_f1_controls.png"; Copy-Item $snapCtrl $dstAutoCtrl -Force; $evidenceFiles.Add($dstAutoCtrl)
             Send-WindowClose -Hwnd $autoHwnd
             if (-not $ap.WaitForExit(15000) -or $ap.ExitCode -ne 0) { throw "Automation Player exited abnormally ($($ap.ExitCode))" }
-        } finally { if ($ap -and (-not $ap.HasExited)) { $ap.Kill(); $null = $ap.WaitForExit(5000) } }
+        } finally {
+            Stop-ExeboxLiveVlcStream $autoStream
+            if ($ap -and (-not $ap.HasExited)) { $ap.Kill(); $null = $ap.WaitForExit(5000) }
+        }
         $cfgText = Get-Content -LiteralPath (Join-Path $autoGame "data\config\settings.json") -Raw
         if ($cfgText -notmatch 'dpadWalkStickRun' -or $cfgText -notmatch 'screenSpace') {
             throw "ControlOptions changes did not persist into data\config\settings.json."

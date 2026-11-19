@@ -1,20 +1,20 @@
 # Interfaces & Contracts — MeadowValley BackToEarth (SlateOne) 04 Recomp
 
-- **Last Updated:** `2026-11-19` *(Implemented `v0.3.0` Public Beta -> `v2.0.0` Summit)*
+- **Last Updated:** `2026-11-19` *(Implemented `v0.3.1` -> `v2.0.0` Summit)*
 - **Primary Architecture Doc:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
-- **SDK Pins (`Dev/lib/sdk-manifest.json`):** `Foundation v0.5.0` · `reEngine v0.3.0` · `reSlate v0.3.0` (`reStation.{Contracts,Core}` ABI preserved)
+- **SDK Pins (`Dev/lib/sdk-manifest.json`):** `Foundation v0.5.0` · `reEngine v0.3.0` · `reSlate v0.3.0` (incl. `v0.3.0-hf.1`)
 
 ---
 
-## 1. Clean-Room Manifest & Recipe Contracts (`v0.3.0` Implemented)
+## 1. Clean-Room Manifest & Recipe Contracts (`v0.3.1` Implemented)
 
-| Artifact | Shipped `v0.3.0` Specification | Constraints & Validation |
+| Artifact | Shipped `v0.3.1` Specification | Constraints & Validation |
 | :--- | :--- | :--- |
-| `Dev/module.recomp.json` & `Manifests/module.recomp.json` | `moduleId: "meadowvalley-backtoearth-slateone-04"`, `title/displayName: "MeadowValley BackToEarth (SlateOne) 04"`, `version: "0.3.0"`, `engineId: "reSlate"`, `engineVersion: "0.3.0"`, `compatibleEngineTrack: "0.3.x"`, `supportedEngineTracks: ["0.3.x"]`, `entryAssembly: "MeadowValley-BackToEarth-SlateOne-04.recomp.dll"`, `moduleTypeName: "HMBackToNatureRecomp.Module.HMBackToNatureGameModule"`, `preloadRomDir: "data/rom"` | Byte-identical across root `Dev\` and embedded `Manifests\` (enforced by unit test) |
+| `Dev/module.recomp.json` & `Manifests/module.recomp.json` | `moduleId: "meadowvalley-backtoearth-slateone-04"`, `title/displayName: "MeadowValley BackToEarth (SlateOne) 04"`, `version: "0.3.1"`, `engineId: "reSlate"`, `engineVersion: "0.3.0"`, `compatibleEngineTrack: "0.3.x"`, `supportedEngineTracks: ["0.3.x"]`, `entryAssembly: "MeadowValley-BackToEarth-SlateOne-04.recomp.dll"`, `moduleTypeName: "HMBackToNatureRecomp.Module.HMBackToNatureGameModule"`, `preloadRomDir: "data/rom"` | Byte-identical across root `Dev\` and embedded `Manifests\` (enforced by unit test) |
 | [`Dev/src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json`](../src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json) | Derived from `MeadowValley-BackToEarth-SlateOne-04.decomp` (`v0.2.1`); `14` modules, `4,334` unique sorted entry addresses incl. `0x8002C5B8`, `moduleId: "meadowvalley-backtoearth-slateone-04"`, `generatedCacheAssemblyName: "meadowvalley-backtoearth-slateone-04.Generated.dll"`, `sleighSpecId: "MIPS:LE:32:R3000A_GTE"` | Zero retail bytes / `*.g.cs` |
-| [`Dev/decomp.manifest.json`](../decomp.manifest.json) | `appId: "meadowvalley-backtoearth-slateone-04"`, `version: "0.3.0"`, `upstreamResearchPath: "HarvestMoonBackToNature-PlayStation"`, `goalRecompTier: "R5"`, `d4ParityTier: "D4a"`, `metrics.readableFiles: 52` | Read-only Tier R reference |
-| [`Dev/app.manifest.json`](../app.manifest.json) | `appId: "meadowvalley-backtoearth-slateone-04"`, `version: "0.3.0"`, `activeMilestone: "0.3.0"`, `sdkVersion: "0.5.0"`, `engineId: "reSlate"`, `engineVersion: "0.3.0"`, `reEngineVersion: "0.3.0"`, `compatibleEngineTrack: "0.3.x"`, `supportedEngineTracks: ["0.3.x"]`, `umbrellaSubpath: "StreamItAll\\reEngine\\games\\MeadowValley-BackToEarth-SlateOne-04"` | Audited via `enforce_fleet.ps1` |
-| [`Dev/src/HMBackToNatureRecomp.Installer/installer.manifest.json`](../src/HMBackToNatureRecomp.Installer/installer.manifest.json) | `schemaVersion: 2`, `manifestType: "installer-manifest"`, `allowAutoStart: false`, `allowLegacyMigration: true`, `layoutMode: "single-line"`, `supportedProfiles: ["lightweight", "full"]`, `secondaryPickers: ["--reengine-dir"]` | Loaded by `InstallerManifestStore`; `LastInstallBaseDir` supported |
+| [`Dev/decomp.manifest.json`](../decomp.manifest.json) | `appId: "meadowvalley-backtoearth-slateone-04"`, `version: "0.3.1"`, `upstreamResearchPath: "HarvestMoonBackToNature-PlayStation"`, `goalRecompTier: "R5"`, `d4ParityTier: "D4a"`, `metrics.readableFiles: 52` | Read-only Tier R reference |
+| [`Dev/app.manifest.json`](../app.manifest.json) | `appId: "meadowvalley-backtoearth-slateone-04"`, `version: "0.3.1"`, `activeMilestone: "0.3.1"`, `sdkVersion: "0.5.0"`, `engineId: "reSlate"`, `engineVersion: "0.3.0"`, `reEngineVersion: "0.3.0"`, `compatibleEngineTrack: "0.3.x"`, `supportedEngineTracks: ["0.3.x"]`, `umbrellaSubpath: "StreamItAll\\reEngine\\games\\MeadowValley-BackToEarth-SlateOne-04"` | Audited via `enforce_fleet.ps1` |
+| [`Dev/src/HMBackToNatureRecomp.Installer/installer.manifest.json`](../src/HMBackToNatureRecomp.Installer/installer.manifest.json) | `schemaVersion: 2`, `manifestType: "installer-manifest"`, `version: "0.3.1"`, `allowAutoStart: false`, `allowLegacyMigration: true`, `layoutMode: "single-line"`, `supportedProfiles: ["lightweight", "full"]`, `secondaryPickers: ["--reengine-dir"]` (`%LOCALAPPDATA%\Programs\StreamItAll\reEngine`) | `InstallerPathResolver` suite-first + Wizard auto-sort + misnested self-heal |
 | [`Dev/assets/byo_media_sha256.json`](../assets/byo_media_sha256.json) | `8` required ISO entries + optional `license_data.dat` (`28,032` B) | Matches `standalone_integrity.json` |
 
 ---
@@ -25,7 +25,7 @@ Implements `IRecompGameModule`, `IModuleInputProfileProvider` (+ `ControlOptions
 - **Overlay QuickSave Chunk:** `"OVLY"` (`DualSlotOverlayChunkCodec`, `"HMOV"` v1) captured/restored inside `"RST1"`+`"RSTX"` save-states alongside `reSlate v0.3.0` `"MCD2"` memory-card chunks.
 - **`.text`-Scoped Overlay Adapter (`v0.3.0`):** `TextScopedOverlayModuleAdapter : IOverlayRecompModule, IRecompCompiledEntryLookup` constrains `LoadRamAddress`, `ContentSizeBytes`, and `ContentSha256Hex` strictly to immutable `.text` segments.
 - **Widescreen Provider:** Returns `false` in `v0.2.0–v0.3.0` (`4:3` default framing); `v0.4.0` enables Smart Isometric `16:9` / `21:9` (`<= 320 px` room clamp, `4:3` HUD pin).
-- **Gameplay Context & Native Action Hook:** Reads `0x8005E39C`, `0x80070CC0`, modal registers (`0x8005E4B4`, `0x8012D52C`, `0x8012D79C`, `0x80126FE0`, `0x80128420`, `0x801273DC`), and freeze flag `(0x80071A6C & 0x20000000U) == 0`. `v0.3.0` reads live `context.GetOption("controllerDpadMode", ...)` / `context.GetOption("isometricMoveMode", ...)`, preserves controller analog sticks via `GetControllerAxes` instead of unconditional `0x80` clamping, and fixes `Esc` dual `Start+Circle` binding in menus.
+- **Gameplay Context, VSync & Native Action Hook:** Reads `0x8005E39C`, `0x80070CC0`, modal registers (`0x8005E4B4`, `0x8012D52C`, `0x8012D79C`, `0x80126FE0`, `0x80128420`, `0x801273DC`), and freeze flag `(0x80071A6C & 0x20000000U) == 0`. `v0.3.0` reads live `ControlOptions` and preserves controller analog sticks via `GetControllerAxes`; `v0.3.1` adds `Slus01115VSyncHelper` (`0x80032CFC` vs `0x800575D4` bounded `TryAdvanceToNextVBlank()`) for authentic `30 Hz` `VSync(2)` pacing and the Title `phase 6 -> 7` held-click/confirm transition release latch (`Slus01115NativeActionHook`).
 
 ---
 

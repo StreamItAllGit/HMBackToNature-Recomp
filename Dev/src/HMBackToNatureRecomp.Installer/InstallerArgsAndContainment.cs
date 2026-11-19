@@ -24,7 +24,7 @@ internal static class InstallerArgsAndContainment
     internal const string ProductName = "MeadowValley-BackToEarth-SlateOne-04";
     internal const string DisplayName = "MeadowValley BackToEarth (SlateOne) 04 Recomp";
     internal const string UmbrellaSubpath = @"StreamItAll\reEngine\games\MeadowValley-BackToEarth-SlateOne-04";
-    internal const string ProductVersion = "0.3.0";
+    internal const string ProductVersion = "0.3.1";
 
     private static readonly HashSet<string> ValueFlags = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -111,11 +111,22 @@ internal static class InstallerArgsAndContainment
     internal static HostCliOptions ExtractHostArgs(string[]? args)
     {
         string[] clean = SanitizeArgs(args);
+        HostCliOptions host = ExtractHostArgsStep(clean);
+        return host;
+    }
+
+    private static HostCliOptions ExtractHostArgsStep(string[] clean)
+    {
         string profileId = ReEnginePackagingConstants.DefaultInstallProfile;
-        string? suiteDir = ReadCliValue(clean, "--suite-dir");
-        string? reEngineDir = ReadCliValue(clean, "--reengine-dir");
+        string? rawSuiteDir = ReadCliValue(clean, "--suite-dir");
+        string? rawReEngineDir = ReadCliValue(clean, "--reengine-dir");
         string? engineDir = ReadCliValue(clean, "--engine-dir");
-        string? installDir = ReadCliValue(clean, "--install-dir") ?? ReadCliValue(clean, "--target-dir");
+        string? rawInstallDir = ReadCliValue(clean, "--install-dir") ?? ReadCliValue(clean, "--target-dir");
+        bool uninstall = HasCliFlag(clean, "--uninstall");
+        string? installDir = string.IsNullOrWhiteSpace(rawInstallDir) ? null
+            : (uninstall ? Path.GetFullPath(rawInstallDir) : InstallerPathResolver.NormalizeCliInstallDir(rawInstallDir));
+        string? reEngineDir = string.IsNullOrWhiteSpace(rawReEngineDir) ? null : InstallerPathResolver.NormalizeReEngineDir(rawReEngineDir);
+        string? suiteDir = string.IsNullOrWhiteSpace(rawSuiteDir) ? null : Path.GetFullPath(rawSuiteDir);
         string? rawProfile = ReadCliValue(clean, "--profile");
         bool hasExplicitProfile = rawProfile is not null;
         if (rawProfile is not null) profileId = InstallerLegacyMigrationHelper.NormalizeProfileId(rawProfile);
@@ -125,12 +136,22 @@ internal static class InstallerArgsAndContainment
         if (HasCliFlag(clean, "--automation-token") && string.IsNullOrWhiteSpace(automationToken))
             throw new ArgumentException("--automation-token requires a non-empty value.");
 
-        var forwarded = new List<string>(clean.Length);
+        var forwarded = new List<string>(clean.Length + 2);
         for (int i = 0; i < clean.Length; i++)
         {
             string lower = clean[i].Trim().ToLowerInvariant();
             if (lower is "--engine-dir" or "--automation-port" or "--automation-token") { i++; continue; }
             if (lower is "--confirm-legacy-cleanup" or "--skip-bootstrap" or "--create-shortcuts" or "--launch-after") continue;
+            if (lower is "--install-dir" or "--target-dir" && i + 1 < clean.Length)
+            {
+                i++; forwarded.Add("--install-dir"); forwarded.Add(installDir ?? clean[i]);
+                continue;
+            }
+            if (lower == "--reengine-dir" && i + 1 < clean.Length)
+            {
+                i++; forwarded.Add("--reengine-dir"); forwarded.Add(reEngineDir ?? clean[i]);
+                continue;
+            }
             if (lower == "--profile" && i + 1 < clean.Length)
             {
                 forwarded.Add("--profile");
@@ -140,7 +161,6 @@ internal static class InstallerArgsAndContainment
             forwarded.Add(clean[i]);
         }
 
-        bool uninstall = HasCliFlag(clean, "--uninstall");
         if (!uninstall && string.IsNullOrWhiteSpace(installDir))
         {
             string? derived = TryDeriveSuiteGameDir(suiteDir, reEngineDir);
@@ -160,13 +180,13 @@ internal static class InstallerArgsAndContainment
 
     internal static string? TryDeriveSuiteGameDir(string? suiteDir, string? reEngineDir)
     {
-        if (!string.IsNullOrWhiteSpace(suiteDir))
-            return Path.Combine(Path.GetFullPath(suiteDir.Trim()), "games", ProductName);
-        if (string.IsNullOrWhiteSpace(reEngineDir)) return null;
-        string fullRe = Path.GetFullPath(reEngineDir.Trim());
-        string? parentSuite = string.Equals(Path.GetFileName(fullRe), ReEnginePackagingConstants.SuiteName, StringComparison.OrdinalIgnoreCase)
-            ? Path.GetDirectoryName(fullRe) : fullRe;
-        return string.IsNullOrWhiteSpace(parentSuite) ? null : Path.Combine(parentSuite, "games", ProductName);
+        if (!string.IsNullOrWhiteSpace(reEngineDir))
+            return Path.Combine(InstallerPathResolver.NormalizeReEngineDir(reEngineDir), "games", ProductName);
+        if (string.IsNullOrWhiteSpace(suiteDir)) return null;
+        string fullSuite = Path.GetFullPath(suiteDir.Trim());
+        string reRoot = string.Equals(Path.GetFileName(fullSuite), ReEnginePackagingConstants.SuiteName, StringComparison.OrdinalIgnoreCase)
+            ? fullSuite : InstallerPathResolver.NormalizeReEngineDir(fullSuite);
+        return Path.Combine(reRoot, "games", ProductName);
     }
 
     internal static string ValidateContainmentSync(
@@ -217,21 +237,20 @@ internal static class InstallerArgsAndContainment
         return !string.Equals(root, parent.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase) ? parent : full;
     }
 
-    internal static string ResolveEffectiveInstallDir(HostCliOptions host, InstallerRuntimeContext ctx, InstallerAppDescriptor desc, string? explicitCliInstall = null)
+    internal static string ResolveEffectiveInstallDir(HostCliOptions host, InstallerRuntimeContext ctx, InstallerAppDescriptor desc, string? explicitCliInstall = null) =>
+        InstallerPathResolver.ResolveInitialPaths(host, ctx, desc, explicitCliInstall).GameInstallDir;
+
+    internal static string[] BuildEffectiveCliArgs(HostCliOptions host, string effectiveInstallDir, string? secondaryDir, string selectedProfile, bool runInstall)
     {
-        if (!string.IsNullOrWhiteSpace(host.InstallDir))
+        var list = new List<string>(host.ForwardedArgs);
+        if (runInstall)
         {
-            string full = Path.GetFullPath(host.InstallDir);
-            return ctx.IsSandboxActive ? SandboxEnvironmentSeam.AssertSandboxPathIfActive(full, ctx.Sandbox) : full;
+            if (!HasCliFlag(list, "--install-dir") && !HasCliFlag(list, "--target-dir")) { list.Add("--install-dir"); list.Add(effectiveInstallDir); }
+            if (!string.IsNullOrWhiteSpace(secondaryDir) && !HasCliFlag(list, "--reengine-dir") && !HasCliFlag(list, "--suite-dir"))
+            { list.Add("--reengine-dir"); list.Add(secondaryDir); }
+            if (!host.HasExplicitProfile && !HasCliFlag(list, "--profile")) { list.Add("--profile"); list.Add(selectedProfile); }
         }
-        if (!string.IsNullOrWhiteSpace(explicitCliInstall))
-        {
-            string full = Path.GetFullPath(explicitCliInstall);
-            return ctx.IsSandboxActive ? SandboxEnvironmentSeam.AssertSandboxPathIfActive(full, ctx.Sandbox) : full;
-        }
-        if (ctx.IsIsolatedTestProcess && !string.IsNullOrWhiteSpace(ctx.DataDirectory))
-            return Path.GetFullPath(Path.Combine(ctx.DataDirectory, "installed-app"));
-        return new InstallerEngine(desc, ctx, typeof(Program).Assembly).ResolveDefaultInstallDirectory();
+        return list.ToArray();
     }
 
     internal static string ResolveEffectiveDataDir(HostCliOptions host, InstallerRuntimeContext ctx, string installDir) =>
