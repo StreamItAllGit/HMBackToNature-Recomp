@@ -1,8 +1,9 @@
 // @module: HMBackToNatureRecomp.Module.Input.Slus01115NativeActionHook
 // @purpose: Native PC action bridge handling SLUS-01115 Title "PRESS START" clicks, 45-degree isometric WASD projection, analog run thresholds, D-pad modes, held-item cancel fallback, and tool cycling.
-// @depends-on: System, reStation.Contracts, reStation.Core.Cpu, HMBackToNatureRecomp.Module.Contracts
+// @depends-on: System, System.Reflection, reStation.Contracts, reStation.Core.Cpu, HMBackToNatureRecomp.Module.Contracts
 // @exports: Slus01115NativeActionHook
 
+using System.Reflection;
 using HMBackToNatureRecomp.Module.Contracts;
 using reStation.Contracts;
 using reStation.Core.Cpu;
@@ -15,6 +16,7 @@ namespace HMBackToNatureRecomp.Module.Input;
 /// </summary>
 public sealed class Slus01115NativeActionHook : INativeGameActionHook
 {
+    private static readonly Func<PsxCpu, int, (byte LeftX, byte LeftY, byte RightX, byte RightY)>? s_getControllerAxes = CreateAxesAccessor();
     private const ushort PadSelect = 0x0001, PadStart = 0x0008;
     private const ushort PadUp = 0x0010, PadRight = 0x0020, PadDown = 0x0040, PadLeft = 0x0080;
     private const ushort PadDpadMask = PadUp | PadRight | PadDown | PadLeft;
@@ -77,7 +79,10 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         if ((orMask != 0 || clearMask != 0) && cpu is PsxCpu psxCpu)
         {
             ushort updated = (ushort)((psxCpu.GetControllerButtons(0) & ~clearMask) | orMask);
-            psxCpu.SetControllerState(0, updated, 0x80, 0x80, 0x80, 0x80);
+            (byte lx, byte ly, byte rx, byte ry) = s_getControllerAxes is not null
+                ? s_getControllerAxes(psxCpu, 0)
+                : ((byte)0x80, (byte)0x80, (byte)0x80, (byte)0x80);
+            psxCpu.SetControllerState(0, updated, lx, ly, rx, ry);
         }
     }
 
@@ -110,8 +115,10 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         in NativeGameActionContext context, ref ushort orMask, ref ushort clearMask)
     {
         clearMask |= PadDpadMask;
-        string dpadMode = NativeInputModeIds.NormalizeControllerDpadMode(context.ControllerDpadMode);
-        string isoMode = NativeInputModeIds.NormalizeIsometricMoveMode(context.IsometricMoveMode);
+        string dpadMode = NativeInputModeIds.NormalizeControllerDpadMode(
+            context.GetOption("controllerDpadMode", context.ControllerDpadMode));
+        string isoMode = NativeInputModeIds.NormalizeIsometricMoveMode(
+            context.GetOption("isometricMoveMode", context.IsometricMoveMode));
 
         bool sprintHeld = Contains(activeActions, "sprint");
         bool secondaryActive = Contains(activeActions, "secondaryAction");
@@ -218,6 +225,17 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
 
     private static bool ContainsAny(ReadOnlySpan<string> span, string a, string b)
         => Contains(span, a) || Contains(span, b);
+
+    private static Func<PsxCpu, int, (byte LeftX, byte LeftY, byte RightX, byte RightY)>? CreateAxesAccessor()
+    {
+        MethodInfo? mi = typeof(PsxCpu).GetMethod(
+            "GetControllerAxes",
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public,
+            null,
+            [typeof(int)],
+            null);
+        return mi?.CreateDelegate<Func<PsxCpu, int, (byte LeftX, byte LeftY, byte RightX, byte RightY)>>();
+    }
 
     private static bool ContainsAny(ReadOnlySpan<string> span, string a, string b, string c, string d)
         => Contains(span, a) || Contains(span, b) || Contains(span, c) || Contains(span, d);

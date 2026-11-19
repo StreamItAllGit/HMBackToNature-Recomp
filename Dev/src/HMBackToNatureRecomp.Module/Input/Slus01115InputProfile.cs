@@ -56,9 +56,32 @@ public sealed class Slus01115InputProfile : IModuleInputProfileProvider
         new("map", "Town Map", [16, 17], [GamepadBindingCode.Back, GamepadBindingCode.Touchpad, GamepadBindingCode.DPadLeft], 0, PadSelect),
         new("pause", "System Menu", [41, 19], [GamepadBindingCode.Start], PadStart, PadStart),
         new("menuConfirm", "Confirm", [8, 40, 44], [GamepadBindingCode.South, GamepadBindingCode.Start], 0, PadCross),
-        new("menuCancel", "Cancel", [41, KeyBindingsConfig.MouseRight, 42], [GamepadBindingCode.East], 0, PadCircle),
+        new("menuCancel", "Cancel", [KeyBindingsConfig.MouseRight, 42], [GamepadBindingCode.East], 0, PadCircle),
         new("quickSave", "Quick Save", [62], [], 0, 0, IsQuickSave: true),
         new("quickLoad", "Quick Load", [66], [], 0, 0, IsQuickLoad: true)
+    ];
+
+    private static readonly IReadOnlyList<GameControlOptionDescriptor> s_controlOptions =
+    [
+        new(
+            "controllerDpadMode",
+            "Controller D-Pad Mode",
+            NativeInputModeIds.ControllerDpadQuickActions,
+            [
+                new GameControlOptionChoice(NativeInputModeIds.ControllerDpadQuickActions, "Quick Actions"),
+                new GameControlOptionChoice(NativeInputModeIds.ControllerDpadWalkStickRun, "D-Pad Walk"),
+                new GameControlOptionChoice(NativeInputModeIds.ControllerStickWalkDpadRun, "Stick Walk")
+            ],
+            "Controls"),
+        new(
+            "isometricMoveMode",
+            "Isometric Movement",
+            NativeInputModeIds.IsometricMoveCropGrid,
+            [
+                new GameControlOptionChoice(NativeInputModeIds.IsometricMoveCropGrid, "Crop Grid"),
+                new GameControlOptionChoice(NativeInputModeIds.IsometricMoveScreenSpace, "Screen Space")
+            ],
+            "Controls")
     ];
 
     /// <inheritdoc />
@@ -66,6 +89,9 @@ public sealed class Slus01115InputProfile : IModuleInputProfileProvider
 
     /// <inheritdoc />
     public IReadOnlyList<GameActionDescriptor> ModernActions => s_actions;
+
+    /// <inheritdoc />
+    public IReadOnlyList<GameControlOptionDescriptor> ControlOptions => s_controlOptions;
 
     /// <inheritdoc />
     public bool IsGameplayContextActive(IReStationCpu cpu)

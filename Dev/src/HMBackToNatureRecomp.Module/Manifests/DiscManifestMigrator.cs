@@ -37,7 +37,7 @@ public
 static class DiscManifestMigrator
 {
 #if HMBTN_LAUNCHER_INTERNAL
-    private const string DefaultModuleId = "hmbacktonature-recomp";
+    private const string DefaultModuleId = "meadowvalley-backtoearth-slateone-04";
     private const string DefaultSerialNumber = "SLUS-01115";
     private const string DefaultPreloadRomDir = "data/rom";
 #else
@@ -45,6 +45,7 @@ static class DiscManifestMigrator
     private const string DefaultSerialNumber = Slus01115ModuleConstants.SerialNumber;
     private const string DefaultPreloadRomDir = Slus01115ModuleConstants.PreloadRomDir;
 #endif
+    private const string LegacyModuleId = "hmbacktonature-recomp";
     private static readonly string[] ImageExtensions = [".cue", ".chd", ".iso", ".bin", ".img"];
     private static readonly HashSet<string> KnownRootKeys = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -115,7 +116,7 @@ static class DiscManifestMigrator
 
         string backupPath = SettingsMigrator.WriteHistoryBackup(resolvedDataDir, "disc_manifest.v1", rawJson);
         string serial = SettingsMigrator.GetString(root!, "serialNumber") ?? SettingsMigrator.GetString(root!, "productCode") ?? DefaultSerialNumber;
-        string moduleId = SettingsMigrator.GetString(root!, "moduleId") ?? DefaultModuleId;
+        string moduleId = NormalizeModuleId(SettingsMigrator.GetString(root!, "moduleId"));
         string? primaryImagePath = ResolvePrimaryImagePath(root!, resolvedDataDir, gameDataDir, out int rootNormCount);
         string? cuePath = NormalizeOptionalContainedPath(SettingsMigrator.GetString(root!, "cueSheetPath"), resolvedDataDir, gameDataDir);
         (JsonArray migratedFiles, int entryNormCount) = MigrateEntries(root!);
@@ -148,7 +149,10 @@ static class DiscManifestMigrator
 
     private static bool NeedsMigration(JsonObject root)
     {
-        if (string.IsNullOrWhiteSpace(SettingsMigrator.GetString(root, "moduleId")) ||
+        string? moduleId = SettingsMigrator.GetString(root, "moduleId");
+        if (string.IsNullOrWhiteSpace(moduleId) ||
+            string.Equals(moduleId, LegacyModuleId, StringComparison.OrdinalIgnoreCase) ||
+            (string.Equals(moduleId, DefaultModuleId, StringComparison.OrdinalIgnoreCase) && !string.Equals(moduleId, DefaultModuleId, StringComparison.Ordinal)) ||
             string.IsNullOrWhiteSpace(SettingsMigrator.GetString(root, "serialNumber")) ||
             SettingsMigrator.TryFindProperty(root, "productCode", out _) ||
             SettingsMigrator.TryFindProperty(root, "ingestedAtUtc", out _) ||
@@ -251,6 +255,15 @@ static class DiscManifestMigrator
     {
         string rel = Path.GetRelativePath(gameDataDir, p);
         return rel.StartsWith("_meta\\", StringComparison.OrdinalIgnoreCase) || rel.StartsWith("_meta/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string NormalizeModuleId(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw) ||
+            string.Equals(raw.Trim(), LegacyModuleId, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(raw.Trim(), DefaultModuleId, StringComparison.OrdinalIgnoreCase))
+            return DefaultModuleId;
+        return raw.Trim();
     }
 
     private static void AddWarn(string msg, List<string> warnings, Action<string>? logWarn) { warnings.Add(msg); logWarn?.Invoke(msg); }

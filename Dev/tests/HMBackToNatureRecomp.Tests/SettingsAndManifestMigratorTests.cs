@@ -6,8 +6,12 @@
 using System.Text.Json.Nodes;
 using Foundation.Core;
 using HMBackToNatureRecomp.Module.Manifests;
+using HMBackToNatureRecomp.Module.Saves;
 using HMBackToNatureRecomp.Module.Settings;
 using Xunit;
+using LauncherDiscManifestMigrator = HMBackToNatureRecomp.Launcher.Manifests.DiscManifestMigrator;
+using LauncherSaveMigrationHelper = HMBackToNatureRecomp.Launcher.Saves.SaveMigrationHelper;
+using LauncherSettingsMigrator = HMBackToNatureRecomp.Launcher.Settings.SettingsMigrator;
 
 namespace HMBackToNatureRecomp.Tests;
 
@@ -44,6 +48,7 @@ public sealed class SettingsAndManifestMigratorTests : IDisposable
 
         JsonObject migrated = JsonNode.Parse(File.ReadAllText(configPath))!.AsObject();
         Assert.Equal(2, migrated["schemaVersion"]!.GetValue<int>());
+        Assert.Equal("reslate", migrated["appId"]!.GetValue<string>());
         Assert.True(migrated["useGlobalFormatRules"]!.GetValue<bool>());
         Assert.False(migrated["isWidescreen16By9"]!.GetValue<bool>());
         Assert.False(migrated["isPgxpEnabled"]!.GetValue<bool>());
@@ -182,5 +187,174 @@ public sealed class SettingsAndManifestMigratorTests : IDisposable
     {
         Assert.Throws<InvalidOperationException>(() =>
             DiscManifestMigrator.NormalizePreloadRelativePath("../escape/rom"));
+    }
+
+    [Fact]
+    public void SettingsMigrator_MigratesLegacyRootPathToConfigDir_NormalizesModesAndPreservesMetadataJson()
+    {
+        string legacyPath = Path.Combine(_tempRoot, "settings.json");
+        string canonicalPath = Path.Combine(_tempRoot, "config", "settings.json");
+        const string legacyJson = """
+        {
+          "schemaVersion": 2,
+          "appId": "restation",
+          "useGlobalFormatRules": true,
+          "frameRateMode": "unlocked",
+          "inputProfileMode": "perGameModern",
+          "controllerDpadMode": "DPADWALKSTICKRUN",
+          "isometricMoveMode": "SCREENSPACE",
+          "keyBindings": { "bindings": { "Cross": 44 } },
+          "metadataJson": {
+            "controllerDpadMode": "stickwalkdpadrun",
+            "isometricMoveMode": "screenspace",
+            "customFlag": "preserved"
+          }
+        }
+        """;
+        File.WriteAllText(legacyPath, legacyJson);
+        File.WriteAllText(legacyPath + ".bak", legacyJson);
+
+        List<string> infos = [];
+        SettingsMigrationReport report = SettingsMigrator.MigrateAllIfNeeded(_tempRoot, canonicalPath, infos.Add);
+
+        Assert.True(report.Migrated);
+        Assert.True(File.Exists(legacyPath));
+        Assert.True(File.Exists(canonicalPath));
+        Assert.True(File.Exists(canonicalPath + ".bak"));
+        Assert.Contains(infos, m => m.Contains("[SETTINGS_MIGRATED]", StringComparison.Ordinal));
+
+        JsonObject upgraded = JsonNode.Parse(File.ReadAllText(canonicalPath))!.AsObject();
+        Assert.Equal("reslate", upgraded["appId"]!.GetValue<string>());
+        Assert.Equal("enhanced", upgraded["frameRateMode"]!.GetValue<string>());
+        Assert.Equal("dpadWalkStickRun", upgraded["controllerDpadMode"]!.GetValue<string>());
+        Assert.Equal("screenSpace", upgraded["isometricMoveMode"]!.GetValue<string>());
+
+        JsonObject meta = upgraded["metadataJson"]!.AsObject();
+        Assert.Equal("stickWalkDpadRun", meta["controllerDpadMode"]!.GetValue<string>());
+        Assert.Equal("screenSpace", meta["isometricMoveMode"]!.GetValue<string>());
+        Assert.Equal("preserved", meta["customFlag"]!.GetValue<string>());
+
+        SettingsMigrationReport second = SettingsMigrator.MigrateAllIfNeeded(_tempRoot, canonicalPath);
+        Assert.False(second.Migrated);
+
+        string moduleCompatPath = Path.Combine(_tempRoot, "compat.json");
+        File.WriteAllText(moduleCompatPath, """
+        {
+          "schemaVersion": 2,
+          "appId": "meadowvalley-backtoearth-slateone-04",
+          "useGlobalFormatRules": true,
+          "frameRateMode": "original",
+          "inputProfileMode": "perGameModern",
+          "controllerDpadMode": "quickActions",
+          "isometricMoveMode": "cropGrid",
+          "keyBindings": { "bindings": { "Cross": 44 } }
+        }
+        """);
+        var compatReport = LauncherSettingsMigrator.MigrateAllIfNeeded(_tempRoot, moduleCompatPath);
+        Assert.False(compatReport.Migrated);
+    }
+
+    [Fact]
+    public void DiscManifestMigrator_NormalizesLegacyModuleIdAndLauncherDefaultModuleId()
+    {
+        string gameData = Path.Combine(_tempRoot, "gamedata");
+        Directory.CreateDirectory(gameData);
+        string discBin = Path.Combine(gameData, "game.bin");
+        File.WriteAllText(discBin, "disc");
+
+        string manifestPath = Path.Combine(gameData, "disc_manifest.json");
+        File.WriteAllText(manifestPath, $$"""
+        {
+          "schemaVersion": 1,
+          "moduleId": "hmbacktonature-recomp",
+          "serialNumber": "SLUS-01115",
+          "primaryImagePath": "{{discBin.Replace("\\", "\\\\")}}",
+          "files": []
+        }
+        """);
+
+        DiscManifestMigrationResult result = DiscManifestMigrator.MigrateIfNeeded(_tempRoot);
+        Assert.True(result.Migrated);
+
+        JsonObject upgraded = JsonNode.Parse(File.ReadAllText(manifestPath))!.AsObject();
+        Assert.Equal("meadowvalley-backtoearth-slateone-04", upgraded["moduleId"]!.GetValue<string>());
+
+        var second = LauncherDiscManifestMigrator.MigrateIfNeeded(_tempRoot);
+        Assert.False(second.Migrated);
+
+        File.WriteAllText(manifestPath, $$"""
+        {
+          "schemaVersion": 1,
+          "serialNumber": "SLUS-01115",
+          "primaryImagePath": "{{discBin.Replace("\\", "\\\\")}}",
+          "files": []
+        }
+        """);
+        var launcherDefaultResult = LauncherDiscManifestMigrator.MigrateIfNeeded(_tempRoot);
+        Assert.True(launcherDefaultResult.Migrated);
+        JsonObject launcherUpgraded = JsonNode.Parse(File.ReadAllText(manifestPath))!.AsObject();
+        Assert.Equal("meadowvalley-backtoearth-slateone-04", launcherUpgraded["moduleId"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void SaveMigrationHelper_CopiesLegacyMemcardsByPriorityAndQuickSavesNonDestructively()
+    {
+        string memcardsDir = Path.Combine(_tempRoot, "memcards");
+        string savesDir = Path.Combine(_tempRoot, "saves");
+        Directory.CreateDirectory(memcardsDir);
+        Directory.CreateDirectory(savesDir);
+
+        // Slot 1: empty 0-byte hmbacktonature-recomp candidate must be skipped in favor of valid SLUS-01115 over memcard_slot1
+        string emptySlot1 = Path.Combine(memcardsDir, "memcard_hmbacktonature-recomp_slot1.mcr");
+        string slusSlot1 = Path.Combine(savesDir, "memcard_SLUS-01115_slot1.mcr");
+        string bareSlot1 = Path.Combine(memcardsDir, "memcard_slot1.mcr");
+        File.WriteAllBytes(emptySlot1, Array.Empty<byte>());
+        File.WriteAllText(slusSlot1, "slus-slot1-card");
+        File.WriteAllText(bareSlot1, "bare-slot1-card");
+
+        // Slot 2: valid hmbacktonature-recomp beats SLUS-01115
+        string legacySlot2 = Path.Combine(savesDir, "memcard_hmbacktonature-recomp_slot2.mcr");
+        string slusSlot2 = Path.Combine(memcardsDir, "memcard_SLUS-01115_slot2.mcr");
+        File.WriteAllText(legacySlot2, "legacy-slot2-card");
+        File.WriteAllText(slusSlot2, "slus-slot2-card");
+
+        // Quick-saves: hmbacktonature-recomp beats SLUS-01115; existing canonical slot1 is never overwritten
+        string legacyRst0 = Path.Combine(savesDir, "hmbacktonature-recomp_slot0.rst");
+        string slusRst0 = Path.Combine(savesDir, "SLUS-01115_slot0.rst");
+        string canonicalRst1 = Path.Combine(savesDir, "meadowvalley-backtoearth-slateone-04_slot1.rst");
+        string slusRst1 = Path.Combine(savesDir, "SLUS-01115_slot1.rst");
+        string slusRst2 = Path.Combine(savesDir, "SLUS-01115_slot2.rst");
+        File.WriteAllText(legacyRst0, "legacy-rst-0");
+        File.WriteAllText(slusRst0, "slus-rst-0");
+        File.WriteAllText(canonicalRst1, "existing-canonical-rst-1");
+        File.WriteAllText(slusRst1, "slus-rst-1-should-not-overwrite");
+        File.WriteAllText(slusRst2, "slus-rst-2");
+
+        List<string> infos = [];
+        SaveMigrationReport report = SaveMigrationHelper.MigrateLegacySavesAndMemcardsIfNeeded(_tempRoot, infos.Add);
+
+        Assert.Equal(2, report.CopiedMemcards);
+        Assert.Equal(2, report.CopiedQuickSaves);
+        Assert.Empty(report.Warnings);
+        Assert.Equal(4, infos.Count(m => m.Contains("[SAVE_MIGRATED]", StringComparison.Ordinal)));
+
+        string canonSlot1 = Path.Combine(memcardsDir, "memcard_meadowvalley-backtoearth-slateone-04_slot1.mcr");
+        string canonSlot2 = Path.Combine(memcardsDir, "memcard_meadowvalley-backtoearth-slateone-04_slot2.mcr");
+        Assert.Equal("slus-slot1-card", File.ReadAllText(canonSlot1));
+        Assert.Equal("legacy-slot2-card", File.ReadAllText(canonSlot2));
+        Assert.True(File.Exists(slusSlot1));
+        Assert.True(File.Exists(legacySlot2));
+
+        Assert.Equal("legacy-rst-0", File.ReadAllText(Path.Combine(savesDir, "meadowvalley-backtoearth-slateone-04_slot0.rst")));
+        Assert.Equal("existing-canonical-rst-1", File.ReadAllText(canonicalRst1));
+        Assert.Equal("slus-rst-2", File.ReadAllText(Path.Combine(savesDir, "meadowvalley-backtoearth-slateone-04_slot2.rst")));
+        Assert.True(File.Exists(legacyRst0));
+        Assert.True(File.Exists(slusRst2));
+
+        // Idempotent re-run via Launcher SaveMigrationHelper must not overwrite or duplicate
+        var second = LauncherSaveMigrationHelper.MigrateLegacySavesAndMemcardsIfNeeded(_tempRoot);
+        Assert.Equal(0, second.CopiedMemcards);
+        Assert.Equal(0, second.CopiedQuickSaves);
+        Assert.Empty(Directory.GetFiles(_tempRoot, "*.tmp", SearchOption.AllDirectories));
     }
 }
