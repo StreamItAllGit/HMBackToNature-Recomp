@@ -1,17 +1,23 @@
 // @module: HMBackToNatureRecomp.Tests.AotRecipeAndCacheTests
-// @purpose: Validates clean-room aot-recipe.json integrity, AotCacheManager caching, --jit-bringup assert unwinding, and collectible ALC unloading.
-// @depends-on: xunit, reEngine.Core.Aot, reStation.Contracts, HMBackToNatureRecomp.Module
+// @purpose: Validates clean-room aot-recipe.json integrity, AotCacheManager caching, TextScopedOverlayModuleAdapter, --jit-bringup assert unwinding, and collectible ALC unloading.
+// @depends-on: xunit, reEngine.Core.Aot, reStation.Contracts, reStation.Core, HMBackToNatureRecomp.Module
 // @exports: AotRecipeAndCacheTests
 
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
+using System.Security.Cryptography;
 using HMBackToNatureRecomp.Module;
+using HMBackToNatureRecomp.Module.Adapters;
 using HMBackToNatureRecomp.Module.Contracts;
 using HMBackToNatureRecomp.Module.Hooks;
 using reEngine.Core.Aot;
 using reStation.Contracts;
+using reStation.Core;
+using reStation.Core.Aot;
+using reStation.Core.Cpu;
+using reStation.Core.Gpu;
 using Xunit;
 
 namespace HMBackToNatureRecomp.Tests;
@@ -29,7 +35,7 @@ public sealed class AotRecipeAndCacheTests : IDisposable
     }
 
     [Fact]
-    public void AdjacentAotRecipe_Loads14ExecutablesAnd3811UniqueEntryPoints()
+    public void AdjacentAotRecipe_Loads14ExecutablesAndSeededUniqueEntryPoints()
     {
         ReStationModuleManifest manifest = Slus01115ModuleConstants.CreateDefaultManifest();
         AotRecipeSpec? recipe = Slus01115MediaAndAotHelper.TryLoadAdjacentAotRecipe(manifest);
@@ -38,22 +44,96 @@ public sealed class AotRecipeAndCacheTests : IDisposable
         recipe!.Validate(Slus01115ModuleConstants.ModuleId);
 
         Assert.Equal("ps1", recipe.PlatformId);
+        Assert.Equal("meadowvalley-backtoearth-slateone-04", recipe.ModuleId);
         Assert.Equal(Slus01115ModuleConstants.ModuleId, recipe.ModuleId);
+        Assert.Equal("meadowvalley-backtoearth-slateone-04.Generated.dll", recipe.GeneratedCacheAssemblyName);
         Assert.Equal("SLUS-01115", recipe.DiscSerial);
         Assert.Equal("aotWithJitFallback", recipe.ExecutionTierMode);
-        Assert.Equal("psx_r3000a", recipe.SleighSpecId);
+        Assert.Equal("MIPS:LE:32:R3000A_GTE", recipe.SleighSpecId);
         Assert.Equal("R3000A", recipe.TargetArchitecture);
         Assert.True(recipe.LittleEndian);
         Assert.Equal("SLUS_011.15", recipe.PrimaryBootExecutable);
         Assert.Equal(14, recipe.Executables.Count);
-        Assert.Equal(3811, recipe.EntryAddresses.Count);
-        Assert.Equal(3811, recipe.EntryAddresses.Distinct().Count());
+        Assert.True(recipe.EntryAddresses.Count > 3811);
+        Assert.Equal(recipe.EntryAddresses.Count, recipe.EntryAddresses.Distinct().Count());
+        Assert.Equal(recipe.EntryAddresses, recipe.EntryAddresses.OrderBy(a => a).ToArray());
 
         AotRecipeExecutableSpec resident = Assert.Single(recipe.Executables, e => e.BootExePath == "SLUS_011.15");
         Assert.Equal(Slus01115ModuleConstants.ResidentRamBase, resident.LoadAddress);
         Assert.Equal(Slus01115ModuleConstants.ResidentPc0, resident.EntryAddress);
+        Assert.Contains(0x8002C5B8U, recipe.EntryAddresses);
         Assert.Contains(Slus01115ModuleConstants.ResidentPc0, recipe.EntryAddresses);
         Assert.Contains(Slus01115SubTickHook.HmGpuSwapBuffersAndDrawOtPc, recipe.EntryAddresses);
+    }
+
+    [Fact]
+    public void TextScopedOverlayModuleAdapter_Part11AndPart27_ExposeTextBoundsAndIgnoreMutableDataTailWrites()
+    {
+        Slus01115BinarySpec part11 = Slus01115ModuleConstants.TryGetBinaryByExeId(Slus01115ModuleConstants.CorePart11ExeId)!;
+        Slus01115BinarySpec part27 = Slus01115ModuleConstants.TryGetBinaryByExeId(10)!;
+        Assert.Equal(0x800BBC34U, part11.TextStartAddress);
+        Assert.Equal(416_588, part11.TextSizeBytes);
+        Assert.Equal(0x800B7EECU, part27.TextStartAddress);
+        Assert.Equal(11_636, part27.TextSizeBytes);
+
+        var raw11 = new TestOverlayModule(3, "OVL_part11_id06.EXE", 0x800B7E20U, 0x8012DE20U, 483_328, "fullslice", 0x800BBC34U);
+        var wrapped11 = Assert.IsType<TextScopedOverlayModuleAdapter>(Slus01115MediaAndAotHelper.WrapOverlayIfKnown(raw11));
+        Assert.Same(wrapped11, Slus01115MediaAndAotHelper.WrapOverlayIfKnown(wrapped11));
+        Assert.Equal(0x800BBC34U, wrapped11.LoadRamAddress);
+        Assert.Equal(416_588, wrapped11.ContentSizeBytes);
+        Assert.Equal(part11.TextSha256Hex, wrapped11.ContentSha256Hex);
+        Assert.Equal(3, wrapped11.ExeId);
+        Assert.Equal(raw11.ExeName, wrapped11.ExeName);
+        Assert.Equal(raw11.TextStart, wrapped11.TextStart);
+        Assert.Equal(raw11.TextEnd, wrapped11.TextEnd);
+        Assert.True(wrapped11.ContainsCompiledEntry(0x800BBC34U));
+        Assert.True(wrapped11.TryExecuteFunction(new TestStubCpu(), 0x800BBC34U));
+        Assert.Equal(1, raw11.ExecuteCount);
+
+        var raw27 = new TestOverlayModule(10, "OVL_part27_id0c.EXE", 0x800B7E20U, 0x800C5E20U, 57_344, "fullslice27", 0x800B7EECU);
+        var wrapped27 = Assert.IsType<TextScopedOverlayModuleAdapter>(Slus01115MediaAndAotHelper.WrapOverlayIfKnown(raw27));
+        Assert.Equal(0x800B7EECU, wrapped27.LoadRamAddress);
+        Assert.Equal(11_636, wrapped27.ContentSizeBytes);
+        Assert.Equal(part27.TextSha256Hex, wrapped27.ContentSha256Hex);
+
+        using var backend = new SoftwareCpuRenderBackend();
+        using var cpu = new PsxCpu(new RecompSettings { BackendId = PsxRenderBackendIds.Software }, _tempRoot, backend);
+        Span<byte> textRam = cpu.Ram.Slice((int)(0x800BBC34U & 0x001F_FFFFU), 416_588);
+        textRam.Fill(0x5A);
+        string synthSha = Convert.ToHexString(SHA256.HashData(textRam)).ToLowerInvariant();
+        var scoped11 = new TextScopedOverlayModuleAdapter(raw11, part11 with { TextSha256Hex = synthSha });
+        cpu.RegisterModule(scoped11);
+
+        Assert.True(cpu.HasCompiledEntry(0x800BBC34U));
+        Assert.Equal(1L, cpu.OverlayHashComputations);
+
+        // Mutate Part 11 .data and .bss tail overlap; .text SHA-256 and cache must remain valid.
+        cpu.Write32(Slus01115ModuleConstants.Part11UiStateAddr, 0x12345678U);
+        cpu.Write32(Slus01115ModuleConstants.HudInventoryStateAddr, 0xCAFEBABEU);
+        cpu.Write32(Slus01115ModuleConstants.Part11BssTailOverlapStart, 0xDEAD0001U);
+        cpu.Write32(Slus01115ModuleConstants.Part11BssTailOverlapEnd - 4U, 0xDEAD0002U);
+        Assert.True(cpu.HasCompiledEntry(0x800BBC34U));
+        Assert.Equal(1L, cpu.OverlayHashComputations);
+
+        // Mutating inside Part 11 .text must invalidate the overlay match.
+        cpu.Write32(0x800BBC34U, 0xFFFFFFFFU);
+        Assert.False(cpu.HasCompiledEntry(0x800BBC34U));
+        Assert.Equal(2L, cpu.OverlayHashComputations);
+    }
+
+    [Fact]
+    public void Slus01115MediaAndAotHelper_CompanionCandidatePriority_StartsWithRecipeAndModuleId()
+    {
+        var recipe = new AotRecipeSpec { GeneratedCacheAssemblyName = "custom-cache.Generated.dll" };
+        IReadOnlyList<string> candidates = Slus01115MediaAndAotHelper.BuildCompanionCandidateNames(recipe);
+        Assert.Equal(
+            [
+                "custom-cache.Generated",
+                "meadowvalley-backtoearth-slateone-04.Generated",
+                "hmbacktonature-recomp.Generated",
+                "HMBackToNatureRecomp.Generated"
+            ],
+            candidates);
     }
 
     [Fact]
@@ -62,12 +142,12 @@ public sealed class AotRecipeAndCacheTests : IDisposable
         string dataDir = Path.Combine(_tempRoot, "data");
         Directory.CreateDirectory(dataDir);
 
-        string fakeDll = Path.Combine(_tempRoot, "HMBackToNatureRecomp.Generated.dll");
+        string fakeDll = Path.Combine(_tempRoot, "meadowvalley-backtoearth-slateone-04.Generated.dll");
         await File.WriteAllBytesAsync(fakeDll, [0x4D, 0x5A, 0x90, 0x00, 0x01, 0x02, 0x03, 0x04]);
 
         var mgr = new AotCacheManager(dataDir);
-        var keyV1 = new AotCacheKey("hmbacktonature-recomp", "abc123def4567890abc123def4567890", "reStation", "0.2.7", "0.2.0");
-        var keyOld = new AotCacheKey("hmbacktonature-recomp", "old0000000000000old0000000000000", "reStation", "0.2.1", "0.1.1");
+        var keyV1 = new AotCacheKey("meadowvalley-backtoearth-slateone-04", "abc123def4567890abc123def4567890", "reSlate", "0.3.0", "0.3.0");
+        var keyOld = new AotCacheKey("meadowvalley-backtoearth-slateone-04", "old0000000000000old0000000000000", "reStation", "0.2.7", "0.2.0");
 
         AotCompileResult storedOld = await mgr.StoreCompiledAssemblyAsync(keyOld, fakeDll);
         Assert.True(storedOld.Success);
@@ -81,7 +161,7 @@ public sealed class AotRecipeAndCacheTests : IDisposable
         Assert.NotNull(loaded);
         Assert.Equal(storedCurrent.Entry.AssemblySha256, loaded!.AssemblySha256);
 
-        int evicted = await mgr.EvictStaleEntriesAsync("hmbacktonature-recomp", keyV1);
+        int evicted = await mgr.EvictStaleEntriesAsync("meadowvalley-backtoearth-slateone-04", keyV1);
         Assert.True(evicted >= 1);
         Assert.Null(await mgr.TryGetEntryAsync(keyOld));
         Assert.NotNull(await mgr.TryGetEntryAsync(keyV1));
@@ -91,7 +171,7 @@ public sealed class AotRecipeAndCacheTests : IDisposable
         {
             zip.CreateEntry("module.recomp.json");
             zip.CreateEntry("aot-recipe.json");
-            zip.CreateEntry("HMBackToNatureRecomp.recomp.dll");
+            zip.CreateEntry("MeadowValley-BackToEarth-SlateOne-04.recomp.dll");
         }
         Assert.True(mgr.ValidateCleanRoomRecompPackage(cleanArchive).IsClean);
 
@@ -100,7 +180,7 @@ public sealed class AotRecipeAndCacheTests : IDisposable
         {
             zip.CreateEntry("module.recomp.json");
             zip.CreateEntry("aot-recipe.json");
-            zip.CreateEntry("HMBackToNatureRecomp.Generated.dll");
+            zip.CreateEntry("meadowvalley-backtoearth-slateone-04.Generated.dll");
         }
         CleanRoomRecompCheckResult dirtyResult = mgr.ValidateCleanRoomRecompPackage(dirtyArchive);
         Assert.False(dirtyResult.IsClean);
@@ -149,7 +229,7 @@ public sealed class AotRecipeAndCacheTests : IDisposable
     public void ModuleAssembly_ReferencesHostCompatibleSharedAssemblyVersions()
     {
         string repoRoot = ArchitectureAndHygieneTests.FindRepoRoot();
-        string libReStationDir = Path.Combine(repoRoot, "Dev", "lib", "reStation");
+        string libReSlateDir = Path.Combine(repoRoot, "Dev", "lib", "reSlate");
         Dictionary<string, AssemblyName> referenced = typeof(HMBackToNatureGameModule).Assembly
             .GetReferencedAssemblies()
             .ToDictionary(a => a.Name!, StringComparer.OrdinalIgnoreCase);
@@ -165,8 +245,8 @@ public sealed class AotRecipeAndCacheTests : IDisposable
 
         foreach (string asmName in sharedHostAssemblies)
         {
-            string hostDllPath = Path.Combine(libReStationDir, asmName + ".dll");
-            Assert.True(File.Exists(hostDllPath), $"Missing shared host assembly in Dev/lib/reStation: {hostDllPath}");
+            string hostDllPath = Path.Combine(libReSlateDir, asmName + ".dll");
+            Assert.True(File.Exists(hostDllPath), $"Missing shared host assembly in Dev/lib/reSlate: {hostDllPath}");
             Version? hostVer = AssemblyName.GetAssemblyName(hostDllPath).Version;
             Assert.NotNull(hostVer);
 
@@ -174,7 +254,7 @@ public sealed class AotRecipeAndCacheTests : IDisposable
             {
                 Assert.NotNull(refAsm.Version);
                 Assert.True(refAsm.Version! <= hostVer,
-                    $"Module references {asmName} v{refAsm.Version}, which exceeds reStation host ABI v{hostVer}.");
+                    $"Module references {asmName} v{refAsm.Version}, which exceeds reSlate host ABI v{hostVer}.");
             }
         }
     }
@@ -212,6 +292,22 @@ public sealed class AotRecipeAndCacheTests : IDisposable
         }
     }
 
+    private sealed class TestOverlayModule(
+        int exeId, string exeName, uint textStart, uint textEnd, int sizeBytes, string shaHex, uint knownEntryPc)
+        : IOverlayRecompModule, IRecompCompiledEntryLookup
+    {
+        public int ExecuteCount { get; private set; }
+        public int ExeId => exeId;
+        public string ExeName => exeName;
+        public uint TextStart => textStart;
+        public uint TextEnd => textEnd;
+        public uint LoadRamAddress => textStart;
+        public int ContentSizeBytes => sizeBytes;
+        public string ContentSha256Hex => shaHex;
+        public bool ContainsCompiledEntry(uint pc) => pc == knownEntryPc;
+        public bool TryExecuteFunction(IReStationCpu cpu, uint pc) { ExecuteCount++; return pc == knownEntryPc; }
+    }
+
     private sealed class TestStubCpu : IReStationCpuEx
     {
         private readonly byte[] _ram = new byte[2 * 1024 * 1024];
@@ -233,7 +329,6 @@ public sealed class AotRecipeAndCacheTests : IDisposable
         public uint UnwindTargetPc { get; set; }
         public bool SkipPolygonRasterization { get; set; }
         public long SubTickDeadlineCycle { get; set; }
-
         public byte Read8(uint address) => _ram[(int)(address & 0x1FFFFFU)];
         public ushort Read16(uint address) => BitConverter.ToUInt16(_ram, (int)(address & 0x1FFFFEU));
         public uint Read32(uint address) => BitConverter.ToUInt32(_ram, (int)(address & 0x1FFFFCU));

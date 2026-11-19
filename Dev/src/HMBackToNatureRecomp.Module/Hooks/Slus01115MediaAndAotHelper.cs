@@ -1,6 +1,6 @@
 // @module: HMBackToNatureRecomp.Module.Hooks.Slus01115MediaAndAotHelper
 // @purpose: Clean-room aot-recipe.json loader, collectible-safe companion AOT module registrar, and fail-closed BYO disc/extracted media staging helper.
-// @depends-on: System.Reflection, System.Runtime.Loader, System.Security.Cryptography, System.Text.Json, Foundation.Core, Foundation.Retro, reStation.Contracts, reStation.Core, HMBackToNatureRecomp.Module.Contracts
+// @depends-on: System.Reflection, System.Runtime.Loader, System.Security.Cryptography, System.Text.Json, Foundation.Core, Foundation.Retro, reStation.Contracts, reStation.Core, HMBackToNatureRecomp.Module.Adapters, HMBackToNatureRecomp.Module.Contracts
 // @exports: Slus01115MediaAndAotHelper
 
 using System.Reflection;
@@ -9,6 +9,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Foundation.Core;
 using Foundation.Retro;
+using HMBackToNatureRecomp.Module.Adapters;
 using HMBackToNatureRecomp.Module.Contracts;
 using reStation.Contracts;
 using reStation.Core;
@@ -56,6 +57,7 @@ public static class Slus01115MediaAndAotHelper
 
         var seen = new HashSet<(bool IsOverlay, int ExeId, uint TextStart)>();
         var ordered = modules
+            .Select(WrapOverlayIfKnown)
             .Where(m => seen.Add((m is IOverlayRecompModule, m.ExeId, m.TextStart)))
             .OrderBy(m => m is IOverlayRecompModule ? 1 : 0).ThenBy(m => m.ExeId).ThenBy(m => m.TextStart).ToList();
 
@@ -63,6 +65,17 @@ public static class Slus01115MediaAndAotHelper
         foreach (IRecompModule module in ordered) { if (module is IOverlayRecompModule) overlayCount++; host.RegisterModule(module); }
         (host.Cpu as PsxCpu)?.Logger?.Info("AOT", $"Registered {ordered.Count} compiled module(s) ({overlayCount} overlay(s)) from '{companion.GetName().Name}'.");
         return ordered.Count;
+    }
+
+    internal static IRecompModule WrapOverlayIfKnown(IRecompModule module)
+    {
+        if (module is IOverlayRecompModule ovl &&
+            ovl is not TextScopedOverlayModuleAdapter &&
+            Slus01115ModuleConstants.TryGetBinaryByExeId(ovl.ExeId) is { IsOverlay: true } spec)
+        {
+            return new TextScopedOverlayModuleAdapter(ovl, spec);
+        }
+        return module;
     }
 
     /// <summary>Stages or SHA-256-verifies BYO media into <see cref="IReStationHost.GameDataDirectory"/> from <c>disc</c> or <c>rom</c> folders.</summary>
@@ -113,12 +126,26 @@ public static class Slus01115MediaAndAotHelper
         foreach (string dir in candidates) { string full = Path.GetFullPath(dir); if (seen.Add(full) && Directory.Exists(full)) yield return full; }
     }
 
+    internal static IReadOnlyList<string> BuildCompanionCandidateNames(AotRecipeSpec? recipe)
+    {
+        string? recipeName = string.IsNullOrWhiteSpace(recipe?.GeneratedCacheAssemblyName) ? null : Path.GetFileNameWithoutExtension(recipe.GeneratedCacheAssemblyName.Trim());
+        return new[]
+            {
+                recipeName,
+                $"{Slus01115ModuleConstants.ModuleId}.Generated",
+                "hmbacktonature-recomp.Generated",
+                "HMBackToNatureRecomp.Generated"
+            }
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Cast<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     private static Assembly? FindCompanionAssembly(AssemblyLoadContext? alc, Assembly entryAsm, AotRecipeSpec? recipe)
     {
         if (alc is null) return null;
-        string? recipeName = string.IsNullOrWhiteSpace(recipe?.GeneratedCacheAssemblyName) ? null : Path.GetFileNameWithoutExtension(recipe.GeneratedCacheAssemblyName.Trim());
-        var candidates = new[] { recipeName, $"{Slus01115ModuleConstants.ModuleId}.Generated", "HMBackToNatureRecomp.Generated" }
-            .Where(s => !string.IsNullOrWhiteSpace(s)).Cast<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        IReadOnlyList<string> candidates = BuildCompanionCandidateNames(recipe);
 
         foreach (string name in candidates)
             if (alc.Assemblies.FirstOrDefault(a => string.Equals(a.GetName().Name, name, StringComparison.OrdinalIgnoreCase) && DefinesModules(a)) is { } hit) return hit;
