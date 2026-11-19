@@ -31,17 +31,20 @@ public sealed class Slus01115InputProfile : IModuleInputProfileProvider
 
     private const uint OverlayMainGameplay = 2U;
     private const uint OverlayAltGameplay = 6U;
-    private const uint PlayerStatusLockMask = 0x20000000U;
+    private const uint OverlayLoadContinueGameplay = 0x0EU;
+    private const uint OverlayMinigameReturnGameplay = 0x0FU;
+    private const uint OverlayMorningGameplay = 0x13U;
+    private const uint OverlayPostIntroGameplay = 0x14U;
 
     /// <summary>Shared singleton instance consumed by the game module and host input router.</summary>
     public static Slus01115InputProfile Instance { get; } = new();
 
     private static readonly IReadOnlyList<GameActionDescriptor> s_actions =
     [
-        new("moveUp", "Move Up", [26, 82], [], PadUp, PadUp),
-        new("moveDown", "Move Down", [22, 81], [], PadDown, PadDown),
-        new("moveLeft", "Move Left", [4, 80], [], PadLeft, PadLeft),
-        new("moveRight", "Move Right", [7, 79], [], PadRight, PadRight),
+        new("moveUp", "Move Up", [26, 82], [GamepadBindingCode.DPadUp], PadUp, PadUp),
+        new("moveDown", "Move Down", [22, 81], [GamepadBindingCode.DPadDown], PadDown, PadDown),
+        new("moveLeft", "Move Left", [4, 80], [GamepadBindingCode.DPadLeft], PadLeft, PadLeft),
+        new("moveRight", "Move Right", [7, 79], [GamepadBindingCode.DPadRight], PadRight, PadRight),
         new("primaryAttack", "Use / Tool", [KeyBindingsConfig.MouseLeft, 6], [GamepadBindingCode.West, GamepadBindingCode.RT], PadSquare, 0),
         new("interact", "Interact", [8, 44, KeyBindingsConfig.MouseRight], [GamepadBindingCode.South], PadCross, 0),
         new("useItem", "Pocket / Bag", [20, 9], [GamepadBindingCode.East], PadR1, 0),
@@ -49,11 +52,11 @@ public sealed class Slus01115InputProfile : IModuleInputProfileProvider
         new("sprint", "Run / Sprint", [225, 226], [GamepadBindingCode.L3], PadCircle, 0),
         new("cyclePrev", "Prev Slot", [KeyBindingsConfig.MouseWheelUp, 47, 30], [GamepadBindingCode.LB], 0, PadL1),
         new("cycleNext", "Next Slot", [KeyBindingsConfig.MouseWheelDown, 48, 31], [GamepadBindingCode.RB], 0, PadR1),
-        new("callMount", "Whistle Horse", [11], [GamepadBindingCode.DPadUp], 0, 0),
-        new("callCompanion", "Whistle Dog", [10], [GamepadBindingCode.DPadDown], 0, 0),
+        new("callMount", "Whistle Horse", [11], [], 0, 0),
+        new("callCompanion", "Whistle Dog", [10], [], 0, 0),
         new("inventory", "Rucksack", [43, 12, 5], [GamepadBindingCode.North], PadTriangle, PadTriangle),
-        new("journal", "Farm Status", [13, 14], [GamepadBindingCode.R3, GamepadBindingCode.DPadRight], 0, 0),
-        new("map", "Town Map", [16, 17], [GamepadBindingCode.Back, GamepadBindingCode.Touchpad, GamepadBindingCode.DPadLeft], 0, PadSelect),
+        new("journal", "Farm Status", [13, 14], [GamepadBindingCode.R3], 0, 0),
+        new("map", "Town Map", [16, 17], [GamepadBindingCode.Back, GamepadBindingCode.Touchpad], 0, 0),
         new("pause", "System Menu", [41, 19], [GamepadBindingCode.Start], PadStart, PadStart),
         new("menuConfirm", "Confirm", [8, 40, 44], [GamepadBindingCode.South, GamepadBindingCode.Start], 0, PadCross),
         new("menuCancel", "Cancel", [KeyBindingsConfig.MouseRight, 42], [GamepadBindingCode.East], 0, PadCircle),
@@ -100,12 +103,19 @@ public sealed class Slus01115InputProfile : IModuleInputProfileProvider
 
         uint activeOverlayId = cpu.Read32(Slus01115ModuleConstants.ActiveOverlayIdAddr);
         uint submodeState = cpu.Read32(Slus01115ModuleConstants.SubmodeStateAddr);
-        bool inMainOverlay = (activeOverlayId == OverlayMainGameplay && submodeState == 0U)
-                          || (activeOverlayId == OverlayAltGameplay && (submodeState == 0U || submodeState == 4U));
+        bool inMainOverlay = activeOverlayId is OverlayMainGameplay
+                                               or OverlayAltGameplay
+                                               or OverlayLoadContinueGameplay
+                                               or OverlayMinigameReturnGameplay
+                                               or OverlayMorningGameplay
+                                               or OverlayPostIntroGameplay
+                          && submodeState is 0U or 2U or 4U;
         if (!inMainOverlay)
             return false;
 
-        if (cpu.Read32(Slus01115ModuleConstants.DialogueActiveAddr) != 0U)
+        if (cpu.Read8(Slus01115ModuleConstants.DialogueActiveAddr) != 0)
+            return false;
+        if ((cpu.Read32(Slus01115ModuleConstants.CoreEngineFlags0Addr) & Slus01115ModuleConstants.CoreEngineUiModalMask) != 0U)
             return false;
         if (cpu.Read32(Slus01115ModuleConstants.HudInventoryStateAddr) != 0U)
             return false;
@@ -116,8 +126,6 @@ public sealed class Slus01115InputProfile : IModuleInputProfileProvider
         if (cpu.Read16(Slus01115ModuleConstants.Part11MapUiModalAddr) != 0)
             return false;
         if (cpu.Read32(Slus01115ModuleConstants.Part11UiMenuModeAddr) != 0U)
-            return false;
-        if ((cpu.Read32(Slus01115ModuleConstants.PlayerStatusFlagsAddr) & PlayerStatusLockMask) != 0U)
             return false;
 
         return true;

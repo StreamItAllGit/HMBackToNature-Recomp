@@ -33,7 +33,7 @@ public static class Slus01115ModuleConstants
     public const string Title = "MeadowValley BackToEarth (SlateOne) 04";
     public const string DisplayName = "MeadowValley BackToEarth (SlateOne) 04 (SLUS-01115)";
     public const string PlatformId = "ps1";
-    public const string Version = "0.3.0";
+    public const string Version = "0.3.2";
     public const string EngineId = "reSlate";
     public const string EngineVersion = "0.3.0";
     public const string CompatibleEngineTrack = "0.3.x";
@@ -75,9 +75,11 @@ public static class Slus01115ModuleConstants
     public const uint VSyncStrideAddr = 0x8005E274U; // 0($gp)
     public const uint ActiveOverlayIdAddr = 0x8005E39CU;
     public const uint SubmodeStateAddr = 0x80070CC0U; // 0 in case 2; 4 in case 6
-    public const uint DialogueActiveAddr = 0x8005E4B4U; // HmDialogueBoxCtx.active_flag
+    public const uint DialogueActiveAddr = 0x8006C904U; // g_core_submode_state (u8: 0 = idle, 1..6 = dialogue window open/closing)
+    public const uint CoreEngineFlags0Addr = 0x8006C844U; // g_core_engine_flags0 (0x18000000 = Part 11 UI modal/menu/transition lock)
+    public const uint CoreEngineUiModalMask = 0x18000000U;
     public const uint PadHeldStateAddr = 0x8005E874U; // HmPadState.held
-    public const uint PlayerStatusFlagsAddr = 0x80071A6CU; // lock bit 0x20000000
+    public const uint PlayerStatusFlagsAddr = 0x80071A6CU; // g_core_player_state.flags (0x20000000 = free-roam action anim substate, not modal UI)
     public const uint Part11UiStateAddr = 0x80126FE0U; // u32
     public const uint Part11UiMenuModeAddr = 0x801273DCU; // s32
     public const uint Part11MapUiModalAddr = 0x80128420U; // u16

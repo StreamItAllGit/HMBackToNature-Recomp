@@ -216,12 +216,12 @@ function Build-EndUserDocMap([string]$RootDir, [string]$DevDir, [string]$Version
     $rawNotes = (@'
 # MeadowValley BackToEarth (SlateOne) 04 Recomp - Release v__VER__
 
-Clean-room SLUS-01115 PS1 static recompilation module on `reEngine v0.3.0` + `reSlate v0.3.0` (`AllowAutoStart = false`, zero retail assets).
+Clean-room SLUS-01115 PS1 static recompilation module on `reEngine v0.3.0` + `reSlate v0.3.0-hf.2` (`AllowAutoStart = false`, zero retail assets).
 
 ## Highlights
-- Suite-first Setup installation path resolution, interactive folder auto-sorting, automatic misnested `v0.3.0` self-healing & `LastInstallBaseDir` recovery, and `reSlate v0.3.0-hf.1` launcher SemVer precedence.
-- Authentic `30 Hz` (`VSync(2)`) guest gameplay/title cadence (locking `60 Hz` SPU `44.1 kHz` audio) and Title `PRESS START` -> Menu transition click/button release latch.
-- Declarative Standard setup wizard (`Lightweight` vs. `Full` offline `reEngine v0.3.0` + `reSlate v0.3.0` bundle) and canonical `data\config\settings.json`.
+- Bundled `reSlate v0.3.0-hf.2` engine upgrade: fixes intermediate VBlank `< 64`-cycle clamp crashes, unlocks full KB/M + controller + `LT`/`RT` rebinding across all 3 tiers (`Global 1:1`, `Game 1:1`, `Modern PC`), fixes Modern PC `D-Pad` menu navigation & move defaults, honors `30 FPS` decimation & `60–240+ / Max` host presentation pacing (`F3` HUD), and clarifies `"VSync (Caps to Monitor Hz)"`.
+- Suite-first Setup installation path resolution, interactive folder auto-sorting, automatic misnested self-healing & `LastInstallBaseDir` recovery, and `-hf.<n>` launcher SemVer precedence.
+- Declarative Standard setup wizard (`Lightweight` vs. `Full` offline `reEngine v0.3.0` + `reSlate v0.3.0-hf.2` bundle) and canonical `data\config\settings.json`.
 - `.decomp` AOT seed alignment including `0x8002C5B8`, `.text`-scoped overlay SHA-256 verification (`Part 11` / `Part 27`), and automatic non-destructive legacy `.mcr` / `.rst` save migration into `data\memcards\` & `data\saves\`.
 - Gameplay `ControlOptions` (`controllerDpadMode`, `isometricMoveMode`) exposed in `F1 -> Controls`, `Esc` pause separation, and analog stick preservation.
 '@).Replace('__VER__', $Version)

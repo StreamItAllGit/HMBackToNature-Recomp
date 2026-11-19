@@ -308,6 +308,15 @@
         <member name="P:reStation.Contracts.NativeGameActionContext.ModuleOptions">
             <summary>Per-game option overrides resolved from Standard 18 <c>metadataJson</c>.</summary>
         </member>
+        <member name="P:reStation.Contracts.NativeGameActionContext.GamepadButtonsMask">
+            <summary>Bitmask indexed by <c>code - GamepadBindingCode.MinCode</c> for currently pressed SDL3 gamepad controls.</summary>
+        </member>
+        <member name="P:reStation.Contracts.NativeGameActionContext.KbmMoveMask">
+            <summary>Directional bitmask driven by bound KBM/mouse move actions (<c>1=Up, 2=Down, 4=Left, 8=Right</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.NativeGameActionContext.ControllerDpadClaimedByNonMoveMask">
+            <summary>Directional bitmask of D-pad inputs claimed by non-move Modern PC actions (<c>1=DPadUp, 2=DPadDown, 4=DPadLeft, 8=DPadRight</c>).</summary>
+        </member>
         <member name="M:reStation.Contracts.NativeGameActionContext.GetOption(System.String,System.String)">
             <summary>Reads a game-specific option override or falls back to <paramref name="defaultValue"/>.</summary>
         </member>

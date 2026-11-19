@@ -157,11 +157,19 @@ public sealed class InputProfileAndControlsTests
 
     [Theory]
     [InlineData(2U, 0U, true)]
+    [InlineData(2U, 2U, true)]
     [InlineData(6U, 0U, true)]
+    [InlineData(6U, 2U, true)]
     [InlineData(6U, 4U, true)]
+    [InlineData(0x0EU, 2U, true)]
+    [InlineData(0x0FU, 2U, true)]
+    [InlineData(0x13U, 2U, true)]
+    [InlineData(0x14U, 2U, true)]
     [InlineData(1U, 0U, false)]
     [InlineData(2U, 1U, false)]
-    [InlineData(6U, 2U, false)]
+    [InlineData(6U, 1U, false)]
+    [InlineData(6U, 3U, false)]
+    [InlineData(0x0EU, 1U, false)]
     [InlineData(5U, 0U, false)]
     public void IsGameplayContextActive_EvaluatesOverlayIdAndSubmodeMatrix(uint overlayId, uint submodeState, bool expected)
     {
@@ -175,12 +183,12 @@ public sealed class InputProfileAndControlsTests
 
     [Theory]
     [InlineData(Slus01115ModuleConstants.DialogueActiveAddr, 1U, false)]
+    [InlineData(Slus01115ModuleConstants.CoreEngineFlags0Addr, Slus01115ModuleConstants.CoreEngineUiModalMask, false)]
     [InlineData(Slus01115ModuleConstants.HudInventoryStateAddr, 2U, false)]
     [InlineData(Slus01115ModuleConstants.ShopMenuStateAddr, 1U, false)]
     [InlineData(Slus01115ModuleConstants.Part11UiStateAddr, 3U, false)]
     [InlineData(Slus01115ModuleConstants.Part11MapUiModalAddr, 1U, true)]
     [InlineData(Slus01115ModuleConstants.Part11UiMenuModeAddr, 4U, false)]
-    [InlineData(Slus01115ModuleConstants.PlayerStatusFlagsAddr, 0x20000000U, false)]
     public void IsGameplayContextActive_ReturnsFalseWhenAnyModalOrLockFlagSet(uint addr, uint value, bool writeHalf)
     {
         var cpu = new StubReStationCpu();
@@ -202,10 +210,25 @@ public sealed class InputProfileAndControlsTests
         var cpu = new StubReStationCpu();
         cpu.SetWord(Slus01115ModuleConstants.ActiveOverlayIdAddr, 2U);
         cpu.SetWord(Slus01115ModuleConstants.SubmodeStateAddr, 0U);
+        cpu.SetWord(Slus01115ModuleConstants.DialogueActiveAddr, 0x0000FF00U); // adjacent g_core_evt_portrait_buf_if_clear_flag byte at +1
         cpu.SetHalf(Slus01115ModuleConstants.Part11MapUiModalAddr + 2U, 0xBEEF);
         cpu.SetWord(Slus01115ModuleConstants.PlayerStatusFlagsAddr, 0x0000001FU);
 
         Assert.True(Slus01115InputProfile.Instance.IsGameplayContextActive(cpu));
+    }
+
+    [Fact]
+    public void IsGameplayContextActive_RemainsTrueDuringFreeRoamActionAnimationBit()
+    {
+        var cpu = new StubReStationCpu();
+        cpu.SetWord(Slus01115ModuleConstants.ActiveOverlayIdAddr, 0x0EU);
+        cpu.SetWord(Slus01115ModuleConstants.SubmodeStateAddr, 2U);
+        cpu.SetWord(Slus01115ModuleConstants.PlayerStatusFlagsAddr, 0x20000000U);
+
+        Assert.True(Slus01115InputProfile.Instance.IsGameplayContextActive(cpu));
+
+        cpu.SetWord(Slus01115ModuleConstants.CoreEngineFlags0Addr, Slus01115ModuleConstants.CoreEngineUiModalMask);
+        Assert.False(Slus01115InputProfile.Instance.IsGameplayContextActive(cpu));
     }
 
     [Fact]

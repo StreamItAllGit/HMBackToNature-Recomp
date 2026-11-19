@@ -33,6 +33,7 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
     private ushort _pendingOrMask;
     private ushort _pendingClearMask;
     private bool _suppressMenuConfirmUntilRelease;
+    private bool _confirmStartedOnMenuSelect;
 
     /// <summary>Returns and clears any pending wire-order PS1 pad override queued for sub-tick injection.</summary>
     public (ushort OrMask, ushort ClearMask) ConsumePendingPadOverride()
@@ -49,6 +50,7 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         _pendingOrMask = 0;
         _pendingClearMask = 0;
         _suppressMenuConfirmUntilRelease = false;
+        _confirmStartedOnMenuSelect = false;
     }
 
     /// <inheritdoc />
@@ -71,11 +73,13 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         if (!gameplayActive)
         {
             releaseMouseCapture = true;
+            ApplyMenuNavigation(in context, activeActions, ref orMask);
             ApplyTitleBridge(cpu, activeActions, pressedActions, ref orMask, ref clearMask);
         }
         else
         {
             _suppressMenuConfirmUntilRelease = false;
+            _confirmStartedOnMenuSelect = false;
             releaseMouseCapture = ContainsAny(pressedActions, "inventory", "journal", "map", "pause");
             ApplyGameplayActions(cpu, activeActions, pressedActions, in context, ref orMask, ref clearMask);
         }
@@ -93,6 +97,20 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         }
     }
 
+    private static void ApplyMenuNavigation(in NativeGameActionContext context, ReadOnlySpan<string> activeActions, ref ushort orMask)
+    {
+        uint gp = context.GamepadButtonsMask;
+        if (HasGamepadCode(gp, GamepadBindingCode.DPadUp)) orMask |= PadUp;
+        if (HasGamepadCode(gp, GamepadBindingCode.DPadDown)) orMask |= PadDown;
+        if (HasGamepadCode(gp, GamepadBindingCode.DPadLeft)) orMask |= PadLeft;
+        if (HasGamepadCode(gp, GamepadBindingCode.DPadRight)) orMask |= PadRight;
+        orMask |= MapAnalogStick(in context, out _);
+        if (Contains(activeActions, "moveUp")) orMask |= PadUp;
+        if (Contains(activeActions, "moveDown")) orMask |= PadDown;
+        if (Contains(activeActions, "moveLeft")) orMask |= PadLeft;
+        if (Contains(activeActions, "moveRight")) orMask |= PadRight;
+    }
+
     private void ApplyTitleBridge(
         IReStationCpuEx cpu, ReadOnlySpan<string> activeActions, ReadOnlySpan<string> pressedActions,
         ref ushort orMask, ref ushort clearMask)
@@ -104,12 +122,16 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
                            Contains(activeActions, "pause") ||
                            Contains(pressedActions, "pause");
         if (!confirmHeld)
+        {
             _suppressMenuConfirmUntilRelease = false;
+            _confirmStartedOnMenuSelect = false;
+        }
 
         bool onLogoOrPressStart = activeOverlayId is 0U or SplashOverlayId ||
             (activeOverlayId == TitleOverlayId && titlePhase is TitlePhaseLogoIntro or TitlePhasePressStart or TitlePhasePressStartAlt);
         if (onLogoOrPressStart)
         {
+            _confirmStartedOnMenuSelect = false;
             if (ContainsAny(activeActions, "menuConfirm", "primaryAttack") || ContainsAny(pressedActions, "menuConfirm", "primaryAttack"))
             {
                 orMask |= PadStart;
@@ -122,7 +144,10 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         if (activeOverlayId == TitleOverlayId && titlePhase == TitlePhaseMenuSelect)
         {
             bool freshPress = ContainsAny(pressedActions, "primaryAttack", "menuConfirm");
-            if (_suppressMenuConfirmUntilRelease || (confirmHeld && !freshPress))
+            if (freshPress && !_suppressMenuConfirmUntilRelease)
+                _confirmStartedOnMenuSelect = true;
+
+            if (_suppressMenuConfirmUntilRelease || (confirmHeld && !_confirmStartedOnMenuSelect))
             {
                 _suppressMenuConfirmUntilRelease = confirmHeld;
                 clearMask |= (PadCross | PadStart);
@@ -131,6 +156,10 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
 
             if (Contains(pressedActions, "primaryAttack"))
                 orMask |= PadCross;
+        }
+        else
+        {
+            _confirmStartedOnMenuSelect = false;
         }
     }
 
@@ -152,41 +181,84 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         if (Contains(pressedActions, "cyclePrev"))
         {
             orMask |= (ushort)(PadR2 | PadLeft);
-            ApplyQuickActionShortcuts(activeActions, context.ControllerConnected, dpadMode, ref orMask);
+            ApplyQuickActionShortcuts(activeActions, dpadMode, in context, ref orMask);
             return;
         }
         if (Contains(pressedActions, "cycleNext"))
         {
             orMask |= (ushort)(PadR2 | PadRight);
-            ApplyQuickActionShortcuts(activeActions, context.ControllerConnected, dpadMode, ref orMask);
+            ApplyQuickActionShortcuts(activeActions, dpadMode, in context, ref orMask);
             return;
         }
 
-        ushort kbmDir = MapKbmDirection(activeActions, isoMode);
+        ushort kbmDir = context.KbmMoveMask != 0
+            ? MapKbmMaskDirection(context.KbmMoveMask, isoMode)
+            : (context.GamepadButtonsMask == 0
+                ? MapKbmDirection(activeActions, isoMode)
+                : (ushort)0);
         ushort stickDir = MapAnalogStick(in context, out float stickMagSq);
         bool stickMoving = stickDir != 0;
 
         ushort controllerDpadDir = 0;
         if (context.ControllerConnected && dpadMode != NativeInputModeIds.ControllerDpadQuickActions)
-            controllerDpadDir = MapScreenAxes(
-                Contains(activeActions, "callMount"), Contains(activeActions, "callCompanion"),
-                Contains(activeActions, "map"), Contains(activeActions, "journal"), rotate45: false);
+        {
+            controllerDpadDir = ReadUnclaimedControllerDpadMove(in context);
+            ApplyExplicitQuickActionsOnly(activeActions, allowLegacyDpadAliases: true, ref orMask);
+        }
         else
-            ApplyQuickActionShortcuts(activeActions, context.ControllerConnected, dpadMode, ref orMask);
+        {
+            ApplyQuickActionShortcuts(activeActions, dpadMode, in context, ref orMask);
+        }
 
         orMask |= (ushort)(kbmDir | stickDir | controllerDpadDir);
         ApplyMovementSpeed(dpadMode, controllerDpadDir != 0, stickMoving, stickMagSq, sprintHeld, secondaryActive, ref orMask, ref clearMask);
     }
 
-    private static void ApplyQuickActionShortcuts(
-        ReadOnlySpan<string> activeActions, bool controllerConnected, string dpadMode, ref ushort orMask)
+    private static ushort ReadUnclaimedControllerDpadMove(in NativeGameActionContext context)
     {
-        if (controllerConnected && dpadMode != NativeInputModeIds.ControllerDpadQuickActions) return;
+        uint gp = context.GamepadButtonsMask;
+        if (gp == 0) return 0;
+        byte claimed = context.ControllerDpadClaimedByNonMoveMask;
+        bool up = (claimed & 1) == 0 && HasGamepadCode(gp, GamepadBindingCode.DPadUp);
+        bool down = (claimed & 2) == 0 && HasGamepadCode(gp, GamepadBindingCode.DPadDown);
+        bool left = (claimed & 4) == 0 && HasGamepadCode(gp, GamepadBindingCode.DPadLeft);
+        bool right = (claimed & 8) == 0 && HasGamepadCode(gp, GamepadBindingCode.DPadRight);
+        return MapScreenAxes(up, down, left, right, rotate45: false);
+    }
+
+    private static void ApplyQuickActionShortcuts(
+        ReadOnlySpan<string> activeActions, string dpadMode, in NativeGameActionContext context, ref ushort orMask)
+    {
+        if (dpadMode == NativeInputModeIds.ControllerDpadQuickActions && context.GamepadButtonsMask != 0)
+        {
+            uint gp = context.GamepadButtonsMask;
+            byte claimed = context.ControllerDpadClaimedByNonMoveMask;
+            if ((claimed & 1) == 0 && HasGamepadCode(gp, GamepadBindingCode.DPadUp)) orMask |= PadL2;
+            if ((claimed & 2) == 0 && HasGamepadCode(gp, GamepadBindingCode.DPadDown)) orMask |= PadL1;
+            if ((claimed & 4) == 0 && HasGamepadCode(gp, GamepadBindingCode.DPadLeft)) orMask |= PadSelect;
+            if ((claimed & 8) == 0 && HasGamepadCode(gp, GamepadBindingCode.DPadRight)) orMask |= PadStart;
+        }
+        ApplyExplicitQuickActionsOnly(activeActions, allowLegacyDpadAliases: true, ref orMask);
+    }
+
+    private static void ApplyExplicitQuickActionsOnly(ReadOnlySpan<string> activeActions, bool allowLegacyDpadAliases, ref ushort orMask)
+    {
+        if (!allowLegacyDpadAliases) return;
         if (Contains(activeActions, "callMount")) orMask |= PadL2;
         if (Contains(activeActions, "callCompanion")) orMask |= PadL1;
         if (Contains(activeActions, "journal")) orMask |= PadStart;
         if (Contains(activeActions, "map")) orMask |= PadSelect;
     }
+
+    private static ushort MapKbmMaskDirection(byte kbmMask, string isoMode)
+        => MapScreenAxes(
+            (kbmMask & 1) != 0, (kbmMask & 2) != 0,
+            (kbmMask & 4) != 0, (kbmMask & 8) != 0,
+            rotate45: isoMode != NativeInputModeIds.IsometricMoveScreenSpace);
+
+    private static bool HasGamepadCode(uint mask, int gamepadCode) =>
+        gamepadCode is >= GamepadBindingCode.MinCode and <= GamepadBindingCode.MaxCode &&
+        (mask & (1u << (gamepadCode - GamepadBindingCode.MinCode))) != 0u;
 
     private static void ApplyMovementSpeed(
         string dpadMode, bool controllerDpadMoving, bool stickMoving, float stickMagSq,

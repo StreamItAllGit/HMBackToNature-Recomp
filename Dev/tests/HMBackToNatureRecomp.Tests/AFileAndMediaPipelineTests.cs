@@ -310,7 +310,7 @@ public sealed class AFileAndMediaPipelineTests : IDisposable
         var host = new MockSubTickHost();
 
         long now = 0L;
-        using var hook = new Slus01115SubTickHook(host, vram, tracker, timestampProvider: () => now, tickFrequency: 1_000_000L);
+        using var hook = new Slus01115SubTickHook(host, vram, tracker, timestampProvider: () => now, tickFrequency: 1_000_000L, enableLiveSubTickExecution: true);
         cpu.R[28] = Slus01115ModuleConstants.VSyncStrideAddr;
         cpu.Write8(Slus01115ModuleConstants.VSyncStrideAddr, 2);
 

@@ -3,7 +3,7 @@
     "engineId":  "reSlate",
     "appId":  "reslate",
     "displayName":  "reSlate",
-    "version":  "0.3.0",
+    "version":  "0.3.0-hf.2",
     "entryExecutable":  "reSlate.exe",
     "compatibleEngineTrack":  "0.3.x",
     "supportedEngineTracks":  [
@@ -13,5 +13,5 @@
                               ],
     "decompProviderAssembly":  "reSlate.Decomp.dll",
     "platformId":  "ps1",
-    "updatedAtUtc":  "2026-11-19T04:03:46.963Z"
+    "updatedAtUtc":  "2026-11-19T12:53:44.916Z"
 }

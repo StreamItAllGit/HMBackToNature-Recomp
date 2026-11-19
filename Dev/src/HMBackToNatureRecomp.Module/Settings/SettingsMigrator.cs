@@ -169,7 +169,7 @@ static class SettingsMigrator
             ["isVsyncEnabled"] = GetBool(root, "isVsyncEnabled") ?? false,
             ["controllerDpadMode"] = NativeInputModeIds.NormalizeControllerDpadMode(GetString(root, "controllerDpadMode") ?? (metadata is null ? null : GetString(metadata, "controllerDpadMode"))),
             ["isometricMoveMode"] = NativeInputModeIds.NormalizeIsometricMoveMode(GetString(root, "isometricMoveMode") ?? (metadata is null ? null : GetString(metadata, "isometricMoveMode"))),
-            ["keyBindings"] = new JsonObject { ["bindings"] = MigrateKeyBindings(root, classic) },
+            ["keyBindings"] = MigrateKeyBindingsObject(root, classic),
             ["inputProfileMode"] = NormalizeInputProfileMode(GetString(root, "inputProfileMode"), GetInt(root, "inputProfileMode"))
         };
         if (GetString(root, "lastDiscPath") is { } lastDisc) output["lastDiscPath"] = lastDisc;
@@ -209,6 +209,20 @@ static class SettingsMigrator
         "pergamemodern" or "2" => "perGameModern",
         _ => numeric switch { 0 => "globalController", 1 => "perGameController", _ => "perGameModern" }
     };
+
+    private static JsonObject MigrateKeyBindingsObject(JsonObject root, bool classic)
+    {
+        var result = new JsonObject { ["bindings"] = MigrateKeyBindings(root, classic) };
+        if (TryFindProperty(root, "keyBindings", out JsonNode? kb) && kb is JsonObject kbObj &&
+            TryFindProperty(kbObj, "controllerBindings", out JsonNode? ctrlNode) && ctrlNode is JsonObject ctrlObj)
+        {
+            var ctrl = new JsonObject();
+            foreach ((string k, JsonNode? v) in ctrlObj)
+                if (TryGetInt(v, out int c) && (c == 0 || IsValidSlotCode(c, isCtrl: true))) ctrl[k] = c;
+            result["controllerBindings"] = ctrl;
+        }
+        return result;
+    }
 
     private static JsonObject MigrateKeyBindings(JsonObject root, bool classic)
     {

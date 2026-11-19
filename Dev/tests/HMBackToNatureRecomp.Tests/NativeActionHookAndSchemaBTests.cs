@@ -132,11 +132,15 @@ public sealed class NativeActionHookAndSchemaBTests
         (ushort orMask, _) = hook.ConsumePendingPadOverride();
         Assert.Equal((ushort)(PadL2 | PadL1 | PadStart | PadSelect), orMask);
 
-        // 2. dpadWalkStickRun: controller D-Pad ("callMount"=Up) walks -> clears PadCircle; full stick runs -> sets PadCircle
-        var dpadWalkCtx = new NativeGameActionContext(0f, 0f, 0f, 0f, "dpadWalkStickRun", "cropGrid", 0f, 0f, true);
+        // 2. dpadWalkStickRun: physical controller D-Pad Up walks -> clears PadCircle; full stick runs -> sets PadCircle; keyboard quick actions keep firing
+        var dpadWalkCtx = new NativeGameActionContext(0f, 0f, 0f, 0f, "dpadWalkStickRun", "cropGrid", 0f, 0f, true)
+        {
+            GamepadButtonsMask = 1u << (GamepadBindingCode.DPadUp - GamepadBindingCode.MinCode)
+        };
         hook.ApplyNativeActions(cpu, ["callMount"], [], dpadWalkCtx, true, out _);
         (orMask, ushort clearMask) = hook.ConsumePendingPadOverride();
         Assert.True((orMask & PadUp) != 0);
+        Assert.True((orMask & PadL2) != 0);
         Assert.True((clearMask & PadCircle) != 0);
 
         var fullStickCtx = new NativeGameActionContext(0f, 0f, 0f, 0f, "dpadWalkStickRun", "cropGrid", 0.9f, 0f, true);
@@ -144,17 +148,25 @@ public sealed class NativeActionHookAndSchemaBTests
         (orMask, _) = hook.ConsumePendingPadOverride();
         Assert.Equal((ushort)(PadRight | PadCircle), orMask);
 
-        // 3. stickWalkDpadRun: stick walks (clears Circle), D-Pad runs (sets Circle)
+        // 3. stickWalkDpadRun: stick walks (clears Circle), physical D-Pad Down runs (sets Circle), keyboard quick-actions remain intact with GamepadButtonsMask==0
         var stickWalkCtx = new NativeGameActionContext(0f, 0f, 0f, 0f, "stickWalkDpadRun", "cropGrid", 0f, -0.9f, true);
         hook.ApplyNativeActions(cpu, [], [], stickWalkCtx, true, out _);
         (orMask, clearMask) = hook.ConsumePendingPadOverride();
         Assert.Equal(PadUp, orMask);
         Assert.Equal((ushort)(0x00F0 | PadCircle), clearMask);
 
-        var dpadRunCtx = new NativeGameActionContext(0f, 0f, 0f, 0f, "stickWalkDpadRun", "cropGrid", 0f, 0f, true);
-        hook.ApplyNativeActions(cpu, ["callCompanion"], [], dpadRunCtx, true, out _);
+        var dpadRunCtx = new NativeGameActionContext(0f, 0f, 0f, 0f, "stickWalkDpadRun", "cropGrid", 0f, 0f, true)
+        {
+            GamepadButtonsMask = 1u << (GamepadBindingCode.DPadDown - GamepadBindingCode.MinCode)
+        };
+        hook.ApplyNativeActions(cpu, [], [], dpadRunCtx, true, out _);
         (orMask, _) = hook.ConsumePendingPadOverride();
         Assert.Equal((ushort)(PadDown | PadCircle), orMask);
+
+        var kbmQuickCtx = new NativeGameActionContext(0f, 0f, 0f, 0f, "dpadWalkStickRun", "cropGrid", 0f, 0f, true);
+        hook.ApplyNativeActions(cpu, ["callMount", "callCompanion", "journal", "map"], [], kbmQuickCtx, true, out _);
+        (orMask, _) = hook.ConsumePendingPadOverride();
+        Assert.Equal((ushort)(PadL2 | PadL1 | PadStart | PadSelect), orMask);
     }
 
     [Fact]
@@ -203,6 +215,8 @@ public sealed class NativeActionHookAndSchemaBTests
 
         var ctx = new NativeGameActionContext(0f, 0f, 0f, 0f, "quickActions", "cropGrid", 0f, 0f, true)
         {
+            KbmMoveMask = 1,
+            GamepadButtonsMask = 1u << (GamepadBindingCode.DPadDown - GamepadBindingCode.MinCode),
             ModuleOptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 ["controllerDpadMode"] = "stickWalkDpadRun",
@@ -210,10 +224,10 @@ public sealed class NativeActionHookAndSchemaBTests
             }
         };
 
-        hook.ApplyNativeActions(cpu, ["moveUp", "callCompanion"], [], ctx, true, out _);
+        hook.ApplyNativeActions(cpu, ["moveUp"], [], ctx, true, out _);
         (ushort orMask, _) = hook.ConsumePendingPadOverride();
 
-        // screenSpace -> pure PadUp (not PadUp|PadRight); stickWalkDpadRun -> D-Pad Down + PadCircle run
+        // screenSpace -> pure PadUp (not PadUp|PadRight); stickWalkDpadRun -> physical D-Pad Down + PadCircle run
         Assert.Equal((ushort)(PadUp | PadDown | PadCircle), orMask);
     }
 

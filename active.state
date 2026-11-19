@@ -7,7 +7,7 @@
   "containerTier": "Tier A (4-Folder)",
   "ecosystemTier": "Tier3_Standalone",
   "appArchetype": "RECOMP",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "activeMilestone": "0.4.0",
   "goalMajorVersion": "1.0.0",
   "stateChangedDate": "2026-11-18",
@@ -16,7 +16,7 @@
   "supersededBy": null,
   "tasklistDetailLevel": 3,
   "openTaskCount": 6,
-  "completedTaskCount": 6,
+  "completedTaskCount": 14,
   "openReportCount": 0,
   "isPublicRepo": false,
   "requireHumanReviewBeforePush": true,
@@ -38,6 +38,6 @@
     "isInspecterVerified": true,
     "isTessaSynced": true
   },
-  "notes": "Pre-package v0.3.1 Public Beta doc sync (2026-11-19, Tier A 4-Folder RECOMP, MeadowValley-BackToEarth-SlateOne-04 identity, Foundation v0.5.0 / reEngine v0.3.0 / reSlate v0.3.0 + v0.3.0-hf.1 compat): suite-first InstallerPathResolver & two-way Wizard folder auto-sort, duplicate reEngine\\reEngine elimination, misnested v0.3.0 self-healing + LastInstallBaseDir repair + hardened RemoveReadyMarkerIfPresent uninstall cleanup, LauncherSemVerHelper (-hf.<n> > stable), authentic 30 Hz VSync(2) cadence lock (0x80032CFC vs 0x800575D4, 60 Hz 44.1 kHz audio preserved), Title PRESS START -> Menu release latch, and 84/84 Release & Debug /warnaserror tests (0 warnings). Next active target v0.4.0: Shared reEngine.Host GPU (Vulkan/ParallelCpu), Smart Isometric 16:9/21:9 (<=320 px clamp, 4:3 HUD pin), 60-240+ Hz smoothing, and <dataDir>\\hdpacks\\.",
-  "updatedAtUtc": "2026-11-19T09:05:00.000Z"
+  "notes": "Shipped v0.3.2 Public Beta (2026-11-19, Tier A 4-Folder RECOMP, MeadowValley-BackToEarth-SlateOne-04 identity, Foundation v0.5.0 / reEngine v0.3.0 / reSlate v0.3.0-hf.2 compat): all-tier controller + LT/RT rebinding (0 clearability across Global 1:1, Game 1:1, Modern PC), Menu D-Pad + Left Stick navigation (zero PadSelect leak), Free-Roam KbmMoveMask vs GamepadButtonsMask & ControllerDpadClaimedByNonMoveMask isolation, verified gameplay context predicates (0x8006C904, 0x8006C844 & 0x18000000, overlays 0x02..0x14, excluding 0x80071A6C 0x20000000 anim substate), < 64-cycle VBlank guard + TryAdvanceToNextVBlank() fix, Original 30 FPS decimation & inter-VBlank 120-240+/Max OpenGL presentation (60 Hz SPU lock), async libmcrd + ToT[10] snapshot diary recovery, 100/100 Release & Debug /warnaserror tests (0 warnings), 7-file Releases\\v0.3.2\\ + Portable.zip, Stage 2 4-drive Sandbox E2E (12/12 in 7.4 s, hostDiffCount=0), and Live Gameplay E2E (Tests A-F, 15/15 PNGs, 4,267 CPU frames, xaDrops=0). Next active target v0.4.0: Shared reEngine.Host GPU (Vulkan/ParallelCpu), Smart Isometric 16:9/21:9 (<=320 px clamp, 4:3 HUD pin), 60-240+ Hz smoothing, Fast-Forward, Cutscene Skip, and <dataDir>\\hdpacks\\.",
+  "updatedAtUtc": "2026-11-19T14:58:00.000Z"
 }

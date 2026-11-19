@@ -4,6 +4,7 @@
 // @exports: Slus01115VSyncHelper
 
 using reStation.Contracts;
+using reStation.Core.Cpu;
 
 namespace HMBackToNatureRecomp.Module.Hooks;
 
@@ -22,8 +23,24 @@ internal static class Slus01115VSyncHelper
 
         for (int i = 0; i < MaxVBlanksPerWait && current < targetVBlank; i++)
         {
-            if (!cpuEx.TryAdvanceToNextVBlank())
-                return cpuEx.ShouldUnwind || cpuEx.ExitRequested;
+            if (cpuEx is PsxCpu psx && (psx.Gpu.NextVBlankCycle - psx.TotalCycles) < 64L)
+            {
+                psx.TotalCycles = Math.Max(psx.TotalCycles + 1L, psx.Gpu.NextVBlankCycle);
+                psx.PollEvents();
+            }
+            else
+            {
+                try
+                {
+                    if (!cpuEx.TryAdvanceToNextVBlank())
+                        return cpuEx.ShouldUnwind || cpuEx.ExitRequested;
+                }
+                catch (ArgumentException) when (cpuEx is PsxCpu psxFallback)
+                {
+                    psxFallback.TotalCycles = Math.Max(psxFallback.TotalCycles + 1L, psxFallback.Gpu.NextVBlankCycle);
+                    psxFallback.PollEvents();
+                }
+            }
 
             int next = unchecked((int)cpuEx.Read32(VSyncCounterAddr));
             if (next == current)

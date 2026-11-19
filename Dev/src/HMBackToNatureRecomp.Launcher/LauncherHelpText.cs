@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Launcher.LauncherHelpText
-// @purpose: Help and version text for the slim MeadowValley BackToEarth (SlateOne) 04 Recomp v0.3.1 launcher.
+// @purpose: Help and version text for the slim MeadowValley BackToEarth (SlateOne) 04 Recomp v0.3.2 launcher.
 // @depends-on: none
 // @exports: LauncherHelpText
 
@@ -8,7 +8,7 @@ namespace HMBackToNatureRecomp.Launcher;
 internal static class LauncherHelpText
 {
     internal const string Usage = """
-        MeadowValley BackToEarth (SlateOne) 04 Recomp v0.3.1 (SLUS-01115 clean-room launcher for reSlate 0.3.x)
+        MeadowValley BackToEarth (SlateOne) 04 Recomp v0.3.2 (SLUS-01115 clean-room launcher for reSlate 0.3.x)
         Usage: MeadowValley-BackToEarth-SlateOne-04.exe [options]
 
         Suite & Engine Routing:

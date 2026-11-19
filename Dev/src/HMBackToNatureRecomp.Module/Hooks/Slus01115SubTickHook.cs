@@ -70,7 +70,8 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         Func<long>? timestampProvider = null,
         long? tickFrequency = null,
         Func<(ushort OrMask, ushort ClearMask)>? pendingPadOverrideProvider = null,
-        bool? jitBringupFailFast = null)
+        bool? jitBringupFailFast = null,
+        bool enableLiveSubTickExecution = false)
     {
         _host = host;
         VramGuard = vramGuard ?? new IsometricVramGuard();
@@ -80,6 +81,7 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         TickFrequency = Math.Max(1L, tickFrequency ?? Stopwatch.Frequency);
         _pendingPadOverrideProvider = pendingPadOverrideProvider;
         _jitBringupFailFast = jitBringupFailFast ?? IsJitBringupActive();
+        EnableLiveSubTickExecution = enableLiveSubTickExecution;
     }
 
     /// <inheritdoc />
@@ -94,8 +96,11 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
     /// <summary>Gets or sets whether sub-tick pacing runs deterministically for automated tests.</summary>
     public bool DeterministicPacing { get; set; }
 
+    /// <summary>Gets or sets whether live sub-tick guest re-execution is enabled (deferred to v0.4.0 for true 3D motion interpolation).</summary>
+    public bool EnableLiveSubTickExecution { get; set; }
+
     /// <summary>Gets or sets the upper cap on synthesized sub-frames per emulated game tick.</summary>
-    public int MaxSubFramesPerTick { get; set; } = 4;
+    public int MaxSubFramesPerTick { get; set; } = 8;
 
     /// <summary>Gets the VRAM guard consulted for <c>480i</c> interlace mode detection.</summary>
     public IsometricVramGuard VramGuard { get; }
@@ -128,10 +133,7 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
     public static byte ReadVSyncStride(IReStationCpu cpu)
     {
         ArgumentNullException.ThrowIfNull(cpu);
-        uint gp = cpu.R[28];
-        if (gp >= 0x8000_0000U && gp < 0x8020_0000U)
-            return cpu.Read8(gp);
-        return cpu.Read8(Slus01115ModuleConstants.VSyncStrideAddr);
+        return Slus01115CadenceHelper.ReadVSyncStride(cpu);
     }
 
     /// <summary>Attaches guest RAM bus write protection handlers to <paramref name="cpu"/> when backed by a <see cref="reStation.Core.Cpu.PsxCpu"/>.</summary>
@@ -174,44 +176,12 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
     {
         ArgumentNullException.ThrowIfNull(cpu);
         _ramGuard.AttachCpu(cpu);
-        subFrames = 1;
-
-        byte stride = ReadVSyncStride(cpu);
+        bool allowed = Slus01115CadenceHelper.EvaluateEligibility(
+            cpu, _host, VramGuard, OverlayTracker, MaxSubFramesPerTick,
+            out byte stride, out reason, out subFrames);
         LastObservedVSyncStride = stride;
-
-        VramGuard.UpdateFromCpu(cpu);
-        if (VramGuard.Is480i)
-        {
-            reason = "480i-interlace";
-            LastDisableReason = reason;
-            return false;
-        }
-
-        if (IsNonGameplayOrTransition(cpu, out reason))
-        {
-            LastDisableReason = reason;
-            return false;
-        }
-
-        if (!IsHostEligible(out reason))
-        {
-            LastDisableReason = reason;
-            return false;
-        }
-
-        double nativeFps = 60.0 / Math.Clamp((int)stride, 1, 6);
-        int requestedSubFrames = (int)Math.Round(_host!.TargetFps / nativeFps, MidpointRounding.AwayFromZero);
-        subFrames = Math.Clamp(requestedSubFrames, 1, Math.Max(1, MaxSubFramesPerTick));
-        if (subFrames <= 1)
-        {
-            reason = "native-rate";
-            LastDisableReason = reason;
-            return false;
-        }
-
-        reason = string.Empty;
-        LastDisableReason = string.Empty;
-        return true;
+        LastDisableReason = reason;
+        return allowed;
     }
 
     /// <inheritdoc />
@@ -234,11 +204,12 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         _ramGuard.AttachCpu(cpuEx);
         LastSubFramesPresented = 0;
 
-        if (!IsSubTickAllowed(cpuEx, out _, out int subFrames) ||
+        if (!EnableLiveSubTickExecution ||
+            !IsSubTickAllowed(cpuEx, out _, out int subFrames) ||
             !cpuEx.HasCompiledEntry(SubTickEntryPc) ||
             !_ramGuard.PrepareFrameCameraHistory(cpuEx.Ram))
         {
-            if (LastDisableReason.Length > 0)
+            if (LastDisableReason.Length > 0 || !EnableLiveSubTickExecution)
                 _ramGuard.ResetCameraHistory();
             _lastFrameTicks = _timestampProvider();
             return false;
@@ -327,29 +298,6 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
     {
         if (canonPc == SubTickEntryPc)
             cpu.SkipPolygonRasterization = false;
-    }
-
-    private bool IsHostEligible(out string reason)
-    {
-        reason = _host is null ? "no-host"
-            : !_host.IsEnhancedFrameRateEnabled ? "enhanced-fps-disabled"
-            : _host.HasPendingCapture ? "capture-pending"
-            : string.Empty;
-        return reason.Length == 0;
-    }
-
-    private bool IsNonGameplayOrTransition(IReStationCpu cpu, out string reason)
-    {
-        if (cpu.Read32(FadeStateAddr) != 0U) { reason = "fade-transition"; return true; }
-        uint ramOverlayId = cpu.Read32(Slus01115ModuleConstants.ActiveOverlayIdAddr);
-        if (ramOverlayId != 0U && ramOverlayId is not (0x02U or 0x06U)) { reason = $"non-gameplay-overlay-0x{ramOverlayId:X2}"; return true; }
-        if (OverlayTracker?.ActiveSlotASpec is { OverlayId: not 0x06 } slotA) { reason = $"non-gameplay-overlay-0x{slotA.OverlayId:X2}"; return true; }
-        if (cpu.Read32(Slus01115ModuleConstants.DialogueActiveAddr) != 0U ||
-            cpu.Read16(Slus01115ModuleConstants.Part11MapUiModalAddr) != 0 ||
-            cpu.Read32(Slus01115ModuleConstants.Part11UiMenuModeAddr) != 0U ||
-            cpu.Read32(Slus01115ModuleConstants.Part11UiStateAddr) != 0U) { reason = "modal-or-dialogue"; return true; }
-        reason = string.Empty;
-        return false;
     }
 
     private void ApplyPendingPadOverride(IReStationCpuEx cpu)

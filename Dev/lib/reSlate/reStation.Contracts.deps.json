@@ -6,7 +6,7 @@
   "compilationOptions": {},
   "targets": {
     ".NETCoreApp,Version=v8.0": {
-      "reStation.Contracts/0.3.0": {
+      "reStation.Contracts/0.3.0-hf.2": {
         "dependencies": {
           "Foundation.Core": "0.5.0.0",
           "Foundation.Retro": "0.5.0.0",
@@ -43,7 +43,7 @@
     }
   },
   "libraries": {
-    "reStation.Contracts/0.3.0": {
+    "reStation.Contracts/0.3.0-hf.2": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
