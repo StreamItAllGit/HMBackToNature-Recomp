@@ -1,6 +1,6 @@
 // @module: HMBackToNatureRecomp.Module.Settings.SettingsMigrator
 // @purpose: Schema v2 settings.json migrator defaulting 4:3 (isWidescreen16By9=false), controller/isometric modes, and Schema B 21-action multi-bind migration.
-// @depends-on: System, System.Globalization, System.IO, System.Text.Json, System.Text.Json.Nodes, Foundation.Core
+// @depends-on: System, System.Globalization, System.IO, System.Text.Json, System.Text.Json.Nodes, Foundation.Core, reStation.Contracts, reStation.Core
 // @exports: SettingsMigrationReport, SettingsMigrator
 
 using System.Globalization;
@@ -9,6 +9,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundation.Core;
+using reStation.Contracts;
+using reStation.Core;
 
 #if HMBTN_LAUNCHER_INTERNAL
 namespace HMBackToNatureRecomp.Launcher.Settings;
@@ -38,53 +40,36 @@ static class SettingsMigrator
 {
     internal const int CurrentSchemaVersion = 2;
     private const int MaxBindingsPerDevice = 3;
-    private const string DefaultAppId = "restation";
+    private const string DefaultAppId = "reslate";
     internal static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
-    private static readonly string[] LegacyAliases =
-        ["widescreen16By9", "pgxpEnabled", "fullscreen", "fastLoadEnabled", "isRuntimeLoggingEnabled"];
-
-    private static readonly (string LegacyKey, string TargetAction)[] FlatKeyMap =
-    [
-        ("moveForward", "DPadUp"), ("up", "DPadUp"), ("moveBackward", "DPadDown"), ("down", "DPadDown"),
-        ("turnLeft", "DPadLeft"), ("left", "DPadLeft"), ("turnRight", "DPadRight"), ("right", "DPadRight"),
-        ("interact", "Cross"), ("confirm", "Cross"), ("run", "Circle"), ("cancel", "Circle"), ("attack", "Square"),
-        ("tool", "Square"), ("magic", "Triangle"), ("whistle", "Triangle"), ("strafeLeft", "L1"),
-        ("strafeRight", "R1"), ("lookUp", "L2"), ("lookDown", "R2"), ("pause", "Start"), ("menu", "Select"), ("map", "Select")
+    private static readonly string[] LegacyAliases = ["widescreen16By9", "pgxpEnabled", "fullscreen", "fastLoadEnabled", "isRuntimeLoggingEnabled"];
+    private static readonly (string LegacyKey, string TargetAction)[] FlatKeyMap = [
+        ("moveForward", "DPadUp"), ("up", "DPadUp"), ("moveBackward", "DPadDown"), ("down", "DPadDown"), ("turnLeft", "DPadLeft"), ("left", "DPadLeft"),
+        ("turnRight", "DPadRight"), ("right", "DPadRight"), ("interact", "Cross"), ("confirm", "Cross"), ("run", "Circle"), ("cancel", "Circle"),
+        ("attack", "Square"), ("tool", "Square"), ("magic", "Triangle"), ("whistle", "Triangle"), ("strafeLeft", "L1"), ("strafeRight", "R1"),
+        ("lookUp", "L2"), ("lookDown", "R2"), ("pause", "Start"), ("menu", "Select"), ("map", "Select")
     ];
-
-    private static readonly (string Action, int Code)[] DefaultBindings =
-    [
-        ("DPadUp", 26), ("DPadDown", 22), ("DPadLeft", 4), ("DPadRight", 7), ("Cross", 44), ("Circle", 225),
-        ("Square", 9), ("Triangle", 21), ("L1", 20), ("R1", 8), ("L2", 29), ("R2", 6),
-        ("Start", 40), ("Select", 43), ("QuickSave", 62), ("QuickLoad", 66)
+    private static readonly (string Action, int Code)[] DefaultBindings = [
+        ("DPadUp", 26), ("DPadDown", 22), ("DPadLeft", 4), ("DPadRight", 7), ("Cross", 44), ("Circle", 225), ("Square", 9), ("Triangle", 21),
+        ("L1", 20), ("R1", 8), ("L2", 29), ("R2", 6), ("Start", 40), ("Select", 43), ("QuickSave", 62), ("QuickLoad", 66)
     ];
-
-    private static readonly string[] ModernActionIds =
-    [
-        "moveUp", "moveDown", "moveLeft", "moveRight", "primaryAttack", "interact", "useItem", "secondaryAction",
-        "sprint", "cyclePrev", "cycleNext", "callMount", "callCompanion", "inventory", "journal", "map",
-        "pause", "menuConfirm", "menuCancel", "quickSave", "quickLoad"
+    private static readonly string[] ModernActionIds = [
+        "moveUp", "moveDown", "moveLeft", "moveRight", "primaryAttack", "interact", "useItem", "secondaryAction", "sprint", "cyclePrev",
+        "cycleNext", "callMount", "callCompanion", "inventory", "journal", "map", "pause", "menuConfirm", "menuCancel", "quickSave", "quickLoad"
     ];
-
-    private static readonly Dictionary<string, string> LegacyActionRemap = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["toolAction"] = "primaryAttack", ["interactTalk"] = "interact", ["runCancel"] = "sprint",
-        ["whistleHorse"] = "callMount", ["dogWhistle"] = "callCompanion", ["toolPrev"] = "cyclePrev",
-        ["toolNext"] = "cycleNext", ["showMap"] = "map", ["farmMap"] = "map", ["statusMenu"] = "journal"
+    private static readonly Dictionary<string, string> LegacyActionRemap = new(StringComparer.OrdinalIgnoreCase) {
+        ["toolAction"] = "primaryAttack", ["interactTalk"] = "interact", ["runCancel"] = "sprint", ["whistleHorse"] = "callMount",
+        ["dogWhistle"] = "callCompanion", ["toolPrev"] = "cyclePrev", ["toolNext"] = "cycleNext", ["showMap"] = "map", ["farmMap"] = "map", ["statusMenu"] = "journal"
+    };
+    private static readonly HashSet<string> KnownCanonicalKeys = new(StringComparer.OrdinalIgnoreCase) {
+        "schemaVersion", "appId", "updatedAtUtc", "useGlobalFormatRules", "resolutionScale", "backendId", "isWidescreen16By9", "isPgxpEnabled",
+        "isFullscreen", "controlMode", "mouseSensitivity", "shouldFastLoadData", "masterVolume", "lastDiscPath", "lastModulePath",
+        "isFpsOverlayEnabled", "shouldEnableRuntimeLogs", "frameRateMode", "targetFps", "isVsyncEnabled", "controllerDpadMode",
+        "isometricMoveMode", "keyBindings", "inputProfileMode", "modernActionBindings", "modernControllerBindings", "metadataJson"
     };
 
-    private static readonly HashSet<string> KnownCanonicalKeys = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "schemaVersion", "appId", "updatedAtUtc", "useGlobalFormatRules", "resolutionScale", "backendId",
-        "isWidescreen16By9", "isPgxpEnabled", "isFullscreen", "controlMode", "mouseSensitivity",
-        "shouldFastLoadData", "masterVolume", "lastDiscPath", "lastModulePath", "isFpsOverlayEnabled",
-        "shouldEnableRuntimeLogs", "frameRateMode", "targetFps", "isVsyncEnabled",
-        "controllerDpadMode", "isometricMoveMode", "keyBindings", "inputProfileMode",
-        "modernActionBindings", "modernControllerBindings"
-    };
-
-    /// <summary>Migrates <paramref name="configFilePath"/> atomically inside <paramref name="dataDir"/> when legacy keys or schema gaps exist.</summary>
+    /// <summary>Migrates legacy root settings path and upgrades <paramref name="configFilePath"/> atomically inside <paramref name="dataDir"/>.</summary>
     public static SettingsMigrationReport MigrateAllIfNeeded(
         string dataDir, string configFilePath, Action<string>? logInfo = null, Action<string>? logWarn = null)
     {
@@ -92,18 +77,18 @@ static class SettingsMigrator
         ArgumentException.ThrowIfNullOrWhiteSpace(configFilePath);
         string resolvedDataDir = Path.GetFullPath(dataDir), resolvedConfig = Path.GetFullPath(configFilePath);
         AppEnvironment.AssertPathContained(resolvedConfig, resolvedDataDir);
+        SettingsMigrationResult pathMig = SettingsMigrationHelper.MigrateForConfigPathIfNeeded(resolvedConfig);
+        if (pathMig.Migrated) logInfo?.Invoke($"[SETTINGS_MIGRATED] Copied legacy settings '{pathMig.LegacyPath}' -> '{pathMig.CanonicalPath}'.");
 
         List<string> warnings = [];
         if (!File.Exists(resolvedConfig)) return new SettingsMigrationReport(false, resolvedConfig, null, warnings);
-
         string rawJson = File.ReadAllText(resolvedConfig, Encoding.UTF8);
         if (!TryParseObject(rawJson, "settings.json", out JsonObject? root, out string? parseWarn))
         {
             if (parseWarn is not null) { warnings.Add(parseWarn); logWarn?.Invoke(parseWarn); }
             return new SettingsMigrationReport(false, resolvedConfig, null, warnings);
         }
-
-        if (!NeedsMigration(root!)) return new SettingsMigrationReport(false, resolvedConfig, null, warnings);
+        if (!NeedsMigration(root!)) return new SettingsMigrationReport(pathMig.Migrated, resolvedConfig, null, warnings);
 
         string backupPath = WriteHistoryBackup(resolvedDataDir, "settings.v1", rawJson);
         WriteFileAtomically(resolvedConfig, BuildCanonical(root!).ToJsonString(WriteOptions));
@@ -127,19 +112,22 @@ static class SettingsMigrator
 
     private static bool NeedsMigration(JsonObject root)
     {
-        if (LegacyAliases.Any(k => TryFindProperty(root, k, out _))) return true;
-        if ((GetInt(root, "schemaVersion") ?? 0) < CurrentSchemaVersion) return true;
-        if (!TryFindProperty(root, "appId", out _) || GetBool(root, "useGlobalFormatRules") is null) return true;
-        if (!TryFindProperty(root, "inputProfileMode", out _)) return true;
-        if (!IsNormalizedString(root, "controllerDpadMode", NormalizeControllerDpadMode)) return true;
-        if (!IsNormalizedString(root, "isometricMoveMode", NormalizeIsometricMoveMode)) return true;
-        if (!TryFindProperty(root, "keyBindings", out JsonNode? kb) || kb is not JsonObject kbObj || !TryFindProperty(kbObj, "bindings", out _)) return true;
+        if (LegacyAliases.Any(k => TryFindProperty(root, k, out _)) || (GetInt(root, "schemaVersion") ?? 0) < CurrentSchemaVersion) return true;
+        string? appId = GetString(root, "appId");
+        if (string.IsNullOrWhiteSpace(appId) || string.Equals(appId, "restation", StringComparison.OrdinalIgnoreCase) || GetBool(root, "useGlobalFormatRules") is null) return true;
+        if (!TryFindProperty(root, "inputProfileMode", out _) || !IsNormalizedString(root, "frameRateMode", s => NormalizeFrameRateMode(s))) return true;
+        if (!IsNormalizedString(root, "controllerDpadMode", NativeInputModeIds.NormalizeControllerDpadMode) || !IsNormalizedString(root, "isometricMoveMode", NativeInputModeIds.NormalizeIsometricMoveMode)) return true;
+        if (MetadataNeedsNormalization(root) || !TryFindProperty(root, "keyBindings", out JsonNode? kb) || kb is not JsonObject kbObj || !TryFindProperty(kbObj, "bindings", out _)) return true;
         return BindingsMapNeedsMigration(root, "modernActionBindings", false) || BindingsMapNeedsMigration(root, "modernControllerBindings", true);
     }
 
     private static bool IsNormalizedString(JsonObject root, string prop, Func<string?, string> normalizer)
-        => TryFindProperty(root, prop, out JsonNode? node) && node is JsonValue v && v.TryGetValue(out string? s)
-           && string.Equals(s, normalizer(s), StringComparison.Ordinal);
+        => TryFindProperty(root, prop, out JsonNode? node) && node is JsonValue v && v.TryGetValue(out string? s) && string.Equals(s, normalizer(s), StringComparison.Ordinal);
+
+    private static bool MetadataNeedsNormalization(JsonObject root) =>
+        TryFindProperty(root, "metadataJson", out JsonNode? node) && node is JsonObject meta &&
+        ((TryFindProperty(meta, "controllerDpadMode", out _) && !IsNormalizedString(meta, "controllerDpadMode", NativeInputModeIds.NormalizeControllerDpadMode)) ||
+         (TryFindProperty(meta, "isometricMoveMode", out _) && !IsNormalizedString(meta, "isometricMoveMode", NativeInputModeIds.NormalizeIsometricMoveMode)));
 
     private static bool BindingsMapNeedsMigration(JsonObject root, string prop, bool isCtrl)
     {
@@ -155,13 +143,14 @@ static class SettingsMigrator
     private static JsonObject BuildCanonical(JsonObject root)
     {
         int rawScale = GetInt(root, "resolutionScale") ?? 4, rawFps = GetInt(root, "targetFps") ?? 60;
-        string? ctrl = GetString(root, "controlMode"), mode = GetString(root, "frameRateMode");
+        string? ctrl = GetString(root, "controlMode"), mode = GetString(root, "frameRateMode"), rawAppId = GetString(root, "appId");
         int? ctrlNum = GetInt(root, "controlMode"), modeNum = GetInt(root, "frameRateMode");
         bool classic = string.Equals(ctrl, "classicTank", StringComparison.OrdinalIgnoreCase) || ctrl == "1" || ctrlNum == 1;
+        JsonObject? metadata = BuildMetadataJson(root);
         var output = new JsonObject
         {
             ["schemaVersion"] = Math.Max(CurrentSchemaVersion, GetInt(root, "schemaVersion") ?? CurrentSchemaVersion),
-            ["appId"] = GetString(root, "appId") ?? DefaultAppId,
+            ["appId"] = string.IsNullOrWhiteSpace(rawAppId) || string.Equals(rawAppId, "restation", StringComparison.OrdinalIgnoreCase) ? DefaultAppId : rawAppId,
             ["updatedAtUtc"] = GetString(root, "updatedAtUtc") ?? DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
             ["useGlobalFormatRules"] = GetBool(root, "useGlobalFormatRules") ?? true,
             ["resolutionScale"] = rawScale switch { <= 1 => 1, 2 => 2, <= 4 => 4, _ => 8 },
@@ -175,11 +164,11 @@ static class SettingsMigrator
             ["masterVolume"] = Math.Clamp(GetDouble(root, "masterVolume") ?? 0.85, 0.0, 1.0),
             ["isFpsOverlayEnabled"] = GetBool(root, "isFpsOverlayEnabled") ?? false,
             ["shouldEnableRuntimeLogs"] = GetBool(root, "shouldEnableRuntimeLogs") ?? GetBool(root, "isRuntimeLoggingEnabled") ?? false,
-            ["frameRateMode"] = string.Equals(mode, "enhanced", StringComparison.OrdinalIgnoreCase) || string.Equals(mode, "unlocked", StringComparison.OrdinalIgnoreCase) || mode == "1" || modeNum == 1 ? "enhanced" : "original",
+            ["frameRateMode"] = NormalizeFrameRateMode(mode, modeNum),
             ["targetFps"] = rawFps <= 0 ? 0 : Math.Clamp(rawFps, 30, 500),
             ["isVsyncEnabled"] = GetBool(root, "isVsyncEnabled") ?? false,
-            ["controllerDpadMode"] = NormalizeControllerDpadMode(GetString(root, "controllerDpadMode")),
-            ["isometricMoveMode"] = NormalizeIsometricMoveMode(GetString(root, "isometricMoveMode")),
+            ["controllerDpadMode"] = NativeInputModeIds.NormalizeControllerDpadMode(GetString(root, "controllerDpadMode") ?? (metadata is null ? null : GetString(metadata, "controllerDpadMode"))),
+            ["isometricMoveMode"] = NativeInputModeIds.NormalizeIsometricMoveMode(GetString(root, "isometricMoveMode") ?? (metadata is null ? null : GetString(metadata, "isometricMoveMode"))),
             ["keyBindings"] = new JsonObject { ["bindings"] = MigrateKeyBindings(root, classic) },
             ["inputProfileMode"] = NormalizeInputProfileMode(GetString(root, "inputProfileMode"), GetInt(root, "inputProfileMode"))
         };
@@ -187,20 +176,31 @@ static class SettingsMigrator
         if (GetString(root, "lastModulePath") is { } lastModule) output["lastModulePath"] = lastModule;
         if (MigrateModernBindings(root, "modernActionBindings", false) is { } kbm) output["modernActionBindings"] = kbm;
         if (MigrateModernBindings(root, "modernControllerBindings", true) is { } pad) output["modernControllerBindings"] = pad;
+        if (metadata is not null) output["metadataJson"] = metadata;
         foreach ((string k, JsonNode? v) in root)
             if (!KnownCanonicalKeys.Contains(k) && !LegacyAliases.Contains(k, StringComparer.OrdinalIgnoreCase)) output[k] = v?.DeepClone();
         return output;
     }
 
-    private static string NormalizeControllerDpadMode(string? raw) => raw?.Trim() switch
-    {
-        var m when string.Equals(m, "dpadWalkStickRun", StringComparison.OrdinalIgnoreCase) => "dpadWalkStickRun",
-        var m when string.Equals(m, "stickWalkDpadRun", StringComparison.OrdinalIgnoreCase) => "stickWalkDpadRun",
-        _ => "quickActions"
-    };
+    private static string NormalizeFrameRateMode(string? raw, int? numeric = null) =>
+        string.Equals(raw?.Trim(), "enhanced", StringComparison.OrdinalIgnoreCase) || string.Equals(raw?.Trim(), "unlocked", StringComparison.OrdinalIgnoreCase) || raw?.Trim() == "1" || numeric == 1 ? "enhanced" : "original";
 
-    private static string NormalizeIsometricMoveMode(string? raw) =>
-        string.Equals(raw?.Trim(), "screenSpace", StringComparison.OrdinalIgnoreCase) ? "screenSpace" : "cropGrid";
+    private static JsonObject? BuildMetadataJson(JsonObject root)
+    {
+        if (!TryFindProperty(root, "metadataJson", out JsonNode? node) || node is not JsonObject meta) return null;
+        JsonObject preserved = new();
+        foreach ((string key, JsonNode? val) in meta)
+        {
+            if (string.IsNullOrWhiteSpace(key) || val is null) continue;
+            string k = key.Trim();
+            preserved[k] = k.Equals("controllerDpadMode", StringComparison.OrdinalIgnoreCase)
+                ? NativeInputModeIds.NormalizeControllerDpadMode(GetString(meta, key))
+                : k.Equals("isometricMoveMode", StringComparison.OrdinalIgnoreCase)
+                    ? NativeInputModeIds.NormalizeIsometricMoveMode(GetString(meta, key))
+                    : val.DeepClone();
+        }
+        return preserved;
+    }
 
     private static string NormalizeInputProfileMode(string? raw, int? numeric) => raw?.ToLowerInvariant() switch
     {

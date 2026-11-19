@@ -3,10 +3,14 @@
 // @depends-on: xunit, reStation.Contracts, HMBackToNatureRecomp.Module
 // @exports: NativeActionHookAndSchemaBTests
 
+using System.Reflection;
 using HMBackToNatureRecomp.Module;
 using HMBackToNatureRecomp.Module.Contracts;
 using HMBackToNatureRecomp.Module.Input;
 using reStation.Contracts;
+using reStation.Core;
+using reStation.Core.Cpu;
+using reStation.Core.Gpu;
 using Xunit;
 
 namespace HMBackToNatureRecomp.Tests;
@@ -184,6 +188,66 @@ public sealed class NativeActionHookAndSchemaBTests
         Assert.False(module.IsActiveTrueWidescreenSupported(cpu));
         module.ApplyNativeActions(cpu, ["inventory"], ["inventory"], (0f, 0f, 0f, 0f), true, out _);
         Assert.Equal(0, hook.ConsumePendingPadOverride().OrMask);
+    }
+
+    [Fact]
+    public void NativeActionHook_ReadsLiveControlOptionsFromContextModuleOptions()
+    {
+        var hook = new Slus01115NativeActionHook();
+        var cpu = new HookStubCpu();
+        cpu.Write32(Slus01115ModuleConstants.ActiveOverlayIdAddr, 2U);
+
+        var ctx = new NativeGameActionContext(0f, 0f, 0f, 0f, "quickActions", "cropGrid", 0f, 0f, true)
+        {
+            ModuleOptions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["controllerDpadMode"] = "stickWalkDpadRun",
+                ["isometricMoveMode"] = "screenSpace"
+            }
+        };
+
+        hook.ApplyNativeActions(cpu, ["moveUp", "callCompanion"], [], ctx, true, out _);
+        (ushort orMask, _) = hook.ConsumePendingPadOverride();
+
+        // screenSpace -> pure PadUp (not PadUp|PadRight); stickWalkDpadRun -> D-Pad Down + PadCircle run
+        Assert.Equal((ushort)(PadUp | PadDown | PadCircle), orMask);
+    }
+
+    [Fact]
+    public void NativeActionHook_PreservesExistingAnalogAxesOnRealPsxCpu()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"hmbtn-axes-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            using var psxCpu = new PsxCpu(new RecompSettings(), tempDir, new SoftwareCpuRenderBackend());
+            psxCpu.Write32(Slus01115ModuleConstants.ActiveOverlayIdAddr, 2U);
+            psxCpu.SetControllerState(0, 0x0000, 0x24, 0xD8, 0x33, 0xCC);
+
+            var hook = new Slus01115NativeActionHook();
+            var ctx = new NativeGameActionContext(0f, 0f, 0f, 0f, "quickActions", "cropGrid", 0f, 0f, false);
+            hook.ApplyNativeActions(psxCpu, ["moveUp"], [], ctx, true, out _);
+
+            Assert.Equal((ushort)(PadUp | PadRight), (ushort)(psxCpu.GetControllerButtons(0) & 0x00F0));
+
+            MethodInfo? axesMethod = typeof(PsxCpu).GetMethod(
+                "GetControllerAxes",
+                BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public,
+                null,
+                [typeof(int)],
+                null);
+            Assert.NotNull(axesMethod);
+            var axes = ((byte LeftX, byte LeftY, byte RightX, byte RightY))axesMethod!.Invoke(psxCpu, [0])!;
+            Assert.Equal((byte)0x24, axes.LeftX);
+            Assert.Equal((byte)0xD8, axes.LeftY);
+            Assert.Equal((byte)0x33, axes.RightX);
+            Assert.Equal((byte)0xCC, axes.RightY);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
     }
 
     private sealed class HookStubCpu : IReStationCpuEx

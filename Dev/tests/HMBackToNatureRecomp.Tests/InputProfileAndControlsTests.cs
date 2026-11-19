@@ -3,9 +3,11 @@
 // @depends-on: Xunit, reStation.Contracts, HMBackToNatureRecomp.Module
 // @exports: InputProfileAndControlsTests
 
+using HMBackToNatureRecomp.Module;
 using HMBackToNatureRecomp.Module.Contracts;
 using HMBackToNatureRecomp.Module.Input;
 using reStation.Contracts;
+using reStation.Core.Input;
 using Xunit;
 
 namespace HMBackToNatureRecomp.Tests;
@@ -204,5 +206,55 @@ public sealed class InputProfileAndControlsTests
         cpu.SetWord(Slus01115ModuleConstants.PlayerStatusFlagsAddr, 0x0000001FU);
 
         Assert.True(Slus01115InputProfile.Instance.IsGameplayContextActive(cpu));
+    }
+
+    [Fact]
+    public void InputProfile_ResolvesEscDualStartCircleConflict_KeepingEscOnlyOnPause()
+    {
+        Slus01115InputProfile profile = Slus01115InputProfile.Instance;
+        Dictionary<string, GameActionDescriptor> map = profile.ModernActions
+            .ToDictionary(a => a.ActionId, StringComparer.Ordinal);
+
+        Assert.Equal(new[] { 41, 19 }, map["pause"].DefaultBindingCodes);
+        Assert.Equal((ushort)0x0008, map["pause"].GameplayPadMask);
+        Assert.Equal((ushort)0x0008, map["pause"].MenuPadMask);
+
+        Assert.DoesNotContain(41, map["menuCancel"].DefaultBindingCodes);
+        Assert.Equal(new[] { KeyBindingsConfig.MouseRight, 42 }, map["menuCancel"].DefaultBindingCodes);
+        Assert.Equal((ushort)0x2000, map["menuCancel"].MenuPadMask);
+
+        string[] actionsUsingEsc = profile.ModernActions
+            .Where(a => a.DefaultBindingCodes.Contains(41))
+            .Select(a => a.ActionId)
+            .ToArray();
+        Assert.Equal(new[] { "pause" }, actionsUsingEsc);
+    }
+
+    [Fact]
+    public void InputProfile_AndGameModule_ExportControlOptionsForDpadAndIsometricModes()
+    {
+        Slus01115InputProfile profile = Slus01115InputProfile.Instance;
+        using var module = new HMBackToNatureGameModule();
+
+        Assert.Equal(2, profile.ControlOptions.Count);
+        Assert.Equal(profile.ControlOptions.Count, module.ControlOptions.Count);
+
+        GameControlOptionDescriptor dpadOpt = module.ControlOptions[0];
+        Assert.Equal("controllerDpadMode", dpadOpt.OptionId);
+        Assert.Equal("Controller D-Pad Mode", dpadOpt.Label);
+        Assert.Equal("quickActions", dpadOpt.DefaultValue);
+        Assert.Equal("Controls", dpadOpt.Category);
+        Assert.Equal(
+            new[] { "quickActions", "dpadWalkStickRun", "stickWalkDpadRun" },
+            dpadOpt.Choices.Select(c => c.Value).ToArray());
+
+        GameControlOptionDescriptor isoOpt = module.ControlOptions[1];
+        Assert.Equal("isometricMoveMode", isoOpt.OptionId);
+        Assert.Equal("Isometric Movement", isoOpt.Label);
+        Assert.Equal("cropGrid", isoOpt.DefaultValue);
+        Assert.Equal("Controls", isoOpt.Category);
+        Assert.Equal(
+            new[] { "cropGrid", "screenSpace" },
+            isoOpt.Choices.Select(c => c.Value).ToArray());
     }
 }

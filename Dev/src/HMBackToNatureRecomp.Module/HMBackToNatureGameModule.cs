@@ -79,6 +79,9 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
     /// <inheritdoc />
     public IReadOnlyList<GameActionDescriptor> ModernActions => Slus01115InputProfile.Instance.ModernActions;
 
+    /// <inheritdoc />
+    public IReadOnlyList<GameControlOptionDescriptor> ControlOptions => Slus01115InputProfile.Instance.ControlOptions;
+
     /// <summary>Gets the dual-slot Slot A/Slot B overlay tracker and RSTX codec coordinator.</summary>
     public DualSlotOverlayTracker OverlayTracker { get; }
 
