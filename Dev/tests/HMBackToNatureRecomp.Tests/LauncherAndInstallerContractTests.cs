@@ -271,7 +271,12 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
             Assert.True(File.Exists(Path.Combine(targetData, "saves", "s1.rst")));
             Assert.True(File.Exists(Path.Combine(targetData, "config", "extra.json")));
             Assert.True(File.Exists(Path.Combine(targetData, "settings.json")));
-            Assert.True(File.Exists(Path.Combine(targetData, "config", "settings.json")));
+            string canonicalCfg = Path.Combine(targetData, "config", "settings.json");
+            Assert.True(File.Exists(canonicalCfg));
+            using JsonDocument cfgDoc = JsonDocument.Parse(File.ReadAllText(canonicalCfg));
+            string? updatedAt = cfgDoc.RootElement.GetProperty("updatedAtUtc").GetString();
+            Assert.False(string.IsNullOrWhiteSpace(updatedAt));
+            Assert.Matches(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$", updatedAt);
         });
     }
 

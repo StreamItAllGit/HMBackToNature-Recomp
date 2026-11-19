@@ -304,7 +304,7 @@ internal static class Program
             appId = InstallerArgsAndContainment.AppId,
             productName = descriptor?.ProductName ?? InstallerArgsAndContainment.ProductName,
             version = descriptor?.Version ?? InstallerArgsAndContainment.ProductVersion,
-            completedAtUtc = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+            completedAtUtc = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture)
         }, new JsonSerializerOptions { WriteIndented = true });
         File.WriteAllText(tmpPath, payload + Environment.NewLine, new UTF8Encoding(false));
         File.Move(tmpPath, readyPath, overwrite: true);

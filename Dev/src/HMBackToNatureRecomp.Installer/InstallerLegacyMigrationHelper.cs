@@ -1,8 +1,9 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerLegacyMigrationHelper
 // @purpose: Canonical data\config\settings.json profile persistence and opt-in legacy HMBackToNatureRecomp rescue preserving ROMs, saves, memcards, and configs.
-// @depends-on: System.Text, System.Text.Json, System.Text.Json.Nodes, System.Windows.Forms, Foundation.Core, Foundation.Installer
+// @depends-on: System.Globalization, System.Text, System.Text.Json, System.Text.Json.Nodes, System.Windows.Forms, Foundation.Core, Foundation.Installer
 // @exports: InstallerLegacyMigrationHelper
 
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -37,7 +38,7 @@ internal static class InstallerLegacyMigrationHelper
         JsonObject root = TryLoadObject(settingsPath) ?? new JsonObject();
         root["schemaVersion"] = 2;
         root["appId"] = InstallerArgsAndContainment.AppId;
-        root["updatedAtUtc"] = DateTimeOffset.UtcNow.ToString("O");
+        root["updatedAtUtc"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
         root["installProfile"] = NormalizeProfileId(profileId);
         root["umbrellaSubpath"] = InstallerArgsAndContainment.UmbrellaSubpath;
 
