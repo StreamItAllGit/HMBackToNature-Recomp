@@ -1,8 +1,9 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerArgsAndContainment
-// @purpose: Fail-closed CLI arg extraction, --dir/--flag=value normalization, umbrella subpath routing, and APP_ISOLATED_TEST=1 containment checks.
-// @depends-on: System.Reflection, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap
+// @purpose: Fail-closed CLI arg extraction, --dir/--flag=value normalization, umbrella subpath routing, and Stage 1/Stage 2 sandbox containment checks.
+// @depends-on: System.Globalization, System.Reflection, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap
 // @exports: HostCliOptions, InstallerArgsAndContainment
 
+using System.Globalization;
 using System.Reflection;
 using Foundation.Core;
 using Foundation.Installer;
@@ -14,17 +15,22 @@ internal sealed record HostCliOptions(
     string ProfileId, bool HasExplicitProfile, string? SuiteDir, string? ReEngineDir, string? EngineDir,
     bool MigrateLegacy, bool ConfirmLegacyCleanup, bool SkipBootstrap, bool Silent,
     bool DryRun, bool VerifyOnly, bool Uninstall, bool ShowHelp, bool ShowVersion,
-    string? InstallDir, string? DataDir, string? ConfigPath, string? LogDir, string? DumpUiPreviewPath, string[] ForwardedArgs);
+    string? InstallDir, string? DataDir, string? ConfigPath, string? LogDir,
+    int? AutomationPort, string? AutomationToken, string[] ForwardedArgs);
 
 internal static class InstallerArgsAndContainment
 {
-    internal const string UmbrellaSubpath = @"StreamItAll\reEngine\games\HMBackToNatureRecomp";
-    internal const string ProductVersion = "0.2.0-hf.2";
+    internal const string AppId = "meadowvalley-backtoearth-slateone-04";
+    internal const string ProductName = "MeadowValley-BackToEarth-SlateOne-04";
+    internal const string DisplayName = "MeadowValley BackToEarth (SlateOne) 04 Recomp";
+    internal const string UmbrellaSubpath = @"StreamItAll\reEngine\games\MeadowValley-BackToEarth-SlateOne-04";
+    internal const string ProductVersion = "0.3.0";
 
     private static readonly HashSet<string> ValueFlags = new(StringComparer.OrdinalIgnoreCase)
     {
         "--install-dir", "--dir", "--target-dir", "--data-dir", "--config", "--log-dir",
-        "--payload", "--profile", "--reengine-dir", "--suite-dir", "--engine-dir", "--dump-ui-preview", "--screenshot-out"
+        "--payload", "--profile", "--reengine-dir", "--suite-dir", "--engine-dir",
+        "--automation-port", "--automation-token"
     };
 
     private static readonly HashSet<string> BoolFlags = new(StringComparer.OrdinalIgnoreCase)
@@ -110,16 +116,20 @@ internal static class InstallerArgsAndContainment
         string? reEngineDir = ReadCliValue(clean, "--reengine-dir");
         string? engineDir = ReadCliValue(clean, "--engine-dir");
         string? installDir = ReadCliValue(clean, "--install-dir") ?? ReadCliValue(clean, "--target-dir");
-        string? dumpPreview = ReadCliValue(clean, "--dump-ui-preview") ?? ReadCliValue(clean, "--screenshot-out");
         string? rawProfile = ReadCliValue(clean, "--profile");
         bool hasExplicitProfile = rawProfile is not null;
         if (rawProfile is not null) profileId = InstallerLegacyMigrationHelper.NormalizeProfileId(rawProfile);
+
+        int? automationPort = ParseAutomationPort(ReadCliValue(clean, "--automation-port"));
+        string? automationToken = ReadCliValue(clean, "--automation-token");
+        if (HasCliFlag(clean, "--automation-token") && string.IsNullOrWhiteSpace(automationToken))
+            throw new ArgumentException("--automation-token requires a non-empty value.");
 
         var forwarded = new List<string>(clean.Length);
         for (int i = 0; i < clean.Length; i++)
         {
             string lower = clean[i].Trim().ToLowerInvariant();
-            if (lower is "--engine-dir" or "--dump-ui-preview" or "--screenshot-out") { i++; continue; }
+            if (lower is "--engine-dir" or "--automation-port" or "--automation-token") { i++; continue; }
             if (lower is "--confirm-legacy-cleanup" or "--skip-bootstrap" or "--create-shortcuts" or "--launch-after") continue;
             if (lower == "--profile" && i + 1 < clean.Length)
             {
@@ -145,18 +155,18 @@ internal static class InstallerArgsAndContainment
             HasCliFlag(clean, "--help") || HasCliFlag(clean, "-h") || HasCliFlag(clean, "/?") || HasCliFlag(clean, "help"),
             HasCliFlag(clean, "--version") || HasCliFlag(clean, "-v"), installDir,
             ReadCliValue(clean, "--data-dir"), ReadCliValue(clean, "--config"), ReadCliValue(clean, "--log-dir"),
-            dumpPreview, forwarded.ToArray());
+            automationPort, automationToken, forwarded.ToArray());
     }
 
     internal static string? TryDeriveSuiteGameDir(string? suiteDir, string? reEngineDir)
     {
         if (!string.IsNullOrWhiteSpace(suiteDir))
-            return Path.Combine(Path.GetFullPath(suiteDir.Trim()), "games", "HMBackToNatureRecomp");
+            return Path.Combine(Path.GetFullPath(suiteDir.Trim()), "games", ProductName);
         if (string.IsNullOrWhiteSpace(reEngineDir)) return null;
         string fullRe = Path.GetFullPath(reEngineDir.Trim());
         string? parentSuite = string.Equals(Path.GetFileName(fullRe), ReEnginePackagingConstants.SuiteName, StringComparison.OrdinalIgnoreCase)
             ? Path.GetDirectoryName(fullRe) : fullRe;
-        return string.IsNullOrWhiteSpace(parentSuite) ? null : Path.Combine(parentSuite, "games", "HMBackToNatureRecomp");
+        return string.IsNullOrWhiteSpace(parentSuite) ? null : Path.Combine(parentSuite, "games", ProductName);
     }
 
     internal static string ValidateContainmentSync(
@@ -174,10 +184,18 @@ internal static class InstallerArgsAndContainment
     {
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(host);
+
+        if (ctx.IsSandboxActive)
+        {
+            SandboxEnvironmentSeam.ValidateResolution(ctx.Sandbox);
+            foreach (string? candidate in new[] { ctx.DataDirectory, ctx.ConfigFilePath, ctx.LogDirectory, host.InstallDir, host.ReEngineDir, host.SuiteDir, host.EngineDir, host.ConfigPath, host.LogDir })
+                if (!string.IsNullOrWhiteSpace(candidate)) _ = SandboxEnvironmentSeam.AssertSandboxPathIfActive(Path.GetFullPath(candidate), ctx.Sandbox);
+        }
+
         if (!ctx.IsIsolatedTestProcess) return;
         string boundary = ResolveIsolatedBoundary(ctx.DataDirectory
             ?? throw new InvalidOperationException("Fail-Closed Containment Violation: APP_ISOLATED_TEST=1 requires explicit --data-dir."));
-        foreach (string? candidate in new[] { host.InstallDir, host.ReEngineDir, host.SuiteDir, host.EngineDir, host.ConfigPath, host.LogDir, host.DumpUiPreviewPath })
+        foreach (string? candidate in new[] { host.InstallDir, host.ReEngineDir, host.SuiteDir, host.EngineDir, host.ConfigPath, host.LogDir })
             if (!string.IsNullOrWhiteSpace(candidate)) _ = AppEnvironment.AssertPathContained(Path.GetFullPath(candidate), boundary);
     }
 
@@ -199,14 +217,33 @@ internal static class InstallerArgsAndContainment
         return !string.Equals(root, parent.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase) ? parent : full;
     }
 
-    internal static string ResolveEffectiveInstallDir(HostCliOptions host, InstallerRuntimeContext ctx, InstallerAppDescriptor desc, string? explicitCliInstall = null) =>
-        !string.IsNullOrWhiteSpace(host.InstallDir) ? Path.GetFullPath(host.InstallDir)
-        : !string.IsNullOrWhiteSpace(explicitCliInstall) ? Path.GetFullPath(explicitCliInstall)
-        : ctx.IsIsolatedTestProcess && !string.IsNullOrWhiteSpace(ctx.DataDirectory) ? Path.GetFullPath(Path.Combine(ctx.DataDirectory, "installed-app"))
-        : desc.CanonicalDefaultInstallDir;
+    internal static string ResolveEffectiveInstallDir(HostCliOptions host, InstallerRuntimeContext ctx, InstallerAppDescriptor desc, string? explicitCliInstall = null)
+    {
+        if (!string.IsNullOrWhiteSpace(host.InstallDir))
+        {
+            string full = Path.GetFullPath(host.InstallDir);
+            return ctx.IsSandboxActive ? SandboxEnvironmentSeam.AssertSandboxPathIfActive(full, ctx.Sandbox) : full;
+        }
+        if (!string.IsNullOrWhiteSpace(explicitCliInstall))
+        {
+            string full = Path.GetFullPath(explicitCliInstall);
+            return ctx.IsSandboxActive ? SandboxEnvironmentSeam.AssertSandboxPathIfActive(full, ctx.Sandbox) : full;
+        }
+        if (ctx.IsIsolatedTestProcess && !string.IsNullOrWhiteSpace(ctx.DataDirectory))
+            return Path.GetFullPath(Path.Combine(ctx.DataDirectory, "installed-app"));
+        return new InstallerEngine(desc, ctx, typeof(Program).Assembly).ResolveDefaultInstallDirectory();
+    }
 
     internal static string ResolveEffectiveDataDir(HostCliOptions host, InstallerRuntimeContext ctx, string installDir) =>
         !string.IsNullOrWhiteSpace(ctx.DataDirectory) ? Path.GetFullPath(ctx.DataDirectory)
         : !string.IsNullOrWhiteSpace(host.DataDir) ? Path.GetFullPath(host.DataDir)
         : Path.Combine(Path.GetFullPath(installDir), "data");
+
+    private static int? ParseAutomationPort(string? rawPort)
+    {
+        if (rawPort is null) return null;
+        if (!int.TryParse(rawPort.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int port) || port is < 0 or > 65535)
+            throw new ArgumentException($"--automation-port expects an integer in 0..65535, got '{rawPort}'.");
+        return port;
+    }
 }

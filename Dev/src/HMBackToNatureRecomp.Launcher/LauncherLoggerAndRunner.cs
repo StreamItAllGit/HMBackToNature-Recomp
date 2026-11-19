@@ -1,48 +1,19 @@
 // @module: HMBackToNatureRecomp.Launcher.LauncherLoggerAndRunner
-// @purpose: Suite/engine discovery (reEngine + reStation 0.2.x), runtime launching, Standard 15 logging, and offline missing-engine guidance.
-// @depends-on: System.Diagnostics, System.Runtime.InteropServices, System.Text, System.Text.Json, Foundation.Core, reEngine.Core.Bootstrap, reEngine.Core.Manifests, reEngine.Core.Resolution, reStation.Contracts
-// @exports: LauncherLogSession, LauncherLoggerAndRunner
+// @purpose: Suite/engine discovery (reEngine + reSlate v0.3.x with .ready gating & reStation fallback), runtime launching, and missing-engine guidance.
+// @depends-on: System.Diagnostics, System.Runtime.InteropServices, System.Text.Json, Foundation.Core, reEngine.Core, reStation.Contracts, reStation.Core
+// @exports: LauncherLoggerAndRunner
 
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Text.Json;
 using Foundation.Core;
 using reEngine.Core.Bootstrap;
 using reEngine.Core.Manifests;
 using reEngine.Core.Resolution;
 using reStation.Contracts;
+using reStation.Core;
 
 namespace HMBackToNatureRecomp.Launcher;
-
-internal sealed class LauncherLogSession : IDisposable
-{
-    private readonly StreamWriter? _writer;
-    private readonly List<string> _recent = new(32);
-
-    internal LauncherLogSession(string logDir, bool enabled)
-    {
-        if (!enabled) return;
-        Directory.CreateDirectory(logDir);
-        string path = Path.Combine(logDir, $"hmbacktonaturerecomp-launcher-{DateTime.UtcNow:yyyyMMdd}.log");
-        _writer = new StreamWriter(new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite), new UTF8Encoding(false)) { AutoFlush = true };
-    }
-
-    internal void Info(string category, string message) => Write("INFO", category, message);
-    internal void Warn(string category, string message) => Write("WARN", category, message);
-    internal void Error(string category, string message) => Write("ERROR", category, message);
-    internal IReadOnlyList<string> RecentLines => _recent;
-
-    private void Write(string level, string category, string message)
-    {
-        string line = ReEngineTelemetryFormatter.FormatLogLine(level, $"[{category}] {message}");
-        _recent.Add(line);
-        if (_recent.Count > 40) _recent.RemoveAt(0);
-        _writer?.WriteLine(line);
-    }
-
-    public void Dispose() => _writer?.Dispose();
-}
 
 internal static class LauncherLoggerAndRunner
 {
@@ -59,14 +30,18 @@ internal static class LauncherLoggerAndRunner
 
         if (!string.IsNullOrWhiteSpace(options.EngineDir))
         {
-            string? explicitExe = TryResolveExplicitEnginePath(options.EngineDir, track, minVerStr);
+            string? explicitExe = TryResolveExplicitEnginePath(options.EngineDir, manifest.EngineId, track, minVerStr);
             diagnostic = explicitExe is not null
                 ? $"Resolved via --engine-dir: {explicitExe}"
                 : $"--engine-dir '{options.EngineDir}' does not contain a compatible {manifest.EngineId} ({track} >= {minVerStr}) player.";
             return explicitExe;
         }
 
-        var recompManifest = new RecompPackageManifest { ModuleId = manifest.ModuleId, Title = manifest.Title, EngineId = manifest.EngineId, EngineVersion = minVerStr, CompatibleEngineTrack = track };
+        var recompManifest = new RecompPackageManifest
+        {
+            ModuleId = manifest.ModuleId, Title = manifest.Title, EngineId = manifest.EngineId,
+            EngineVersion = minVerStr, CompatibleEngineTrack = track, SupportedEngineTracks = manifest.SupportedEngineTracks?.ToList()
+        };
         var resolver = new EngineVersionResolver();
         bool isolated = LauncherCliAndContainment.IsIsolatedTestEnabled();
         string? isolatedBoundary = isolated && !string.IsNullOrWhiteSpace(options.DataDir) ? LauncherCliAndContainment.ResolveIsolatedBoundary(options.DataDir) : null;
@@ -81,7 +56,7 @@ internal static class LauncherLoggerAndRunner
         }
 
         diagnostic = $"Unable to locate compatible {manifest.EngineId} ({track} >= {minVerStr}) runtime offline. " +
-                     "Install reEngine v0.2.x + reStation v0.2.x under %LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine\\, " +
+                     "Install reEngine v0.3.x + reSlate v0.3.x under %LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine\\, " +
                      "or pass --engine-dir <dir>, --engines-root <dir>, --reengine-dir <dir>, or --suite-dir <dir>.";
         return null;
     }
@@ -103,20 +78,25 @@ internal static class LauncherLoggerAndRunner
     }
 
     internal static bool ShouldWaitForPlayerExit(LauncherCliOptions options, bool suppressWindow = false) =>
-        options.WaitForExit || suppressWindow || options.TrayOnly || options.DryRun ||
-        options.JitBringup || options.VerifyOnly || LauncherCliAndContainment.IsIsolatedTestEnabled();
+        options.WaitForExit || suppressWindow || options.TrayOnly || options.DryRun || options.JitBringup || options.VerifyOnly || options.RunDoctor ||
+        !string.IsNullOrWhiteSpace(options.RequireBackendId) || !string.IsNullOrWhiteSpace(options.FixturePath) ||
+        !string.IsNullOrWhiteSpace(options.DumpAudioPath) || !string.IsNullOrWhiteSpace(options.DumpScreenshotPath) ||
+        LauncherCliAndContainment.IsIsolatedTestEnabled();
 
     internal static void ReportMissingEngine(LauncherCliOptions options, string message, LauncherLogSession log)
     {
         log.Error("ENGINE", message);
         Console.Error.WriteLine(message);
-        if (!options.TrayOnly && !options.DryRun && !options.VerifyOnly && !LauncherCliAndContainment.IsIsolatedTestEnabled() && Environment.UserInteractive && OperatingSystem.IsWindows())
-            _ = MessageBoxW(IntPtr.Zero, message, $"Harvest Moon: Back to Nature Recompiled v{LauncherCliAndContainment.ProductVersion} — Missing reStation Engine", 0x00000030);
+        bool suppressModal = options.TrayOnly || options.DryRun || options.VerifyOnly || LauncherCliAndContainment.IsIsolatedTestEnabled() ||
+                             SandboxEnvironmentSeam.ResolveCurrent().IsSandboxActive || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FOUNDATION_SUPPRESS_MODALS"));
+        if (!suppressModal && Environment.UserInteractive && OperatingSystem.IsWindows())
+            _ = MessageBoxW(IntPtr.Zero, message, $"MeadowValley BackToEarth (SlateOne) 04 v{LauncherCliAndContainment.ProductVersion} — Missing reSlate Engine", 0x00000030);
     }
 
     private static IEnumerable<string> EnumerateEnginesRoots(string baseDir, LauncherCliOptions options, string? configPath, bool isolated, string? boundary)
     {
-        string? cfgFile = configPath ?? options.ConfigPath ?? (options.DataDir is { } d ? Path.Combine(d, "settings.json") : null);
+        string? dataCfg = options.DataDir is { } d ? (File.Exists(SettingsMigrationHelper.ResolveCanonicalSettingsPath(d)) ? SettingsMigrationHelper.ResolveCanonicalSettingsPath(d) : Path.Combine(d, "settings.json")) : null;
+        string? cfgFile = configPath ?? options.ConfigPath ?? dataCfg;
         (string? cfgRe, string? cfgSuite) = LauncherContainmentAndModule.ReadPersistedSuiteDirs(cfgFile);
         if (!string.IsNullOrWhiteSpace(options.EnginesRootDir)) yield return Path.GetFullPath(options.EnginesRootDir);
         foreach ((string? rawRe, bool allow) in new[] { (options.ReEngineDir, true), (cfgRe, false), (Environment.GetEnvironmentVariable("REENGINE_HOME"), false) })
@@ -128,7 +108,9 @@ internal static class LauncherLoggerAndRunner
         string fullBase = Path.GetFullPath(baseDir);
         yield return Path.Combine(fullBase, "engines");
         string? suiteFromGame = Directory.GetParent(fullBase)?.Parent?.FullName;
-        foreach ((string? rawS, bool allow) in new[] { (options.SuiteDir, true), (suiteFromGame, true), (cfgSuite, false), (isolated ? null : ReEngineBootstrapHelper.ResolveDefaultSuiteInstallDir(), true) })
+        SandboxResolution sb = SandboxEnvironmentSeam.ResolveCurrent();
+        string? defaultSuite = isolated ? null : (sb.IsSandboxActive ? KnownFolderPaths.MapHostPathToSandbox(ReEngineBootstrapHelper.ResolveDefaultSuiteInstallDir(), sb) : ReEngineBootstrapHelper.ResolveDefaultSuiteInstallDir());
+        foreach ((string? rawS, bool allow) in new[] { (options.SuiteDir, true), (suiteFromGame, true), (cfgSuite, false), (defaultSuite, true) })
         {
             if (LauncherContainmentAndModule.TryExpandAllowedRoot(rawS, isolated, boundary, allow) is not { } suite) continue;
             yield return Path.Combine(suite, "engines");
@@ -136,33 +118,54 @@ internal static class LauncherLoggerAndRunner
         }
     }
 
-    private static string? TryResolveExplicitEnginePath(string rawPath, string track, string minVerStr)
+    private static string? TryResolveExplicitEnginePath(string rawPath, string engineId, string track, string minVerStr)
     {
         string full = Path.GetFullPath(rawPath);
         if (File.Exists(full) && full.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return full;
         if (!Directory.Exists(full)) return null;
         string? direct = FindPlayerExeInLeaf(full);
-        if (direct is not null && MatchesManifestVersion(full, track, minVerStr)) return direct;
-        return TryResolveSideBySideLeaf(full, ReStationEngineInfo.EngineId, track, minVerStr);
+        if (direct is not null && !Directory.EnumerateFiles(full, "*.part", SearchOption.TopDirectoryOnly).Any() && MatchesManifestVersion(full, track, minVerStr))
+            return direct;
+        return TryResolveSideBySideLeaf(full, engineId, track, minVerStr);
     }
 
     private static string? TryResolveSideBySideLeaf(string rootDir, string engineId, string track, string minVerStr)
     {
-        string idDir = Directory.Exists(Path.Combine(rootDir, engineId)) ? Path.Combine(rootDir, engineId) : rootDir;
-        if (!Directory.Exists(idDir) || !SemVer.TryParse(minVerStr, out SemVer minVer)) return null;
-        foreach (string sub in Directory.EnumerateDirectories(idDir).OrderByDescending(d => d, StringComparer.OrdinalIgnoreCase))
+        if (!SemVer.TryParse(minVerStr, out SemVer minVer)) return null;
+        string? bestExe = null;
+        SemVer? bestVer = null;
+        bool bestCanonical = false;
+        foreach (string id in EngineAliasCatalog.GetEquivalentIds(engineId))
         {
-            if (SemVer.TryParse(Path.GetFileName(sub), out SemVer v) && EngineTrackMatcher.IsTrackCompatible(track, v) && v.CompareTo(minVer) >= 0)
+            string idDir = Directory.Exists(Path.Combine(rootDir, id)) ? Path.Combine(rootDir, id) : rootDir;
+            if (!Directory.Exists(idDir)) continue;
+            bool isCanonical = string.Equals(id, ReStationEngineInfo.EngineId, StringComparison.OrdinalIgnoreCase);
+            foreach (string sub in Directory.EnumerateDirectories(idDir))
             {
+                string folder = Path.GetFileName(sub);
+                if (folder.StartsWith(".staging-", StringComparison.OrdinalIgnoreCase) || !SemVer.TryParse(folder, out SemVer v)) continue;
+                if (!EngineTrackMatcher.IsTrackCompatible(track, v) || v.CompareTo(minVer) < 0 || !IsReadyEngineDir(sub, v)) continue;
                 string? exe = FindPlayerExeInLeaf(sub);
-                if (exe is not null) return exe;
+                if (exe is null) continue;
+                int cmp = bestVer is null ? 1 : v.CompareTo(bestVer.Value);
+                if (cmp > 0 || (cmp == 0 && isCanonical && !bestCanonical)) { bestVer = v; bestExe = exe; bestCanonical = isCanonical; }
             }
         }
-        return null;
+        return bestExe;
     }
 
+    private static bool IsReadyEngineDir(string dir, SemVer version) =>
+        File.Exists(Path.Combine(dir, ".ready")) ||
+        (!Directory.EnumerateFiles(dir, "*.part", SearchOption.TopDirectoryOnly).Any() && version.CompareTo(SemVer.Track030Threshold) < 0);
+
     private static string? FindPlayerExeInLeaf(string leafDir) =>
-        new[] { Path.Combine(leafDir, "reStation.Player.exe"), Path.Combine(leafDir, "app", "reStation.Player.exe"), Path.Combine(leafDir, "reStation.exe"), Path.Combine(leafDir, "app", "reStation.exe") }.FirstOrDefault(File.Exists);
+        new[]
+        {
+            Path.Combine(leafDir, "reSlate.Player.exe"), Path.Combine(leafDir, "app", "reSlate.Player.exe"),
+            Path.Combine(leafDir, "reSlate.exe"), Path.Combine(leafDir, "app", "reSlate.exe"),
+            Path.Combine(leafDir, "reStation.Player.exe"), Path.Combine(leafDir, "app", "reStation.Player.exe"),
+            Path.Combine(leafDir, "reStation.exe"), Path.Combine(leafDir, "app", "reStation.exe")
+        }.FirstOrDefault(File.Exists);
 
     private static bool MatchesManifestVersion(string leafDir, string track, string minVerStr)
     {

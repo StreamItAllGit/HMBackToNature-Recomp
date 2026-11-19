@@ -1,11 +1,12 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerSuiteDiscovery
-// @purpose: Enumerates and parses installed reEngine and reStation versions across suite roots and --engine-dir paths.
-// @depends-on: System.Diagnostics, System.Text.Json, Foundation.Core, reEngine.Core.Bootstrap, reEngine.Core.Manifests, reStation.Contracts
+// @purpose: Enumerates and parses installed reEngine and reSlate (with legacy reStation fallback) versions across suite roots, .ready markers, and sandbox seams.
+// @depends-on: System.Diagnostics, System.Text.Json, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap, reEngine.Core.Manifests, reEngine.Core.Resolution, reStation.Contracts
 // @exports: InstallerSuiteDiscovery
 
 using System.Diagnostics;
 using System.Text.Json;
 using Foundation.Core;
+using Foundation.Installer;
 using reEngine.Core.Bootstrap;
 using reEngine.Core.Manifests;
 using reEngine.Core.Resolution;
@@ -24,7 +25,8 @@ internal static class InstallerSuiteDiscovery
         return null;
     }
 
-    internal static string DeriveDefaultReEngineDir(string installDir, bool isolatedTest, string? isolatedBoundary)
+    internal static string DeriveDefaultReEngineDir(
+        string installDir, bool isolatedTest, string? isolatedBoundary, SandboxResolution? sandbox = null)
     {
         if (Directory.GetParent(Path.GetFullPath(installDir)) is { } p &&
             string.Equals(p.Name, "games", StringComparison.OrdinalIgnoreCase) &&
@@ -32,24 +34,55 @@ internal static class InstallerSuiteDiscovery
         {
             return Path.Combine(suite.FullName, ReEnginePackagingConstants.SuiteName);
         }
-        return ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(null, isolatedBoundary, isolatedTest);
+        if (isolatedTest)
+            return ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(null, isolatedBoundary, isolatedTest: true);
+
+        string canonical = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir();
+        return sandbox is { IsSandboxActive: true } ? KnownFolderPaths.MapHostPathToSandbox(canonical, sandbox) : canonical;
     }
 
-    internal static IEnumerable<string> EnumerateReEngineCandidates(string installDir, bool isolatedTest, string? boundary)
+    internal static IEnumerable<string> EnumerateReEngineCandidates(
+        string installDir, bool isolatedTest, string? boundary, InstallerRuntimeContext? ctx = null)
     {
+        SandboxResolution? sandbox = !isolatedTest && ctx is { IsSandboxActive: true } ? ctx.Sandbox : null;
         string? inferred = Directory.GetParent(Path.GetFullPath(installDir))?.Parent?.FullName;
         if (!string.IsNullOrWhiteSpace(inferred))
             yield return Path.Combine(inferred, ReEnginePackagingConstants.SuiteName);
+
+        if (!isolatedTest && ctx is { ShouldSuppressHostMutations: false })
+        {
+            if (TryReadRegistryPath(ctx.Registry, @"Software\Microsoft\Windows\CurrentVersion\Uninstall\reEngine", "InstallLocation", sandbox) is { } regEngine)
+                yield return regEngine;
+            if (TryReadRegistryPath(ctx.Registry, InstallerEngine.SharedStreamItAllRegistrySubKey, InstallerEngine.LastInstallBaseDirValueName, sandbox) is { } baseDir)
+            {
+                string leaf = Path.GetFileName(baseDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                yield return string.Equals(leaf, ReEnginePackagingConstants.StudioName, StringComparison.OrdinalIgnoreCase)
+                    ? Path.Combine(baseDir, ReEnginePackagingConstants.SuiteName, ReEnginePackagingConstants.DisplayName)
+                    : Path.Combine(baseDir, ReEnginePackagingConstants.StudioName, ReEnginePackagingConstants.SuiteName, ReEnginePackagingConstants.DisplayName);
+            }
+        }
+
         string? envHome = Environment.GetEnvironmentVariable("REENGINE_HOME");
-        if (!string.IsNullOrWhiteSpace(envHome) && (!isolatedTest || IsContained(envHome, boundary)))
+        if (!string.IsNullOrWhiteSpace(envHome) &&
+            (!isolatedTest || IsContained(envHome, boundary)) &&
+            (sandbox is null || SandboxEnvironmentSeam.IsPathWithinSandbox(envHome, sandbox)))
+        {
             yield return Path.GetFullPath(envHome);
+        }
+
         if (!isolatedTest)
-            yield return ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir();
+        {
+            string canonical = ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir();
+            yield return sandbox is not null ? KnownFolderPaths.MapHostPathToSandbox(canonical, sandbox) : canonical;
+        }
         else if (!string.IsNullOrWhiteSpace(boundary))
+        {
             yield return ReEngineBootstrapHelper.ResolveDefaultReEngineInstallDir(null, boundary, true);
+        }
     }
 
-    internal static IEnumerable<string> EnumerateEnginesRoots(string installDir, string targetEnginesRoot, bool isolatedTest, string? boundary)
+    internal static IEnumerable<string> EnumerateEnginesRoots(
+        string installDir, string targetEnginesRoot, bool isolatedTest, string? boundary, SandboxResolution? sandbox = null)
     {
         yield return targetEnginesRoot;
         string? inferred = Directory.GetParent(Path.GetFullPath(installDir))?.Parent?.FullName;
@@ -59,10 +92,21 @@ internal static class InstallerSuiteDiscovery
             yield return Path.Combine(inferred, ReEnginePackagingConstants.SuiteName, "engines");
         }
         yield return Path.Combine(Path.GetFullPath(installDir), "engines");
+
         string? envHome = Environment.GetEnvironmentVariable("REENGINE_HOME");
-        if (!string.IsNullOrWhiteSpace(envHome) && (!isolatedTest || IsContained(envHome, boundary)))
+        if (!string.IsNullOrWhiteSpace(envHome) &&
+            (!isolatedTest || IsContained(envHome, boundary)) &&
+            (sandbox is null || SandboxEnvironmentSeam.IsPathWithinSandbox(envHome, sandbox)))
+        {
             yield return ReEngineBootstrapHelper.ResolveEnginesRootDir(Path.GetFullPath(envHome));
-        if (!isolatedTest) yield return Path.Combine(ReEngineBootstrapHelper.ResolveDefaultSuiteInstallDir(), "engines");
+        }
+
+        if (!isolatedTest)
+        {
+            string defaultSuite = ReEngineBootstrapHelper.ResolveDefaultSuiteInstallDir();
+            string mappedSuite = sandbox is { IsSandboxActive: true } ? KnownFolderPaths.MapHostPathToSandbox(defaultSuite, sandbox) : defaultSuite;
+            yield return Path.Combine(mappedSuite, "engines");
+        }
     }
 
     internal static bool TryReadInstalledReEngineVersion(string dir, out SemVer version)
@@ -79,26 +123,41 @@ internal static class InstallerSuiteDiscovery
         return SemVer.TryParse(fvi.ProductVersion ?? fvi.FileVersion, out version);
     }
 
-    internal static (string? ExePath, SemVer? Version) FindBestInstalledReStation(IEnumerable<string> roots)
+    internal static (string? ExePath, SemVer? Version) FindBestInstalledReSlate(IEnumerable<string> roots)
     {
         string? bestExe = null;
         SemVer? bestVer = null;
+        bool bestIsCanonical = false;
+        IReadOnlyList<string> engineIds = EngineAliasCatalog.GetEquivalentIds(ReStationEngineInfo.EngineId);
+
         foreach (string root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (!Directory.Exists(root)) continue;
-            string idDir = Directory.Exists(Path.Combine(root, ReStationEngineInfo.EngineId))
-                ? Path.Combine(root, ReStationEngineInfo.EngineId) : root;
-            if (!Directory.Exists(idDir)) continue;
-            foreach (string sub in Directory.EnumerateDirectories(idDir))
+            foreach (string id in engineIds)
             {
-                if (!SemVer.TryParse(Path.GetFileName(sub), out SemVer v) &&
-                    !TryReadVersionFromManifest(Path.Combine(sub, "engine.manifest.json"), out v))
-                    continue;
-                if (!EngineTrackMatcher.IsTrackCompatible(InstallerBootstrapHelper.RequiredTrack, v)) continue;
-                string? exe = FindPlayerExeInLeaf(sub);
-                if (exe is null) continue;
-                if (bestVer is null || InstallerBootstrapHelper.CompareEcosystemSemVer(v, bestVer.Value) > 0)
-                { bestVer = v; bestExe = exe; }
+                string idDir = Directory.Exists(Path.Combine(root, id)) ? Path.Combine(root, id) : root;
+                if (!Directory.Exists(idDir)) continue;
+                bool isCanonical = string.Equals(id, ReStationEngineInfo.EngineId, StringComparison.OrdinalIgnoreCase);
+
+                foreach (string sub in Directory.EnumerateDirectories(idDir))
+                {
+                    string leafName = Path.GetFileName(sub);
+                    if (leafName.StartsWith(".staging-", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!SemVer.TryParse(leafName, out SemVer v) && !TryReadVersionFromManifest(Path.Combine(sub, "engine.manifest.json"), out v))
+                        continue;
+                    if (!EngineTrackMatcher.IsTrackCompatible(InstallerBootstrapHelper.RequiredTrack, v) || !IsReadyEngineDir(sub, v))
+                        continue;
+                    string? exe = FindPlayerExeInLeaf(sub);
+                    if (exe is null) continue;
+
+                    int cmp = bestVer is null ? 1 : InstallerBootstrapHelper.CompareEcosystemSemVer(v, bestVer.Value);
+                    if (cmp > 0 || (cmp == 0 && isCanonical && !bestIsCanonical))
+                    {
+                        bestVer = v;
+                        bestExe = exe;
+                        bestIsCanonical = isCanonical;
+                    }
+                }
             }
         }
         return (bestExe, bestVer);
@@ -110,23 +169,55 @@ internal static class InstallerSuiteDiscovery
         if (string.IsNullOrWhiteSpace(engineDir)) return null;
         string full = Path.GetFullPath(engineDir);
         if (File.Exists(full) && full.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            return SemVer.TryParse(InstallerBootstrapHelper.BundledReStationVersion, out SemVer bv) ? SetOut(full, bv, out version) : full;
+            return SemVer.TryParse(InstallerBootstrapHelper.BundledReSlateVersion, out SemVer bv) ? SetOut(full, bv, out version) : full;
         if (!Directory.Exists(full)) return null;
+
         string? direct = FindPlayerExeInLeaf(full);
         if (direct is not null && (TryReadVersionFromManifest(Path.Combine(full, "engine.manifest.json"), out SemVer lv) ||
             TryReadVersionFromManifest(Path.Combine(Directory.GetParent(full)?.FullName ?? full, "engine.manifest.json"), out lv)))
-            return EngineTrackMatcher.IsTrackCompatible(InstallerBootstrapHelper.RequiredTrack, lv) ? SetOut(direct, lv, out version) : null;
-        if (direct is not null && SemVer.TryParse(InstallerBootstrapHelper.BundledReStationVersion, out SemVer defVer))
-        { version = defVer; return direct; }
-        (string? subExe, SemVer? subVer) = FindBestInstalledReStation([full, Path.GetDirectoryName(full) ?? full]);
+        {
+            if (!EngineTrackMatcher.IsTrackCompatible(InstallerBootstrapHelper.RequiredTrack, lv) || !IsReadyEngineDir(full, lv))
+                return null;
+            return SetOut(direct, lv, out version);
+        }
+        if (direct is not null && !HasIncompletePartFiles(full) && SemVer.TryParse(InstallerBootstrapHelper.BundledReSlateVersion, out SemVer defVer))
+        {
+            version = defVer;
+            return direct;
+        }
+        (string? subExe, SemVer? subVer) = FindBestInstalledReSlate([full, Path.GetDirectoryName(full) ?? full]);
         version = subVer;
         return subExe;
     }
 
+    internal static bool IsReadyEngineDir(string versionDir, SemVer version)
+    {
+        if (File.Exists(Path.Combine(versionDir, ".ready"))) return true;
+        if (HasIncompletePartFiles(versionDir)) return false;
+        return version.CompareTo(SemVer.Track030Threshold) < 0;
+    }
+
+    private static bool HasIncompletePartFiles(string dir) =>
+        Directory.Exists(dir) && Directory.EnumerateFiles(dir, "*.part", SearchOption.TopDirectoryOnly).Any();
+
     private static string SetOut(string exe, SemVer v, out SemVer? outV) { outV = v; return exe; }
 
     private static string? FindPlayerExeInLeaf(string leafDir) =>
-        new[] { Path.Combine(leafDir, "reStation.Player.exe"), Path.Combine(leafDir, "app", "reStation.Player.exe"), Path.Combine(leafDir, "reStation.exe"), Path.Combine(leafDir, "app", "reStation.exe") }.FirstOrDefault(File.Exists);
+        new[]
+        {
+            Path.Combine(leafDir, "reSlate.Player.exe"), Path.Combine(leafDir, "app", "reSlate.Player.exe"),
+            Path.Combine(leafDir, "reSlate.exe"), Path.Combine(leafDir, "app", "reSlate.exe"),
+            Path.Combine(leafDir, "reStation.Player.exe"), Path.Combine(leafDir, "app", "reStation.Player.exe"),
+            Path.Combine(leafDir, "reStation.exe"), Path.Combine(leafDir, "app", "reStation.exe")
+        }.FirstOrDefault(File.Exists);
+
+    private static string? TryReadRegistryPath(IPlatformRegistry registry, string subKey, string valueName, SandboxResolution? sandbox)
+    {
+        string? raw = registry.GetValue(PlatformRegistryHive.CurrentUser, subKey, valueName)?.AsString();
+        if (string.IsNullOrWhiteSpace(raw) || !Path.IsPathFullyQualified(raw.Trim())) return null;
+        string full = Path.GetFullPath(raw.Trim().Trim('"'));
+        return sandbox is { IsSandboxActive: true } && !SandboxEnvironmentSeam.IsPathWithinSandbox(full, sandbox) ? null : full;
+    }
 
     private static bool TryReadVersionFromManifest(string path, out SemVer version)
     {

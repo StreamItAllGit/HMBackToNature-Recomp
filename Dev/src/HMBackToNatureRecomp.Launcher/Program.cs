@@ -1,14 +1,16 @@
 // @module: HMBackToNatureRecomp.Launcher.Program
-// @purpose: Slim offline Harvest Moon: Back to Nature Recompiled v0.2.0-hf.2 launcher resolving clean-room .recomp cartridge and side-by-side reStation 0.2.x runtime.
-// @depends-on: System.Reflection, System.Runtime.InteropServices, Foundation.Core, reStation.Contracts
+// @purpose: Slim offline MeadowValley BackToEarth (SlateOne) 04 Recomp v0.3.0 launcher resolving .recomp cartridge, canonical config/settings.json, save migration, and reSlate 0.3.x runtime.
+// @depends-on: System.Reflection, System.Runtime.InteropServices, Foundation.Core, reStation.Contracts, reStation.Core
 // @exports: Program
 
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Foundation.Core;
 using HMBackToNatureRecomp.Launcher.Manifests;
+using HMBackToNatureRecomp.Launcher.Saves;
 using HMBackToNatureRecomp.Launcher.Settings;
 using reStation.Contracts;
+using reStation.Core;
 
 namespace HMBackToNatureRecomp.Launcher;
 
@@ -44,16 +46,28 @@ internal static class Program
         catch (ArgumentException ex) { Console.Error.WriteLine($"Launcher argument error: {ex.Message}"); return 2; }
 
         if (options.ShowHelp) { Console.WriteLine(LauncherHelpText.Usage); return 0; }
-        if (options.ShowVersion) { Console.WriteLine($"HMBackToNatureRecomp {LauncherCliAndContainment.ProductVersion}"); return 0; }
+        if (options.ShowVersion) { Console.WriteLine($"MeadowValley-BackToEarth-SlateOne-04 {LauncherCliAndContainment.ProductVersion}"); return 0; }
+
+#if !DEBUG && !HMBTN_TEST_AUTOMATION
+        if (options.AutomationPort.HasValue || !string.IsNullOrWhiteSpace(options.AutomationToken))
+        {
+            Console.Error.WriteLine("Automation loopback (--automation-port/--automation-token) is disabled in Release builds (ExitCode=2).");
+            return 2;
+        }
+#endif
 
         string baseDir = string.IsNullOrWhiteSpace(baseDirOverride) ? AppContext.BaseDirectory : Path.GetFullPath(baseDirOverride);
         AppEnvironment env;
         try
         {
-            env = new AppEnvironment("hmbacktonature-recomp", args, baseDir, "settings.json");
+            env = new AppEnvironment(LauncherCliAndContainment.AppId, args, baseDir, SettingsMigrationHelper.CanonicalRelativePath);
             LauncherCliAndContainment.EnforceIsolatedContainment(options, env);
         }
-        catch (InvalidOperationException ex) { Console.Error.WriteLine(ex.Message); return 3; }
+        catch (Exception ex) when (ex is InvalidOperationException || SandboxEnvironmentSeam.IsContainmentViolation(ex))
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 3;
+        }
 
         bool isolated = LauncherCliAndContainment.IsIsolatedTestEnabled();
         bool suppressWindow = env.PresentationMode == UiPresentationMode.TrayOrBackground || options.TrayOnly;
@@ -61,21 +75,27 @@ internal static class Program
         if (options.AutoStartIgnored)
             log.Warn("CLI", "--autostart ignored because AllowAutoStart is false.");
 
-        CrashBundleService.RegisterGlobalHandlers(env.LogDirectory, "hmbacktonature-recomp", LauncherCliAndContainment.ProductVersion, () => log.RecentLines);
-        log.Info("BOOT", $"HMBackToNatureRecomp v{LauncherCliAndContainment.ProductVersion} isolated={isolated} mode={env.PresentationMode} dryRun={env.DryRun} verify={options.VerifyOnly}");
+        CrashBundleService.RegisterGlobalHandlers(env.LogDirectory, LauncherCliAndContainment.AppId, LauncherCliAndContainment.ProductVersion, () => log.RecentLines);
+        log.Info("BOOT", $"MeadowValley-BackToEarth-SlateOne-04 v{LauncherCliAndContainment.ProductVersion} isolated={isolated} mode={env.PresentationMode} dryRun={env.DryRun} verify={options.VerifyOnly}");
 
         try
         {
-            if (!options.VerifyOnly)
+            if (!options.VerifyOnly && !env.DryRun)
             {
                 string fullDataDir = Path.GetFullPath(env.DataDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
                 if (Path.GetFullPath(env.ConfigFilePath).StartsWith(fullDataDir, StringComparison.OrdinalIgnoreCase))
                 {
-                    try { SettingsMigrator.MigrateAllIfNeeded(env.DataDirectory, env.ConfigFilePath, m => log.Info("MIGRATE", m), m => log.Warn("MIGRATE", m)); }
+                    try
+                    {
+                        SettingsMigrationResult cfgMig = SettingsMigrationHelper.MigrateForConfigPathIfNeeded(env.ConfigFilePath);
+                        if (cfgMig.Migrated) log.Info("MIGRATE", $"Migrated '{cfgMig.LegacyPath}' -> '{cfgMig.CanonicalPath}'.");
+                        SettingsMigrator.MigrateAllIfNeeded(env.DataDirectory, env.ConfigFilePath, m => log.Info("MIGRATE", m), m => log.Warn("MIGRATE", m));
+                    }
                     catch (Exception mex) when (mex is IOException or UnauthorizedAccessException or InvalidOperationException) { log.Warn("MIGRATE", mex.Message); }
                 }
                 try { DiscManifestMigrator.MigrateIfNeeded(env.DataDirectory, m => log.Info("MIGRATE", m), m => log.Warn("MIGRATE", m)); }
                 catch (Exception dex) when (dex is IOException or UnauthorizedAccessException or InvalidOperationException) { log.Warn("MIGRATE", dex.Message); }
+                SaveMigrationHelper.MigrateLegacySavesAndMemcardsIfNeeded(env.DataDirectory, m => log.Info("MIGRATE", m), m => log.Warn("MIGRATE", m));
                 LauncherContainmentAndModule.TryRunOptInLegacyMigration(env.DataDirectory, options, log);
             }
 
@@ -92,7 +112,7 @@ internal static class Program
                     string.IsNullOrWhiteSpace(options.EngineDir) && string.IsNullOrWhiteSpace(options.EnginesRootDir) &&
                     string.IsNullOrWhiteSpace(options.ReEngineDir) && string.IsNullOrWhiteSpace(options.SuiteDir))
                 {
-                    playerExe = Path.Combine(baseDir, "reStation.Player.exe");
+                    playerExe = Path.Combine(baseDir, "reSlate.Player.exe");
                     log.Warn("ENGINE", $"LaunchSeamForTests active without on-disk engine; using synthetic target '{playerExe}'.");
                 }
                 else
@@ -114,7 +134,7 @@ internal static class Program
             Console.Error.WriteLine("Launch canceled.");
             return 130;
         }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("Containment Violation", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("Isolation Violation", StringComparison.OrdinalIgnoreCase))
+        catch (InvalidOperationException ex) when (ex.Message.Contains("Containment Violation", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("Isolation Violation", StringComparison.OrdinalIgnoreCase) || SandboxEnvironmentSeam.IsContainmentViolation(ex))
         {
             log.Error("CONTAINMENT", ex.Message);
             Console.Error.WriteLine(ex.Message);
@@ -129,7 +149,7 @@ internal static class Program
         catch (Exception ex)
         {
             log.Error("FATAL", $"{ex.GetType().Name}: {ex.Message}");
-            CrashBundleService.TryWriteCrashBundle(env.LogDirectory, "hmbacktonature-recomp", LauncherCliAndContainment.ProductVersion, ex, log.RecentLines);
+            CrashBundleService.TryWriteCrashBundle(env.LogDirectory, LauncherCliAndContainment.AppId, LauncherCliAndContainment.ProductVersion, ex, log.RecentLines);
             Console.Error.WriteLine(ex.Message);
             return 1;
         }

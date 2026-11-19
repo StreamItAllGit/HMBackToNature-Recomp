@@ -30,11 +30,15 @@ internal static class LauncherContainmentAndModule
         string root = Path.GetFullPath(baseDir);
         string[] candidates =
         {
-            Path.Combine(root, "app", "HMBackToNatureRecomp.recomp"), Path.Combine(root, "HMBackToNatureRecomp.recomp"),
-            Path.Combine(root, "app", "module.recomp.json"), Path.Combine(root, "module.recomp.json")
+            Path.Combine(root, "app", "MeadowValley-BackToEarth-SlateOne-04.recomp"),
+            Path.Combine(root, "MeadowValley-BackToEarth-SlateOne-04.recomp"),
+            Path.Combine(root, "app", "HMBackToNatureRecomp.recomp"),
+            Path.Combine(root, "HMBackToNatureRecomp.recomp"),
+            Path.Combine(root, "app", "module.recomp.json"),
+            Path.Combine(root, "module.recomp.json")
         };
         return candidates.FirstOrDefault(File.Exists)
-            ?? throw new FileNotFoundException("Could not locate HMBackToNatureRecomp.recomp or module.recomp.json.", candidates[0]);
+            ?? throw new FileNotFoundException("Could not locate MeadowValley-BackToEarth-SlateOne-04.recomp, HMBackToNatureRecomp.recomp, or module.recomp.json.", candidates[0]);
     }
 
     internal static ReStationModuleManifest ValidateCleanRoomAndLoadManifest(
@@ -138,7 +142,7 @@ internal static class LauncherContainmentAndModule
         bool exists = File.Exists(env.ConfigFilePath);
         if (exists && options.InstallProfile is null && options.ExecutionTierMode is null) return;
         JsonObject? root = exists ? TryParseObject(File.ReadAllText(env.ConfigFilePath, Encoding.UTF8)) : TryLoadExampleTemplate(baseDir);
-        root ??= new JsonObject { ["schemaVersion"] = 2, ["appId"] = "hmbacktonature-recomp", ["isWidescreen16By9"] = false, ["controllerDpadMode"] = "quickActions", ["isometricMoveMode"] = "cropGrid" };
+        root ??= new JsonObject { ["schemaVersion"] = 2, ["appId"] = LauncherCliAndContainment.AppId, ["isWidescreen16By9"] = false, ["controllerDpadMode"] = "quickActions", ["isometricMoveMode"] = "cropGrid" };
         if (options.InstallProfile is not null) root["installProfile"] = options.InstallProfile;
         if (options.ExecutionTierMode is not null) root["executionTierMode"] = options.ExecutionTierMode;
         if (options.SuiteDir is not null) root["suiteInstallDir"] = Path.GetFullPath(options.SuiteDir);
@@ -169,6 +173,8 @@ internal static class LauncherContainmentAndModule
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
         string exp = Path.GetFullPath(Environment.ExpandEnvironmentVariables(raw.Trim()));
+        SandboxResolution sb = SandboxEnvironmentSeam.ResolveCurrent();
+        if (sb.IsSandboxActive && !isolated && !SandboxEnvironmentSeam.IsPathWithinSandbox(exp, sb)) return null;
         if (!isolated || alwaysAllow) return exp;
         if (string.IsNullOrWhiteSpace(boundary)) return null;
         try { _ = AppEnvironment.AssertPathContained(exp, boundary); return exp; } catch (InvalidOperationException) { return null; }

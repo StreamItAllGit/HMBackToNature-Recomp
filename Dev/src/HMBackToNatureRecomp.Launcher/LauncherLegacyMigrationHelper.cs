@@ -1,7 +1,9 @@
 // @module: HMBackToNatureRecomp.Launcher.LauncherLegacyMigrationHelper
-// @purpose: Opt-in legacy install rescue preserving user ROMs, saves, memory cards, and settings without deleting user files.
-// @depends-on: System, System.IO
+// @purpose: Opt-in legacy install rescue preserving user ROMs, saves, memory cards, configs, and settings without deleting user files.
+// @depends-on: System, System.IO, Foundation.Core
 // @exports: LauncherLegacyMigrationHelper
+
+using Foundation.Core;
 
 namespace HMBackToNatureRecomp.Launcher;
 
@@ -19,10 +21,11 @@ internal static class LauncherLegacyMigrationHelper
             copied += CopyMissingFiles(Path.Combine(legacyRoot, "saves"), Path.Combine(dataDir, "saves"));
             copied += CopyMissingFiles(Path.Combine(legacyRoot, "data", "memcards"), Path.Combine(dataDir, "memcards"));
             copied += CopyMissingFiles(Path.Combine(legacyRoot, "memcards"), Path.Combine(dataDir, "memcards"));
+            copied += CopyMissingFiles(Path.Combine(legacyRoot, "data", "config"), Path.Combine(dataDir, "config"));
             string legacyCfg = File.Exists(Path.Combine(legacyRoot, "data", "settings.json"))
                 ? Path.Combine(legacyRoot, "data", "settings.json") : Path.Combine(legacyRoot, "settings.json");
             string dstCfg = Path.Combine(dataDir, "settings.json");
-            if (File.Exists(legacyCfg) && !File.Exists(dstCfg)) { File.Copy(legacyCfg, dstCfg, overwrite: false); copied++; }
+            if (File.Exists(legacyCfg) && !File.Exists(dstCfg)) { Directory.CreateDirectory(dataDir); File.Copy(legacyCfg, dstCfg, overwrite: false); copied++; }
         }
         log.Info("MIGRATE", $"Opt-in launcher legacy migration completed (copiedFiles={copied}).");
     }
@@ -36,8 +39,9 @@ internal static class LauncherLegacyMigrationHelper
             yield return Path.Combine(b, "legacy", "HMBackToNature-Recomp");
             yield break;
         }
-        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string local = KnownFolderPaths.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (string.IsNullOrWhiteSpace(local)) yield break;
+        yield return Path.Combine(local, "Programs", "StreamItAll", "reEngine", "games", "HMBackToNatureRecomp");
         yield return Path.Combine(local, "Programs", "HMBackToNature-Recomp");
         yield return Path.Combine(local, "Programs", "HMBackToNatureRecomp");
         yield return Path.Combine(local, "Programs", "StreamItAll", "HMBackToNatureRecomp");
