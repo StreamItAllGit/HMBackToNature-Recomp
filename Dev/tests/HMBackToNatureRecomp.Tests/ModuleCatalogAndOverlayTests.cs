@@ -67,7 +67,7 @@ public sealed class ModuleCatalogAndOverlayTests : IDisposable
     }
 
     [Fact]
-    public void Catalog_AotRecipeDeclaresAll14CleanRoomModulesAnd3811UniqueEntryPoints()
+    public void Catalog_AotRecipeDeclaresAll14CleanRoomModulesAndBootSeed0x8002C5B8()
     {
         ReStationModuleManifest manifest = Slus01115ModuleConstants.CreateDefaultManifest();
         AotRecipeSpec? recipe = HMBackToNatureRecomp.Module.Hooks.Slus01115MediaAndAotHelper.TryLoadAdjacentAotRecipe(manifest);
@@ -76,8 +76,9 @@ public sealed class ModuleCatalogAndOverlayTests : IDisposable
         Assert.Equal(14, Slus01115ModuleConstants.TotalLiftedModules);
         Assert.Equal(13, Slus01115ModuleConstants.OverlaySlotACount + Slus01115ModuleConstants.OverlaySlotBCount);
         Assert.Equal(14, recipe!.Executables.Count);
-        Assert.Equal(3811, recipe.EntryAddresses.Count);
-        Assert.Equal(3811, recipe.EntryAddresses.Distinct().Count());
+        Assert.Equal(4334, recipe.EntryAddresses.Count);
+        Assert.Equal(4334, recipe.EntryAddresses.Distinct().Count());
+        Assert.Contains(0x8002C5B8U, recipe.EntryAddresses);
         Assert.Equal(2_575, Slus01115ModuleConstants.Binaries.Sum(b => b.FunctionCount));
     }
 
@@ -212,6 +213,7 @@ public sealed class ModuleCatalogAndOverlayTests : IDisposable
         Assert.Same(module.SubTickHook, host.ActivePatch);
         Assert.Equal("Harvest Moon Modern PC", module.ProfileDisplayName);
         Assert.Equal(21, module.ModernActions.Count);
+        Assert.Equal(2, module.ControlOptions.Count);
         Assert.IsAssignableFrom<INativeGameActionHook>(module);
         Assert.IsAssignableFrom<IRecompWidescreenProvider>(module);
         Assert.False(module.IsActiveTrueWidescreenSupported(cpu));

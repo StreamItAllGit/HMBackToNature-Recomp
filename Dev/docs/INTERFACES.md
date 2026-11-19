@@ -1,23 +1,21 @@
 # Interfaces & Contracts — MeadowValley BackToEarth (SlateOne) 04 Recomp
 
-- **Last Updated:** `2026-11-18` *(Shipped Baseline: `v0.2.0-hf.2`; `/scope` Refreshed Target: `v0.3.0` Public Beta -> `v2.0.0` Summit)*
+- **Last Updated:** `2026-11-19` *(Implemented `v0.3.0` Public Beta -> `v2.0.0` Summit)*
 - **Primary Architecture Doc:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
-- **SDK Pins (`Dev/lib/sdk-manifest.json`):**
-  - *Current (`v0.2.0-hf.2`):* `Foundation v0.4.1-hf.1` · `reEngine v0.2.1-hf.1` · `reStation v0.2.7`
-  - *Target (`v0.3.0`):* `Foundation v0.5.0` · `reEngine v0.3.0` · `reSlate v0.3.0` (`reStation.{Contracts,Core}` ABI preserved)
+- **SDK Pins (`Dev/lib/sdk-manifest.json`):** `Foundation v0.5.0` · `reEngine v0.3.0` · `reSlate v0.3.0` (`reStation.{Contracts,Core}` ABI preserved)
 
 ---
 
-## 1. Clean-Room Manifest & Recipe Contracts
+## 1. Clean-Room Manifest & Recipe Contracts (`v0.3.0` Implemented)
 
-| Artifact | Current (`v0.2.0-hf.2`) | `v0.3.0` Public Beta Target & Constraints |
+| Artifact | Shipped `v0.3.0` Specification | Constraints & Validation |
 | :--- | :--- | :--- |
-| `Dev/module.recomp.json` & `Manifests/module.recomp.json` *(must stay byte-identical)* | `moduleId: "hmbacktonature-recomp"`, `engineId: "reStation"`, `engineVersion: "0.2.7"`, `compatibleEngineTrack: "0.2.x"`, `entryAssembly: "HMBackToNatureRecomp.recomp.dll"` | `moduleId: "meadowvalley-backtoearth-slateone-04"`, `title/displayName: "MeadowValley BackToEarth (SlateOne) 04"`, `engineId: "reSlate"`, `engineVersion: "0.3.0"`, `compatibleEngineTrack: "0.3.x"`, `supportedEngineTracks: ["0.3.x"]`, `entryAssembly: "MeadowValley-BackToEarth-SlateOne-04.recomp.dll"`, `moduleTypeName: "HMBackToNatureRecomp.Module.HMBackToNatureGameModule"`, `preloadRomDir: "data/rom"` |
-| [`Dev/src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json`](../src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json) | `14` modules, `3,811` entry addresses (`0x8002C5B8` missing; `sleighSpecId: "psx_r3000a"`) | Derived from `MeadowValley-BackToEarth-SlateOne-04.decomp` (`v0.2.1`); `moduleId: "meadowvalley-backtoearth-slateone-04"`, `generatedCacheAssemblyName: "meadowvalley-backtoearth-slateone-04.Generated.dll"`, `0x8002C5B8` + missing resident entries lifted (`0` boot fallbacks), align `sleighSpecId` (`MIPS:LE:32:R3000A_GTE`), zero retail bytes/`*.g.cs` |
-| [`Dev/decomp.manifest.json`](../decomp.manifest.json) | `appId: "hmbacktonature-recomp"`, `goalRecompTier: "R3"`, `metrics.readableFiles: 523` (stale) | `appId/gameId: "meadowvalley-backtoearth-slateone-04"`, `upstreamResearchPath: "MeadowValley-BackToEarth-SlateOne-04-Decomp"` (or tracked `HarvestMoonBackToNature-PlayStation` local override), `goalRecompTier: "R5"`, `d4ParityTier: "D4a"`, `metrics.readableFiles: 52` |
-| [`Dev/app.manifest.json`](../app.manifest.json) | `sdkVersion: "0.4.1-hf.1"`, `engineId: "reStation"`, `umbrellaSubpath: "...\\HMBackToNatureRecomp"` | `appId: "meadowvalley-backtoearth-slateone-04"`, `sdkVersion: "0.5.0"`, `engineId: "reSlate"`, `engineVersion: "0.3.0"`, `reEngineVersion: "0.3.0"`, `compatibleEngineTrack: "0.3.x"`, `supportedEngineTracks: ["0.3.x"]`, `umbrellaSubpath: "StreamItAll\\reEngine\\games\\MeadowValley-BackToEarth-SlateOne-04"` |
-| Declarative Installer Manifest *(New `v0.3.0`)* | None (imperative in `Installer\Program.cs`) | `installer.manifest.json` (`schemaVersion: 2`, `manifestType: "installer-manifest"`, `allowAutoStart: false`, `layoutMode: "single-line"`, `supportedProfiles: ["lightweight", "full"]`, `lastInstallBaseDir` history tracking) |
-| [`Dev/assets/byo_media_sha256.json`](../assets/byo_media_sha256.json) | `8` required ISO entries + optional `license_data.dat` (`28,032` B) | Cross-verified cleanly against `MeadowValley-BackToEarth-SlateOne-04.decomp` `Dev/schemas/standalone_integrity.json` |
+| `Dev/module.recomp.json` & `Manifests/module.recomp.json` | `moduleId: "meadowvalley-backtoearth-slateone-04"`, `title/displayName: "MeadowValley BackToEarth (SlateOne) 04"`, `version: "0.3.0"`, `engineId: "reSlate"`, `engineVersion: "0.3.0"`, `compatibleEngineTrack: "0.3.x"`, `supportedEngineTracks: ["0.3.x"]`, `entryAssembly: "MeadowValley-BackToEarth-SlateOne-04.recomp.dll"`, `moduleTypeName: "HMBackToNatureRecomp.Module.HMBackToNatureGameModule"`, `preloadRomDir: "data/rom"` | Byte-identical across root `Dev\` and embedded `Manifests\` (enforced by unit test) |
+| [`Dev/src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json`](../src/HMBackToNatureRecomp.Module/Manifests/aot-recipe.json) | Derived from `MeadowValley-BackToEarth-SlateOne-04.decomp` (`v0.2.1`); `14` modules, `4,334` unique sorted entry addresses incl. `0x8002C5B8`, `moduleId: "meadowvalley-backtoearth-slateone-04"`, `generatedCacheAssemblyName: "meadowvalley-backtoearth-slateone-04.Generated.dll"`, `sleighSpecId: "MIPS:LE:32:R3000A_GTE"` | Zero retail bytes / `*.g.cs` |
+| [`Dev/decomp.manifest.json`](../decomp.manifest.json) | `appId: "meadowvalley-backtoearth-slateone-04"`, `version: "0.3.0"`, `upstreamResearchPath: "HarvestMoonBackToNature-PlayStation"`, `goalRecompTier: "R5"`, `d4ParityTier: "D4a"`, `metrics.readableFiles: 52` | Read-only Tier R reference |
+| [`Dev/app.manifest.json`](../app.manifest.json) | `appId: "meadowvalley-backtoearth-slateone-04"`, `version: "0.3.0"`, `activeMilestone: "0.3.0"`, `sdkVersion: "0.5.0"`, `engineId: "reSlate"`, `engineVersion: "0.3.0"`, `reEngineVersion: "0.3.0"`, `compatibleEngineTrack: "0.3.x"`, `supportedEngineTracks: ["0.3.x"]`, `umbrellaSubpath: "StreamItAll\\reEngine\\games\\MeadowValley-BackToEarth-SlateOne-04"` | Audited via `enforce_fleet.ps1` |
+| [`Dev/src/HMBackToNatureRecomp.Installer/installer.manifest.json`](../src/HMBackToNatureRecomp.Installer/installer.manifest.json) | `schemaVersion: 2`, `manifestType: "installer-manifest"`, `allowAutoStart: false`, `allowLegacyMigration: true`, `layoutMode: "single-line"`, `supportedProfiles: ["lightweight", "full"]`, `secondaryPickers: ["--reengine-dir"]` | Loaded by `InstallerManifestStore`; `LastInstallBaseDir` supported |
+| [`Dev/assets/byo_media_sha256.json`](../assets/byo_media_sha256.json) | `8` required ISO entries + optional `license_data.dat` (`28,032` B) | Matches `standalone_integrity.json` |
 
 ---
 
@@ -47,7 +45,7 @@ Implements `IRecompGameModule`, `IModuleInputProfileProvider` (+ `ControlOptions
 
 ### Data Dictionary (`/define`) Gates Before Coding Future Milestones
 *(Per `18_DATA_DICTIONARY.md` & `19_SETTINGS.md`: existing `SettingsMigrator` holds `26` keys — once `v0.4.0`/`v0.5.0` keys push total `settings.json` keys `> 30`, split domains with `>= 5` cohesive keys cleanly into `data\config\settings.<domain>.json`; never use deprecated `isR4PromotionReady` or `.snowpak`.)*
-- **Before `v0.3.0` Coding:** Backfill `allowLegacyMigration` (`boolean`) and `secondaryPickers` (`object[]`) for `installer.manifest.json` (`Foundation v0.5.0` parity); register `legacyModuleIds` (`string[]`) only if serialized in JSON manifests.
+- **Before `v0.3.0` Coding:** Registered `allowLegacyMigration` (`boolean`) and `secondaryPickers` (`object[]`) in Standard 18 Data Dictionary via `/define` (`legacyModuleIds` kept internal to `Slus01115ModuleConstants`).
 - **Before `v0.4.0` Coding (`reSlate v0.3.1` + Module):** Register `isHdTexturePackEnabled` (`boolean`), `clutSha256Hex` (`string`), `rectSha256Hex` (`string`), `texPage` (`integer`, if serialized), `aspectRatioMode` (`"4:3"|"16:9"|"21:9"|"auto"`), `indoorWidthClampPx` (`integer`, default `320`), `isHudPinned4By3` (`boolean`), `shouldSuppress480iSmoothing` (`boolean`).
 - **Before `v0.5.0` Coding:** Register `isRumbleEnabled` (`boolean`), `rumbleIntensityPercent` (`number`), `analogDeadzonePercent` (`number`) (plus optional save/memcard paths if stored in JSON).
 - **Before `v2.0.0` Coding:** Add `"recomp-achievements"` to `manifestType` enum and register `achievementId`, `achievementPoints`, `unlockedAtUtc`, `triggerCondition`, `isHiddenAchievement`.
@@ -56,11 +54,11 @@ Implements `IRecompGameModule`, `IModuleInputProfileProvider` (+ `ControlOptions
 
 ## 4. Launcher, Installer CLI, Exit Codes & Certification Fixtures
 
-### Launcher (`HMBackToNatureRecomp.exe` -> `v0.3.0` `MeadowValley-BackToEarth-SlateOne-04.exe`)
-- **CLI Flags:** `--engine-dir`, `--engines-root`, `--reengine-dir`, `--suite-dir`, `--module`, `--profile <lightweight|full|json>`, `--migrate-legacy`, `--confirm-legacy-cleanup`, `--disc`, `--preload-media`, `--execution-tier <staticAotOnly|aotWithJitFallback|aotWithThreadedIr|jitBringup|interpreterOracle>`, `--jit-bringup`, `--force-zero-rwx`, `--backend <opengl|vulkan|parallelCpu|software>`, `--require-backend` (`v0.3.0` forwarder), `--save-dir` (`v0.3.0` forwarder / `v0.5.0` delegation), `--scale`, `--fps-mode`, `--target-fps`, `--vsync`/`--no-vsync`, `--frames`, `--data-dir`, `--config`, `--log-dir`, `--port`, `--tray-only`, `--dry-run`, `--verify`, `--doctor` (`v0.3.0`), `--fixture` / `--dump-audio` / `--dump-screenshot` (`v0.3.0`), `--open-settings`, `--enable-logs`, `--show-fps`, `--wait`, `-v|--version`, `-h|--help`. (`--automation-port`/`--automation-token` Debug/Test only; `--dump-ui-preview` retired in `v0.3.0`.)
+### Launcher (`MeadowValley-BackToEarth-SlateOne-04.exe`, migrated from `HMBackToNatureRecomp.exe`)
+- **CLI Flags:** `--engine-dir`, `--engines-root`, `--reengine-dir`, `--suite-dir`, `--module`, `--profile <lightweight|full|json>`, `--migrate-legacy`, `--confirm-legacy-cleanup`, `--disc`, `--preload-media`, `--execution-tier <staticAotOnly|aotWithJitFallback|aotWithThreadedIr|jitBringup|interpreterOracle>`, `--jit-bringup`, `--force-zero-rwx`, `--backend <opengl|vulkan|parallelCpu|software>`, `--require-backend` (`v0.3.0` forwarder), `--save-dir` (`v0.3.0` forwarder / `v0.5.0` delegation), `--scale`, `--fps-mode`, `--target-fps`, `--vsync`/`--no-vsync`, `--frames`, `--data-dir`, `--config`, `--log-dir`, `--port`, `--tray-only`, `--dry-run`, `--verify`, `--doctor` (`v0.3.0`), `--fixture` / `--dump-audio` / `--dump-screenshot` (`v0.3.0`), `--open-settings`, `--enable-logs`, `--show-fps`, `--wait`, `-v|--version`, `-h|--help`. (`--automation-port`/`--automation-token` Debug/Test only, automatically waited via `ShouldWaitForPlayerExit`; `--dump-ui-preview` retired in `v0.3.0`.)
 
 ### Installer (`*-Setup-v<Ver>-win-x64.exe`, `AllowAutoStart = false`)
-- **CLI Flags:** `--install-dir`/`--dir`, `--profile <lightweight|full>`, `--reengine-dir`, `--suite-dir`, `--engine-dir`, `--silent`, `--verify`, `--uninstall`, `--purge-data`, `--dry-run`, `--data-dir`, `--config`, `--log-dir`, `--skip-bootstrap`, `-h|--help`, `-v|--version` (`--automation-port`/`--automation-token` strictly Debug/Test-only).
+- **CLI Flags:** `--install-dir`/`--dir`, `--profile <lightweight|full>`, `--reengine-dir`, `--suite-dir`, `--engine-dir`, `--silent`, `--verify`, `--uninstall` *(synchronous in-place uninstall via `StandardInstallerHost.Run` + `RemoveReadyMarkerIfPresent`)*, `--purge-data`, `--dry-run`, `--data-dir`, `--config`, `--log-dir`, `--skip-bootstrap`, `-h|--help`, `-v|--version` (`--automation-port`/`--automation-token` strictly Debug/Test-only).
 - **canonical 7-File `Releases\` Bundle (`v0.3.0+`):** `*-Setup-v<Ver>-win-x64.exe`, `*-v<Ver>-win-x64-Portable.zip` (zero Setup EXE inside), `README.md` (compiled from `USER_GUIDE.md`), `FEATURES.md`, `RELEASE_NOTES.md`, `CHANGELOG.md`, and `SHA256SUMS.txt`.
 
 ### Exit Codes

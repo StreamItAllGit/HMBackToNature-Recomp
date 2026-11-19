@@ -7,19 +7,20 @@
   "containerTier": "Tier A (4-Folder)",
   "ecosystemTier": "Tier3_Standalone",
   "appArchetype": "RECOMP",
-  "version": "0.2.0-hf.2",
-  "activeMilestone": "0.3.0",
+  "version": "0.3.0",
+  "activeMilestone": "0.4.0",
   "goalMajorVersion": "1.0.0",
   "stateChangedDate": "2026-11-18",
-  "lastVersionDate": "2026-11-15",
+  "lastVersionDate": "2026-11-18",
   "productionSubpath": null,
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 10,
-  "completedTaskCount": 13,
-  "openReportCount": 1,
+  "openTaskCount": 6,
+  "completedTaskCount": 6,
+  "openReportCount": 0,
   "isPublicRepo": false,
   "requireHumanReviewBeforePush": true,
+  "isStage2SandboxPassed": true,
   "discordPost": {
     "isEnabled": true,
     "serverName": null,
@@ -33,10 +34,10 @@
   "gates": {
     "isGate0ScopePassed": true,
     "isGate1PlanPassed": true,
-    "isGate2BuildPassed": false,
-    "isInspecterVerified": false,
+    "isGate2BuildPassed": true,
+    "isInspecterVerified": true,
     "isTessaSynced": true
   },
-  "notes": "Shipped baseline v0.2.0-hf.2 (Tier A 4-Folder RECOMP, 72/72 Release /warnaserror tests, Schema B, local AOT, HM-12 suite fix). /scope refreshed on 2026-11-18 for v0.3.0 Public Beta target: coded MeadowValley-BackToEarth-SlateOne-04 identity cutover, reSlate v0.3.0 + reEngine v0.3.0 + Foundation v0.5.0 alignment, MeadowValley-BackToEarth-SlateOne-04.decomp (v0.2.1, 52 D4a modules) AOT ingestion + 0x8002C5B8 lift + .text-only overlay adapter, open report HM-13/14/15 fixes + legacy .mcr/settings migration, installer.manifest.json + LastInstallBaseDir + 7-file Portable.zip + 4-drive Sandbox E2E, and requireHumanReviewBeforePush pre-public scrub. Follow-on ladder: v0.4.0 (Shared reEngine.Host GPU/Smart Wide/60-240+ Hz/hdpacks) -> v0.5.0 (100% Pure Static R3/R4 + D4b trace parity + DualShock rumble + 10-fixture RC) -> v1.0.0 (R5 Confirmed Gold) -> v2.0.0 (10-platform Summit + recomp-achievements).",
-  "updatedAtUtc": "2026-11-19T04:37:54.510Z"
+  "notes": "Shipped v0.3.0 Public Beta (2026-11-18, Tier A 4-Folder RECOMP, MeadowValley-BackToEarth-SlateOne-04 identity, Foundation v0.5.0 / reEngine v0.3.0 / reSlate v0.3.0, 52-module .decomp AOT + 0x8002C5B8 lift + TextScopedOverlayModuleAdapter, ControlOptions + Esc/analog + SaveMigrationHelper fixes, declarative installer.manifest.json + synchronous uninstall + 7-file hardlinked Releases/Portable.zip, 78/78 Release & Debug /warnaserror tests, Stage 2 4-Drive Sandbox E2E PASS with 0 fallbacks at 0x8002C5B8 and Release ExitCode=2, and isolated %TEMP% git-filter-repo scrub verified pending explicit human review before public push). Next active target v0.4.0: Shared reEngine.Host GPU (Vulkan/ParallelCpu), Smart Isometric 16:9/21:9 (<=320 px clamp, 4:3 HUD pin), 60-240+ Hz smoothing, and <dataDir>\\hdpacks\\. Horizon: v0.5.0 (100% Pure Static R3/R4 + D4b trace parity + DualShock rumble + 10-fixture RC) -> v1.0.0 (R5 Confirmed Gold) -> v2.0.0 (10-platform Summit + recomp-achievements).",
+  "updatedAtUtc": "2026-11-19T06:59:28.425Z"
 }

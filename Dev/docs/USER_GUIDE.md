@@ -1,6 +1,6 @@
 # MeadowValley BackToEarth (SlateOne) 04 Recomp — User Guide
 
-**Current Release Baseline:** `v0.2.0-hf.2` (`2026-11-15`) | **Next Active Release:** `v0.3.0` (`Public Beta` on `reSlate v0.3.0` + `reEngine v0.3.0`) | **Target Retail Copy:** North American `SLUS-01115`
+**Current Release:** `v0.3.0` (`Public Beta` on `reSlate v0.3.0` + `reEngine v0.3.0`) | **Target Retail Copy:** North American `SLUS-01115`
 
 > [!NOTE]
 > **Beta (Pre-1.0) & Pure Simulation Guarantee:** Pre-1.0 releases in the `0.x` line focus on bringing the native recompilation to rock-solid completeness. Gameplay remains **100% Pure Simulation + Presentation Modernization** — stamina consumption, game clock speed, rucksack limits, shipping values, RNG behavior, and unshipped multiplayer remain untouched. Non-USA editions (`SLPS`, `SLES`) and the separate `SLPS-03059` title are unsupported for `v1.0.0`. Zero retail game files, assets, textures, system BIOS dumps, or third-party achievement clients are included.
@@ -13,8 +13,8 @@
 | :--- | :---: | :--- |
 | `v0.1.0` | Done | Clean-room project workspace, SHA-256 disc verification gate, and branded icon suite. |
 | `v0.1.1` | Done | First verified `SLUS-01115` Title Screen boot, `A_FILE` overlays, audio bridge, launcher, and setup installer. |
-| `v0.2.0-hf.2` | **Current Baseline** | Clean-room zero-generated-C# package with local `<dataDir>\cache\` native compilation, `21`-action modern PC controls (`"PRESS START"` confirm, crop-grid mode), `4:3` default framing, and offline suite discovery. |
-| `v0.3.0` | **Next (Public Beta)** | Upgrades onto `reSlate v0.3.0`, fixes `Continue` memory card loop + `30 Hz` frame pacing + doubled menu input, preserves existing saves/settings into `data\config\settings.json` and `data\memcards\`, speeds up local startup compilation, adds live `F1 -> Controls` options + standalone `Portable.zip`, and prepares public release repositories. |
+| `v0.2.0-hf.2` | Done | Clean-room zero-generated-C# package with local `<dataDir>\cache\` native compilation, `21`-action modern PC controls (`"PRESS START"` confirm, crop-grid mode), `4:3` default framing, and offline suite discovery. |
+| `v0.3.0` | **Current Release (Public Beta)** | Upgrades onto `reSlate v0.3.0`, fixes `Continue` memory card loop + `30 Hz` frame pacing + doubled menu input (`Esc` conflict resolved), preserves existing saves/settings into `data\config\settings.json` and `data\memcards\`, optimizes `.text`-only AOT overlays + `0x8002C5B8`, adds live `F1 -> Controls` options + standalone `Portable.zip`, and prepares public release repositories. |
 | `v0.4.0` | Planned | Adds `Vulkan` and multi-threaded `ParallelCpu` renderers, smart isometric `16:9` / `21:9` framing (widened outdoor view, safe compact interior room framing, `4:3`-locked HUD), `60–240+ Hz` camera and character smoothing, and `<dataDir>\hdpacks\` HD texture support. |
 | `v0.5.0` | Planned | Achieves 100% static execution with zero runtime translation fallbacks, `360°` analog stick and controller rumble support, isolated Dual-Slot `.mcr` diary saves + `uStation` launch integration, Year-3 evaluation & credits parity, and `10`-scene multi-backend verification. |
 | `v1.0.0` | Planned | Confirmed Gold (`win-x64`) following a complete human-verified Year-1 through Year-3 playthrough. |
@@ -24,18 +24,17 @@
 
 ## 2. Installation & First-Time Setup
 
-### Current Setup (`v0.2.0-hf.2`) & Planned `v0.3.0` Options
-1. Run the Windows Setup executable (`HMBackToNatureRecomp-Setup-v0.2.0-hf.2-win-x64.exe`; beginning in `v0.3.0`, `MeadowValley-BackToEarth-SlateOne-04-Setup-v0.3.0-win-x64.exe` OR extract the standalone `MeadowValley-BackToEarth-SlateOne-04-v0.3.0-win-x64-Portable.zip`).
-   - Default install location: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\HMBackToNatureRecomp\` (cutting over to `...\MeadowValley-BackToEarth-SlateOne-04` at `v0.3.0`, remembering your preferred base directory cleanly).
+### Current Setup & Portable Bundle (`v0.3.0`)
+1. Run `MeadowValley-BackToEarth-SlateOne-04-Setup-v0.3.0-win-x64.exe` OR extract standalone `MeadowValley-BackToEarth-SlateOne-04-v0.3.0-win-x64-Portable.zip`.
+   - Default install location: `%LOCALAPPDATA%\Programs\StreamItAll\reEngine\games\MeadowValley-BackToEarth-SlateOne-04\` (remembering your preferred base directory cleanly).
    - **Zero Background Services:** Uses `AllowAutoStart = false` (no Windows startup entries or persistent background daemons).
-   - **Your Data Stays Safe:** `data\rom\`, `data\memcards\`, `data\config\`, and legacy `saves\` are automatically preserved across upgrades and standard `--uninstall` runs unless `--purge-data` is passed. Legacy `v0.2.0-hf.2` `.mcr` memory cards and settings migrate automatically into `v0.3.0` without deleting your originals.
+   - **Your Data Stays Safe:** `data\rom\`, `data\memcards\`, `data\config\`, and legacy `saves\` are automatically preserved across upgrades and standard `--uninstall` runs unless `--purge-data` is passed. Legacy `v0.2.0-hf.2` `.mcr` memory cards, `.rst` quick-saves, and settings migrate automatically into `v0.3.0` without deleting your originals.
 2. Place your own clean North American `SLUS-01115` disc image inside `data\rom\`.
 3. Verify your media once and launch:
    ```powershell
-   .\HMBackToNatureRecomp.exe --verify
-   .\HMBackToNatureRecomp.exe
+   .\MeadowValley-BackToEarth-SlateOne-04.exe --verify
+   .\MeadowValley-BackToEarth-SlateOne-04.exe
    ```
-   *(Planned `v0.3.0` launcher name: `MeadowValley-BackToEarth-SlateOne-04.exe`.)*
 
 ### Setup Installer Flags
 - `--install-dir <path>` / `--dir <path>`: Choose a custom install destination.
@@ -80,7 +79,7 @@ Press **`F1`** anytime in game to open the **Settings & Keybinds** drawer (`data
 | `11` | `journal` | `J`, `K` | `R3`, `D-Pad Right*` | Open earnings / status journal |
 | `12` | `map` | `M`, `N` | `View`, `Touchpad`, `D-Pad Left*` | Open town & farm map |
 | `13` | `pause` | `Esc`, `P` | `Menu / Start` | System / pause menu |
-| `14` | `menuConfirm`, `menuCancel` | `E`/`Enter`/`Space`, `Esc`/`RClick`/`Backspace` | `A`/`Menu`, `B` | Menu & Title confirm / cancel |
+| `14` | `menuConfirm`, `menuCancel` | `E`/`Enter`/`Space`, `RClick`/`Backspace` | `A`/`Menu`, `B` | Menu & Title confirm / cancel (`Esc` stays dedicated to `pause`) |
 | `15` | `quickSave`, `quickLoad` | `F5`, `F9` | Unbound | Quick Save / Quick Load host snapshots |
 
 **Hotkeys:** **`F1`** Toggle Settings & Keybinds Drawer · **`F3`** Toggle Frame-Pacing HUD · **`F5` / `F9`** Quick Save / Load.
@@ -96,9 +95,9 @@ Press **`F1`** anytime in game to open the **Settings & Keybinds** drawer (`data
 
 ## 6. Troubleshooting & Support
 
-- **First-Launch Cache Compile:** On the very first boot after verifying your disc, `reSlate` compiles your local `<dataDir>\cache\` native library automatically; later boots reuse it. (Improving warm-start `A_FILE.BIN` scan speed is tracked in `v0.3.0`.)
+- **First-Launch Cache Compile:** On the very first boot after verifying your disc, `reSlate` compiles your local `<dataDir>\cache\` native library automatically (`0x8002C5B8` included with zero boot fallbacks, and `.text`-only overlay SHA checks); later boots reuse it.
 - **Disc Verification Failed (Exit `4`):** Verify you are supplying North American `SLUS-01115` (non-USA discs have different digests) and keep `.cue` + `.bin` files together inside `data\rom\`.
-- **Missing Engine Runtime (Exit `4`):** Re-run the Setup installer without `--skip-bootstrap`, or pass `--engine-dir` / `--reengine-dir` pointing to a matching `reSlate` (`0.3.x` for `v0.3.0`, `reStation 0.2.x` for `v0.2.0-hf.2`).
+- **Missing Engine Runtime (Exit `4`):** Re-run the Setup installer without `--skip-bootstrap`, or pass `--engine-dir` / `--reengine-dir` pointing to a matching `reSlate 0.3.x` installation.
 - **Corrupt Config File:** Check `data\config_history\` for your most recent `.bak.json` backup.
 
 ---

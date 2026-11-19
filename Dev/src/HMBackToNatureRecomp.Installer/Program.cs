@@ -36,8 +36,6 @@ internal static class Program
             Console.Error.WriteLine("Setup argument error: unrecognized or malformed flag.");
             return 2;
         }
-        if (InstallerTrampolineHelper.TryHandleInPlaceUninstallTrampoline(descriptor, cleanArgs, typeof(Program).Assembly, out int trampolineExit))
-            return trampolineExit;
 
         HostCliOptions host;
         try { host = InstallerArgsAndContainment.ExtractHostArgs(cleanArgs); }
@@ -110,17 +108,19 @@ internal static class Program
                 if (!boot.Success) { ctx.WriteLog("ERROR", boot.Message); Console.Error.WriteLine(boot.Message); return 1; }
                 if (boot.EffectiveReEngineDir is not null) secondaryDir = boot.EffectiveReEngineDir;
             }
-            string[] cliArgs = (!host.HasExplicitProfile && runInstall) ? [.. host.ForwardedArgs, "--profile", selectedProfile] : host.ForwardedArgs;
-            exitCode = StandardInstallerHost.Run(descriptor, cliArgs, typeof(Program).Assembly);
-            if (exitCode == 0 && host.Uninstall && !host.ShowVersion && !host.ShowHelp && !host.VerifyOnly && !host.DryRun)
-            {
-                string uninstallRoot = string.IsNullOrWhiteSpace(cli.InstallDir)
+            string? preUninstallRoot = host.Uninstall && !host.ShowVersion && !host.ShowHelp && !host.VerifyOnly && !host.DryRun
+                ? (string.IsNullOrWhiteSpace(cli.InstallDir)
                     ? (InstallerTrampolineHelper.ResolveInstalledRootFromProcess(Environment.ProcessPath) is { } procRoot &&
                        File.Exists(Path.Combine(procRoot, "app", InstallerEngine.InstallManifestFileName))
                         ? procRoot
                         : effectiveInstallDir)
-                    : effectiveInstallDir;
-                RemoveReadyMarkerIfPresent(uninstallRoot);
+                    : effectiveInstallDir)
+                : null;
+            string[] cliArgs = (!host.HasExplicitProfile && runInstall) ? [.. host.ForwardedArgs, "--profile", selectedProfile] : host.ForwardedArgs;
+            exitCode = StandardInstallerHost.Run(descriptor, cliArgs, typeof(Program).Assembly);
+            if (exitCode == 0 && preUninstallRoot is not null)
+            {
+                RemoveReadyMarkerIfPresent(preUninstallRoot);
             }
             else if (exitCode == 0 && runInstall)
             {

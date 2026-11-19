@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 # @module: Dev/scripts/sanitize_release_docs.ps1
-# @purpose: UTF-8 end-user Markdown sanitizer, BYO-disc/legal notice guarantor, and fail-fast leak guard for Installers\ and Releases\.
+# @purpose: UTF-8 end-user Markdown sanitizer, BYO-disc/legal notice guarantor, and fail-fast leak guard for Releases\ and Portable.zip.
 # @depends-on: System.IO, System.Text, System.Text.RegularExpressions
 # @exports: Read-Utf8Text, Write-Utf8Text, Sanitize-MarkdownForEndUser, Format-EndUserFeaturesMarkdown, Ensure-HmbnLicenseAndLegalSection, Assert-EndUserMarkdownClean
 
@@ -79,9 +79,9 @@ function Ensure-HmbnLicenseAndLegalSection([string]$Text) {
 
 ## License & Legal
 
-``HMBackToNature-Recomp`` source code and runtime tooling are released under the **MIT License** (``LICENSE``).
+``MeadowValley-BackToEarth-SlateOne-04-Recomp`` source code and runtime tooling are released under the **MIT License** (``LICENSE``).
 
-**Non-Affiliation & Clean-Room BYO-Disc Notice:** *Harvest Moon* and *Harvest Moon: Back to Nature* are registered trademarks of Natsume Inc. and Marvelous Inc. (formerly Victor Interactive Software), and *PlayStation* is a registered trademark of Sony Interactive Entertainment Inc. ``HMBackToNature-Recomp`` is an independent fan-made clean-room preservation project not affiliated with, sponsored by, or endorsed by Natsume Inc., Marvelous Inc., or Sony Interactive Entertainment Inc. **Zero copyrighted game assets, executable code, music, textures, or PlayStation BIOS ROMs are included or distributed with this release** -- users must supply their own legally obtained North American ``SLUS-01115`` retail disc copy.
+**Non-Affiliation & Clean-Room BYO-Disc Notice:** *Harvest Moon* and *Harvest Moon: Back to Nature* are registered trademarks of Natsume Inc. and Marvelous Inc. (formerly Victor Interactive Software), and *PlayStation* is a registered trademark of Sony Interactive Entertainment Inc. This clean-room preservation module is not affiliated with, sponsored by, or endorsed by Natsume Inc., Marvelous Inc., or Sony Interactive Entertainment Inc. **Zero copyrighted game assets, executable code, music, textures, or PlayStation BIOS ROMs are included or distributed with this release** -- users must supply their own legally obtained North American ``SLUS-01115`` retail disc copy.
 "@
     return ($Text.Trim() + "`r`n" + $legal.Trim() + "`r`n")
 }

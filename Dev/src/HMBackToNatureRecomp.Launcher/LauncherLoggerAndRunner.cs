@@ -79,7 +79,7 @@ internal static class LauncherLoggerAndRunner
 
     internal static bool ShouldWaitForPlayerExit(LauncherCliOptions options, bool suppressWindow = false) =>
         options.WaitForExit || suppressWindow || options.TrayOnly || options.DryRun || options.JitBringup || options.VerifyOnly || options.RunDoctor ||
-        !string.IsNullOrWhiteSpace(options.RequireBackendId) || !string.IsNullOrWhiteSpace(options.FixturePath) ||
+        options.AutomationPort.HasValue || !string.IsNullOrWhiteSpace(options.RequireBackendId) || !string.IsNullOrWhiteSpace(options.FixturePath) ||
         !string.IsNullOrWhiteSpace(options.DumpAudioPath) || !string.IsNullOrWhiteSpace(options.DumpScreenshotPath) ||
         LauncherCliAndContainment.IsIsolatedTestEnabled();
 
