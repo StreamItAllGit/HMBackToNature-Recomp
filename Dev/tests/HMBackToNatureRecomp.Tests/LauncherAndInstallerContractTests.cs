@@ -179,7 +179,7 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
 
         InstallerAppDescriptor desc = InstallerProgram.CreateDescriptor();
         Assert.Equal("MeadowValley-BackToEarth-SlateOne-04", desc.ProductName);
-        Assert.Equal("0.3.2", desc.Version);
+        Assert.Equal("0.3.3", desc.Version);
         Assert.False(desc.AllowAutoStart);
         Assert.True(desc.AllowLegacyMigration);
 
@@ -343,7 +343,7 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
         JsonElement sdks = doc.RootElement.GetProperty("sdks");
         Assert.Equal("0.5.0", sdks.GetProperty("Foundation").GetProperty("version").GetString());
         Assert.Equal("0.3.0", sdks.GetProperty("reEngine").GetProperty("version").GetString());
-        Assert.Equal("0.3.0-hf.2", sdks.GetProperty("reSlate").GetProperty("version").GetString());
+        Assert.Equal("0.3.0-hf.3", sdks.GetProperty("reSlate").GetProperty("version").GetString());
         foreach (string dir in new[] { Path.Combine(repoRoot, "Dev", "lib"), Path.Combine(repoRoot, "Dev", "assets") })
             Assert.Empty(Directory.EnumerateFiles(dir, "*Setup*.exe", SearchOption.AllDirectories));
     }

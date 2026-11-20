@@ -1,8 +1,8 @@
 # Architecture Deep-Dive — `v0.3.0` Local AOT Pipeline, `.text`-Scoped Collectible Overlays & `Schema B` Controls
 
-- **Parent Document:** [`../ARCHITECTURE.md`](ARCHITECTURE.md)
-- **Contract Reference:** [`../INTERFACES.md`](INTERFACES.md)
-- **Version:** `0.3.2` (`2026-11-19`)
+- **Parent Document:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
+- **Contract Reference:** [`INTERFACES.md`](INTERFACES.md)
+- **Version:** `0.3.3` (`2026-11-19`)
 
 ---
 
@@ -13,7 +13,7 @@
    - Both the Launcher pre-flight check (`LauncherContainmentAndModule`) and test suite (`ArchitectureAndHygieneTests`) reject any `.g.cs`, `*Generated.dll`, or retail ISO/disc files.
 2. **Cold vs. Warm Launch on the Player PC & `.text`-Scoped Overlays:**
    - **Media Check & Non-Destructive Save/Settings Migration:** Discovers `SLUS-01115` media recursively under `<dataDir>\rom\`, verifies `byo_media_sha256.json` locally, migrates legacy `<dataDir>\settings.json` -> `<dataDir>\config\settings.json`, and copies legacy `.mcr`/`.rst` files via [`SaveMigrationHelper`](../src/HMBackToNatureRecomp.Module/Saves/SaveMigrationHelper.cs) into `data\memcards\memcard_meadowvalley-backtoearth-slateone-04_slot{1,2}.mcr` and `data\saves\` without altering originals.
-   - **Cold Compile & `TextScopedOverlayModuleAdapter`:** When `<dataDir>\cache\meadowvalley-backtoearth-slateone-04\<cacheKey>\meadowvalley-backtoearth-slateone-04.Generated.dll` is absent or stale, `reSlate v0.3.0` + `AotCacheManager` compile locally using `aot-recipe.json`. Overlay slots wrap in [`TextScopedOverlayModuleAdapter`](../src/HMBackToNatureRecomp.Module/Adapters/TextScopedOverlayModuleAdapter.cs) (`IOverlayRecompModule, IRecompCompiledEntryLookup`) so `PsxCpu.IsOverlayRamMatch` hashes strictly immutable `.text` bytes (`Part 11` `0x800BBC34` `416,588` B, `Part 27` `0x800B7EEC` `11,636` B), preventing mutable `.data`/`.bss` writes from thrashing AOT.
+   - **Cold Compile & `TextScopedOverlayModuleAdapter`:** When `<dataDir>\cache\meadowvalley-backtoearth-slateone-04\<cacheKey>\meadowvalley-backtoearth-slateone-04.Generated.dll` is absent or stale, `reSlate v0.3.0-hf.3` + `AotCacheManager` compile locally using `aot-recipe.json`. Overlay slots wrap in [`TextScopedOverlayModuleAdapter`](../src/HMBackToNatureRecomp.Module/Adapters/TextScopedOverlayModuleAdapter.cs) (`ITextScopedOverlayRecompModule, IRecompCompiledEntryLookup`) so `PsxCpu.IsOverlayRamMatch` hashes strictly immutable `.text` bytes (`Part 11` `0x800BBC34` `416,588` B, `Part 27` `0x800B7EEC` `11,636` B), preventing mutable `.data`/`.bss` writes from thrashing AOT.
    - **Collectible Assembly Unloading:** Overlay slots load through collectible `AssemblyLoadContext` instances verified by `WeakReference` collection tests (`AotRecipeAndCacheTests`) across `Part 11` <-> `Part 15`/`Part 30` transitions.
 
 ---

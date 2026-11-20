@@ -33,7 +33,7 @@ public static class Slus01115ModuleConstants
     public const string Title = "MeadowValley BackToEarth (SlateOne) 04";
     public const string DisplayName = "MeadowValley BackToEarth (SlateOne) 04 (SLUS-01115)";
     public const string PlatformId = "ps1";
-    public const string Version = "0.3.2";
+    public const string Version = "0.3.3";
     public const string EngineId = "reSlate";
     public const string EngineVersion = "0.3.0";
     public const string CompatibleEngineTrack = "0.3.x";

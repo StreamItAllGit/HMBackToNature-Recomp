@@ -11,18 +11,10 @@ namespace HMBackToNatureRecomp.Module.Adapters;
 
 /// <summary>
 /// Wraps a compiled <see cref="IOverlayRecompModule"/> with immutable <c>.text</c>-scoped RAM verification metadata
-/// from <see cref="Slus01115ModuleConstants.Binaries"/>.
+/// from <see cref="Slus01115ModuleConstants.Binaries"/>, implementing <see cref="ITextScopedOverlayRecompModule"/>
+/// so <c>reSlate v0.3.0-hf.3+</c> restricts overlay hash checks strictly to immutable executable code.
 /// </summary>
-/// <remarks>
-/// <c>PsxCpu.IsOverlayRamMatch</c> computes SHA-256 across <c>[LoadRamAddress, LoadRamAddress + ContentSizeBytes)</c>.
-/// Raw lifted overlay modules span the full binary (including mutable <c>.data</c> and <c>.bss</c>), so runtime writes
-/// such as Part 11 UI/HUD globals (<c>0x80126FE0</c>, <c>0x8012D52C</c>), the 56-byte Part 11 <c>.bss</c> tail
-/// overlap (<c>0x8012DDE8..0x8012DE20</c>), and Part 27 mutable state (<c>0x800C4A24</c>) continually invalidate the
-/// overlay SHA-256 digest and eject compiled overlays into Tier 3 JIT. Scoping <see cref="LoadRamAddress"/>,
-/// <see cref="ContentSizeBytes"/>, and <see cref="ContentSha256Hex"/> strictly to <c>.text</c> keeps AOT overlays
-/// resident while preserving exact instruction dispatch.
-/// </remarks>
-public sealed class TextScopedOverlayModuleAdapter : IOverlayRecompModule, IRecompCompiledEntryLookup
+public sealed class TextScopedOverlayModuleAdapter : ITextScopedOverlayRecompModule, IRecompCompiledEntryLookup
 {
     private readonly IOverlayRecompModule _inner;
     private readonly Slus01115BinarySpec _spec;
@@ -66,6 +58,15 @@ public sealed class TextScopedOverlayModuleAdapter : IOverlayRecompModule, IReco
 
     /// <inheritdoc />
     public string ContentSha256Hex => _spec.TextSha256Hex;
+
+    /// <inheritdoc />
+    public uint VerifiedTextStart => _spec.TextStartAddress;
+
+    /// <inheritdoc />
+    public int VerifiedTextSizeBytes => _spec.TextSizeBytes;
+
+    /// <inheritdoc />
+    public string TextSha256Hex => _spec.TextSha256Hex;
 
     /// <inheritdoc />
     public bool TryExecuteFunction(IReStationCpu cpu, uint pc) => _inner.TryExecuteFunction(cpu, pc);

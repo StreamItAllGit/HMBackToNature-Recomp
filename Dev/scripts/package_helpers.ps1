@@ -216,12 +216,12 @@ function Build-EndUserDocMap([string]$RootDir, [string]$DevDir, [string]$Version
     $rawNotes = (@'
 # MeadowValley BackToEarth (SlateOne) 04 Recomp - Release v__VER__
 
-Clean-room SLUS-01115 PS1 static recompilation module on `reEngine v0.3.0` + `reSlate v0.3.0-hf.2` (`AllowAutoStart = false`, zero retail assets).
+Clean-room SLUS-01115 PS1 static recompilation module on `reEngine v0.3.0` + `reSlate v0.3.0-hf.3` (`AllowAutoStart = false`, zero retail assets).
 
 ## Highlights
-- Bundled `reSlate v0.3.0-hf.2` engine upgrade: fixes intermediate VBlank `< 64`-cycle clamp crashes, unlocks full KB/M + controller + `LT`/`RT` rebinding across all 3 tiers (`Global 1:1`, `Game 1:1`, `Modern PC`), fixes Modern PC `D-Pad` menu navigation & move defaults, honors `30 FPS` decimation & `60–240+ / Max` host presentation pacing (`F3` HUD), and clarifies `"VSync (Caps to Monitor Hz)"`.
+- Bundled `reSlate v0.3.0-hf.3` engine upgrade: splits `CdlGetlocL` (`0x10`) vs `CdlGetlocP` (`0x11`) subchannel layout to fix opening-cutscene XA minute-rollover loops, adds owner-thread OpenGL `_vramFbo` readback + `PsxGpu.SyncBackendToVramMirror()` before QuickSave capture and live backend hot-swaps so restored frames are never black, aligns `Call()`/`ResumeMidStack()`/`Slus01115VSyncHelper` `Pc` prior to snapshots, scopes overlay SHA-256 verification to immutable `.text` (`ITextScopedOverlayRecompModule`) with `MipsLifter` loop/call `MidEntries` for smooth post-QuickLoad AOT recovery, and builds atop `v0.3.0-hf.2` (VBlank clamp fix, KB/M + controller rebinding, `30–240+ / Max` presentation pacing).
 - Suite-first Setup installation path resolution, interactive folder auto-sorting, automatic misnested self-healing & `LastInstallBaseDir` recovery, and `-hf.<n>` launcher SemVer precedence.
-- Declarative Standard setup wizard (`Lightweight` vs. `Full` offline `reEngine v0.3.0` + `reSlate v0.3.0-hf.2` bundle) and canonical `data\config\settings.json`.
+- Declarative Standard setup wizard (`Lightweight` vs. `Full` offline `reEngine v0.3.0` + `reSlate v0.3.0-hf.3` bundle) and canonical `data\config\settings.json`.
 - `.decomp` AOT seed alignment including `0x8002C5B8`, `.text`-scoped overlay SHA-256 verification (`Part 11` / `Part 27`), and automatic non-destructive legacy `.mcr` / `.rst` save migration into `data\memcards\` & `data\saves\`.
 - Gameplay `ControlOptions` (`controllerDpadMode`, `isometricMoveMode`) exposed in `F1 -> Controls`, `Esc` pause separation, and analog stick preservation.
 '@).Replace('__VER__', $Version)

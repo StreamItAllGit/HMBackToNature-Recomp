@@ -113,8 +113,8 @@ function Resolve-CompilerInvocation {
     $grandParentDir = if ($parentDir) { Split-Path -Parent $parentDir } else { '' }
     foreach ($base in @($parentDir, $grandParentDir)) {
         if ([string]::IsNullOrWhiteSpace($base)) { continue }
-        foreach ($rel in @('SharedLibs\reSlate\v0.3.0-hf.2\reSlate.Compiler.exe', 'SharedLibs\reSlate\v0.3.0\reSlate.Compiler.exe', 'SharedLibs\reSlate\Latest\reSlate.Compiler.exe',
-            'reStation\Builds\v0.3.0-hf.2\app\reSlate.Compiler.exe', 'reStation\Builds\v0.3.0\app\reSlate.Compiler.exe',
+        foreach ($rel in @('SharedLibs\reSlate\v0.3.0-hf.3\reSlate.Compiler.exe', 'SharedLibs\reSlate\v0.3.0-hf.2\reSlate.Compiler.exe', 'SharedLibs\reSlate\v0.3.0\reSlate.Compiler.exe', 'SharedLibs\reSlate\Latest\reSlate.Compiler.exe',
+            'reStation\Builds\v0.3.0-hf.3\app\reSlate.Compiler.exe', 'reStation\Builds\v0.3.0-hf.2\app\reSlate.Compiler.exe', 'reStation\Builds\v0.3.0\app\reSlate.Compiler.exe',
             'reStation\Dev\src\reStation.Compiler\bin\Release\net8.0\reSlate.Compiler.exe',
             'reStation\Dev\artifacts\reSlate.Compiler\reSlate.Compiler.exe', 'reStation\Dev\artifacts\reStation.Compiler\reStation.Compiler.exe')) {
             $candidates.Add((Join-Path $base $rel))

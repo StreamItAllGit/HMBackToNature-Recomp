@@ -2,39 +2,39 @@
     "schemaVersion":  1,
     "appId":  "reslate",
     "displayName":  "reSlate",
-    "sdkVersion":  "0.3.0-hf.2",
-    "version":  "0.3.0-hf.2",
-    "updatedAtUtc":  "2026-11-19T12:53:44.916Z",
+    "sdkVersion":  "0.3.0-hf.3",
+    "version":  "0.3.0-hf.3",
+    "updatedAtUtc":  "2026-11-20T00:31:29.981Z",
     "artifacts":  [
                       {
                           "fileName":  "reStation.Contracts.dll",
                           "fileSizeBytes":  61440,
-                          "sha256Hex":  "75f3763107738ebfdd0446b919b5ce39a364a82539b7e3cc397fd87f2a8148d6"
+                          "sha256Hex":  "2b1642dc691209e6a9c45008fecc859e4de2b40d5e06f1aa25117b991ddfc7cd"
                       },
                       {
                           "fileName":  "reStation.Contracts.xml",
-                          "fileSizeBytes":  75226,
-                          "sha256Hex":  "4c6a9857550e7bff09f5cc49bd75d3c969f5bd230a24d09be52579dbe0667dde"
+                          "fileSizeBytes":  76294,
+                          "sha256Hex":  "cb480bd26c548b27a21f279c4238872d1c0f4b80f8b88b50e83042e98c99b8a9"
                       },
                       {
                           "fileName":  "reStation.Contracts.deps.json",
                           "fileSizeBytes":  1600,
-                          "sha256Hex":  "e6c7bacc71e46800fd6c45b75e2fb31622d59224988923712ea986776385c677"
+                          "sha256Hex":  "9ba99d0eb5583f6bc80f35c68da00b5414d9074f8a40c1156ac8a4dca1e71b12"
                       },
                       {
                           "fileName":  "reStation.Core.dll",
-                          "fileSizeBytes":  372736,
-                          "sha256Hex":  "8f6f2539cc934042014991b4637753d255f4a319c0d7c2aba554ab3ffc9d8acc"
+                          "fileSizeBytes":  374784,
+                          "sha256Hex":  "b2312c11e62db8d5bf68a0b6180c92b2eb98046dfdaec8419ef71a258fcec16a"
                       },
                       {
                           "fileName":  "reStation.Core.deps.json",
                           "fileSizeBytes":  1977,
-                          "sha256Hex":  "4f0f6da287c9c77e44f7388236a0a1a14269919d5e367d60a81619f3939d80c9"
+                          "sha256Hex":  "61a7c7440bce93c157946c78481c1aa75afdf8add287207b122d03e02a2f6436"
                       },
                       {
                           "fileName":  "reSlate.Decomp.dll",
                           "fileSizeBytes":  261632,
-                          "sha256Hex":  "f667acda8e72776e078746fc96b8adcdd0b4c6c9ea2c5f75baf32c732c6ac6b8"
+                          "sha256Hex":  "dcd8795d26974e687fa592d00ef70378be44ce6146b2713f75988fbde8fb47eb"
                       },
                       {
                           "fileName":  "reSlate.Decomp.xml",
@@ -44,22 +44,22 @@
                       {
                           "fileName":  "reSlate.Decomp.deps.json",
                           "fileSizeBytes":  1977,
-                          "sha256Hex":  "7b59ec5065cc7b009f2c9c0c4adbbfdf4b045187c0ffab140236790349229a33"
+                          "sha256Hex":  "14ed1c9bce916849559559f5e8244510df86557e2b41b9dd501dbf74c1a59f2e"
                       },
                       {
                           "fileName":  "reSlate.Player.exe",
                           "fileSizeBytes":  210240,
-                          "sha256Hex":  "5f8be572848e1fa9e7e86b32abb050e5ff999e1b77617802717828f6c8c3119a"
+                          "sha256Hex":  "ef2307da42495967459ed9241e0c104802f61c6f4cd783c44ab02dd5ec285e15"
                       },
                       {
                           "fileName":  "reSlate.Player.dll",
                           "fileSizeBytes":  214528,
-                          "sha256Hex":  "a0430205158e352c6bb666c1242fcad008220ac2badd1791d03fd4a0337b7f5d"
+                          "sha256Hex":  "69c26c1b6b29e8b821979ef89b2b8f23a15fe4423bfdde64924b115f1d956d2b"
                       },
                       {
                           "fileName":  "reSlate.Player.deps.json",
                           "fileSizeBytes":  30125,
-                          "sha256Hex":  "8ee98c89c8525ff7bf1cae5600fb5ed678434d17a2465749adc894b167cca1cb"
+                          "sha256Hex":  "05620eb20538deed6cb4f6418f4bb8a82a1c753667be7982999f2fcaeac05e16"
                       },
                       {
                           "fileName":  "reSlate.Player.runtimeconfig.json",
@@ -69,17 +69,17 @@
                       {
                           "fileName":  "reSlate.Compiler.exe",
                           "fileSizeBytes":  153408,
-                          "sha256Hex":  "d7511a5d1c21d28dd2d96cd6eca9d00d24d44a898a315f12be38512604d2ba49"
+                          "sha256Hex":  "5488bc8e2c56e0a91cd09e95719ad1d5ed6c8d3491639b67f5fc786c998f2183"
                       },
                       {
                           "fileName":  "reSlate.Compiler.dll",
-                          "fileSizeBytes":  123904,
-                          "sha256Hex":  "c4c38a7d74fe809c81201df4e16f669350a0b625ade3a5aa86953bf231cb466b"
+                          "fileSizeBytes":  126464,
+                          "sha256Hex":  "db2a7ea82f53836111e737d95ac94200a1d896489a478274cb820556c7dab1e8"
                       },
                       {
                           "fileName":  "reSlate.Compiler.deps.json",
                           "fileSizeBytes":  29060,
-                          "sha256Hex":  "d6e606a76e9c0c7e9be37eed56463af662b02d590a78ff1d7ac8d41bd0629e9c"
+                          "sha256Hex":  "b8b688ea5429379571df01f275162ab36d00c3916bab781022f5bab6d511ee64"
                       },
                       {
                           "fileName":  "reSlate.Compiler.runtimeconfig.json",
@@ -112,14 +112,14 @@
                           "sha256Hex":  "08a8ae941e6fcb14a2ca15fffb4b93732f0f81d965978871141d89c48ecfcfe3"
                       },
                       {
-                          "fileName":  "reSlate-Setup-v0.3.0-hf.2-win-x64.exe",
-                          "fileSizeBytes":  108936888,
-                          "sha256Hex":  "d41bc5ac1ea6357296737ce1578778004d6983a2400e1741ce616299e8130189"
+                          "fileName":  "reSlate-Setup-v0.3.0-hf.3-win-x64.exe",
+                          "fileSizeBytes":  108938936,
+                          "sha256Hex":  "ea8d5f559c8505c197b5b420e7b9d264344926e8b56bb7bfc2cac88642ec0767"
                       },
                       {
                           "fileName":  "README.md",
-                          "fileSizeBytes":  12563,
-                          "sha256Hex":  "bb8e69feeb94463786def101f51c2196e56c5dce189b42742cabdfd10fd1719d"
+                          "fileSizeBytes":  12939,
+                          "sha256Hex":  "b4a2173f451abc24b141572385e936fc259d7dbf87f68310a2df5ae7f89a62c9"
                       },
                       {
                           "fileName":  "LICENSE",
@@ -129,7 +129,7 @@
                       {
                           "fileName":  "engine.manifest.json",
                           "fileSizeBytes":  558,
-                          "sha256Hex":  "3e2fdd21f2874a1e0e685d5bfad85c641c0f9b9a8f272036bd493cd3b05a8d4f"
+                          "sha256Hex":  "292241a62acf2ac461a41143d18f2b56ac737593798b2ec21a02d3e26e5075be"
                       }
                   ]
 }

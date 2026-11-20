@@ -88,12 +88,12 @@ try {
         Copy-Item -LiteralPath (Join-Path $buildsDir "settings.example.json") -Destination (Join-Path $gameDir "settings.example.json") -Force
     }
     $reStationRoot = Join-Path (Split-Path -Parent $root) "reStation"
-    $reSlateStageApp = Join-Path $reStationRoot "Builds\v0.3.0-hf.2\app"
+    $reSlateStageApp = Join-Path $reStationRoot "Builds\v0.3.0-hf.3\app"
     if (Test-Path -LiteralPath $reSlateStageApp) {
         Copy-Item -Path (Join-Path $reSlateStageApp "*") -Destination $autoPlayerDir -Recurse -Force
     }
     $reStationPlayerProj = Join-Path $reStationRoot "Dev\src\reStation.Player\reStation.Player.csproj"
-    & dotnet publish $reStationPlayerProj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false "-t:Rebuild,Publish" -p:ReStationTestAutomation=true -p:Version="0.3.0-hf.2" -o $autoPlayerDir /warnaserror --disable-build-servers -p:UseSharedCompilation=false | Out-Null
+    & dotnet publish $reStationPlayerProj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false "-t:Rebuild,Publish" -p:ReStationTestAutomation=true -p:Version="0.3.0-hf.3" -o $autoPlayerDir /warnaserror --disable-build-servers -p:UseSharedCompilation=false | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Failed publishing ReStationTestAutomation Player ($LASTEXITCODE)" }
     & dotnet publish (Join-Path $devDir "src\HMBackToNatureRecomp.Launcher\HMBackToNatureRecomp.Launcher.csproj") -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true "-t:Rebuild,Publish" -p:HMBTNTestAutomation=true -p:Version="$Version" -o $autoLauncherDir /warnaserror --disable-build-servers -p:UseSharedCompilation=false | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Failed publishing HMBTNTestAutomation Launcher ($LASTEXITCODE)" }
@@ -344,6 +344,10 @@ try {
     if (-not $menuClosedCleanly) { throw "In-game menu failed to close cleanly ($($tClosed.raw))." }
     Send-DiagCommand $port $tok "pad:clear"
     $results.testE = @{ p0 = $p0; afterStick = $p1; afterDpad = $p2; afterWasd = $p3; quickActionsUpPad = ("0x{0:X4}" -f $tQa.pad); inGameMenuFlags = ("0x{0:X8}" -f $tMenu.mem["0x8006C844"][0]); inGameMenuDpadLeft = ("0x{0:X4}" -f $tInMenu.pad); menuClosedCleanly = $menuClosedCleanly }
+
+    # TEST Q: Live QuickSave (F5) -> Move -> QuickLoad (F9) -> Non-black VRAM, <20ms CPU, OVL AOT & Post-Load Move
+    Write-Host "[Test Q] Running F5 QuickSave -> Move -> F9 QuickLoad VRAM & AOT recovery check..."
+    $results.testQ = Invoke-QuickSaveQuickLoadCheck $port $tok $shotsDir $gameDir $evidenceBag ${function:Get-PosTuple}
 
     # TEST F: >= 600-frame stability burst & clean shutdown
     Write-Host "[Test F] Running >=600-frame stability burst..."

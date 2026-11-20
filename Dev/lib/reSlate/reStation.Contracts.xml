@@ -350,6 +350,21 @@
         <member name="P:reStation.Contracts.IOverlayRecompModule.ContentSha256Hex">
             <summary>Lowercase SHA-256 hex digest of the overlay payload bytes.</summary>
         </member>
+        <member name="T:reStation.Contracts.ITextScopedOverlayRecompModule">
+            <summary>
+            Optional overlay extension scoping RAM integrity verification strictly to immutable <c>.text</c>
+            so mutable trailing <c>.data</c>/<c>.bss</c> writes never evict compiled overlay modules.
+            </summary>
+        </member>
+        <member name="P:reStation.Contracts.ITextScopedOverlayRecompModule.VerifiedTextStart">
+            <summary>Canonical RAM start address of the immutable verified <c>.text</c> region.</summary>
+        </member>
+        <member name="P:reStation.Contracts.ITextScopedOverlayRecompModule.VerifiedTextSizeBytes">
+            <summary>Byte length of the immutable verified <c>.text</c> region in guest RAM.</summary>
+        </member>
+        <member name="P:reStation.Contracts.ITextScopedOverlayRecompModule.TextSha256Hex">
+            <summary>Lowercase SHA-256 hex digest computed strictly over <c>[VerifiedTextStart, VerifiedTextStart + VerifiedTextSizeBytes)</c>.</summary>
+        </member>
         <member name="T:reStation.Contracts.PsxRenderBackendIds">
             <summary>Canonical <c>backendId</c> values (Standard 18 settings key).</summary>
         </member>

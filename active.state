@@ -7,7 +7,7 @@
   "containerTier": "Tier A (4-Folder)",
   "ecosystemTier": "Tier3_Standalone",
   "appArchetype": "RECOMP",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "activeMilestone": "0.4.0",
   "goalMajorVersion": "1.0.0",
   "stateChangedDate": "2026-11-18",
@@ -16,7 +16,7 @@
   "supersededBy": null,
   "tasklistDetailLevel": 3,
   "openTaskCount": 6,
-  "completedTaskCount": 14,
+  "completedTaskCount": 17,
   "openReportCount": 0,
   "isPublicRepo": false,
   "requireHumanReviewBeforePush": true,
@@ -38,6 +38,6 @@
     "isInspecterVerified": true,
     "isTessaSynced": true
   },
-  "notes": "Shipped v0.3.2 Public Beta (2026-11-19, Tier A 4-Folder RECOMP, MeadowValley-BackToEarth-SlateOne-04 identity, Foundation v0.5.0 / reEngine v0.3.0 / reSlate v0.3.0-hf.2 compat): all-tier controller + LT/RT rebinding (0 clearability across Global 1:1, Game 1:1, Modern PC), Menu D-Pad + Left Stick navigation (zero PadSelect leak), Free-Roam KbmMoveMask vs GamepadButtonsMask & ControllerDpadClaimedByNonMoveMask isolation, verified gameplay context predicates (0x8006C904, 0x8006C844 & 0x18000000, overlays 0x02..0x14, excluding 0x80071A6C 0x20000000 anim substate), < 64-cycle VBlank guard + TryAdvanceToNextVBlank() fix, Original 30 FPS decimation & inter-VBlank 120-240+/Max OpenGL presentation (60 Hz SPU lock), async libmcrd + ToT[10] snapshot diary recovery, 100/100 Release & Debug /warnaserror tests (0 warnings), 7-file Releases\\v0.3.2\\ + Portable.zip, Stage 2 4-drive Sandbox E2E (12/12 in 7.4 s, hostDiffCount=0), and Live Gameplay E2E (Tests A-F, 15/15 PNGs, 4,267 CPU frames, xaDrops=0). Next active target v0.4.0: Shared reEngine.Host GPU (Vulkan/ParallelCpu), Smart Isometric 16:9/21:9 (<=320 px clamp, 4:3 HUD pin), 60-240+ Hz smoothing, Fast-Forward, Cutscene Skip, and <dataDir>\\hdpacks\\.",
-  "updatedAtUtc": "2026-11-19T14:58:00.000Z"
+  "notes": "Shipped v0.3.3 Public Beta (2026-11-19, Tier A 4-Folder RECOMP, MeadowValley-BackToEarth-SlateOne-04 identity, Foundation v0.5.0 / reEngine v0.3.0 / reSlate v0.3.0-hf.3 compat): bundles reSlate v0.3.0-hf.3 splitting CdlGetlocL (0x10) vs CdlGetlocP (0x11) subchannel layout to fix opening-cutscene XA minute-rollover seek loops, adds owner-thread OpenGL _vramFbo readback + PsxGpu.SyncBackendToVramMirror() before QuickSave capture and live backend hot-swaps so QuickLoad renders live non-black VRAM, aligns Call()/ResumeMidStack()/Slus01115VSyncHelper Pc prior to snapshots, upgrades TextScopedOverlayModuleAdapter to ITextScopedOverlayRecompModule + MipsLifter loop/call MidEntries for smooth post-QuickLoad AOT recovery, passes 104/104 Release & Debug /warnaserror tests (0 warnings), 7-file Releases\\v0.3.3\\ + Portable.zip (audit_installer 0 findings), Stage 2 4-drive Sandbox E2E (12/12 in 17.8 s, hostDiffCount=0, 6/6 PNGs, Release ExitCode=2), and Live OpenGL Gameplay E2E (Tests A-Q-F, 18/18 PNGs, Test Q meanLuma=105.3 / nonBlackPct=97.48% / maxCpuMs=1.77ms / ovHashDelta=0 / pc=0x80032CFC / xaDrops=0). Next active target v0.4.0: Shared reEngine.Host GPU (Vulkan/ParallelCpu), Smart Isometric 16:9/21:9 (<=320 px clamp, 4:3 HUD pin), 60-240+ Hz smoothing, Fast-Forward, Cutscene Skip, and <dataDir>\\hdpacks\\.",
+  "updatedAtUtc": "2026-11-19T19:55:00.000Z"
 }

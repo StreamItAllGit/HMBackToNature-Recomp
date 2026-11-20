@@ -2,7 +2,7 @@
 # @module: Dev/scripts/live_e2e_helpers.ps1
 # @purpose: Manufactured 4-block PS1 diary .mcr builder/oracle validator, Diag_CommandInput/Diag_Telemetry helpers, WAV PCM validator, and snapshot helper for live gameplay E2E.
 # @depends-on: Dev/scripts/stage2_e2e_helpers.ps1, Research/HarvestMoonBackToNature-PlayStation/Dev/scripts/hmbtn_save_diary.py
-# @exports: New-ManufacturedDiaryMemcard, Test-ManufacturedMemcardViaOracle, Send-DiagCommand, Read-DiagTelemetry, Wait-TelemetryCondition, Assert-WavHasRealAudio, Save-VerifiedSnapshot, Click-UiAndWait, Wait-ConfigBindingValue
+# @exports: New-ManufacturedDiaryMemcard, Test-ManufacturedMemcardViaOracle, Send-DiagCommand, Read-DiagTelemetry, Wait-TelemetryCondition, Assert-WavHasRealAudio, Save-VerifiedSnapshot, Click-UiAndWait, Wait-ConfigBindingValue, Assert-PngNotBlack, Invoke-QuickSaveQuickLoadCheck
 
 Set-StrictMode -Version Latest
 
@@ -109,7 +109,7 @@ function Read-DiagTelemetry([int]$Port, [string]$Token) {
     $tree = Invoke-LoopbackJson -Port $Port -Token $Token -Method "GET" -Route "/v1/tree"
     $node = Find-TreeNodeRecursive -Node $tree.data -ControlId "Diag_Telemetry"
     $raw = if ($null -ne $node) { [string]$node.text } else { "" }
-    $res = [ordered]@{ raw = $raw; presFps = 0.0; vbFps = 0.0; p99 = 0.0; hf = [long]0; cf = [long]0; pad = 0; gp = 0; rms = 0.0; peak = 0; asmp = [long]0; lastAsm = 0; xaDrops = 0; wav = ""; mem = @{} }
+    $res = [ordered]@{ raw = $raw; presFps = 0.0; vbFps = 0.0; p99 = 0.0; cpuMs = 0.0; ovHash = [long]0; hf = [long]0; cf = [long]0; pad = 0; gp = 0; rms = 0.0; peak = 0; asmp = [long]0; lastAsm = 0; xaDrops = 0; wav = ""; mem = @{} }
     if ([string]::IsNullOrWhiteSpace($raw)) { return $res }
     foreach ($part in $raw.Split('|')) {
         $eq = $part.IndexOf('='); if ($eq -le 0) { continue }
@@ -118,6 +118,8 @@ function Read-DiagTelemetry([int]$Port, [string]$Token) {
             "presFps" { $res.presFps = [double]$v }
             "vbFps"   { $res.vbFps = [double]$v }
             "p99"     { $res.p99 = [double]$v }
+            "cpuMs"   { $res.cpuMs = [double]$v }
+            "ovHash"  { $res.ovHash = [long]$v }
             "hf"      { $res.hf = [long]$v }
             "cf"      { $res.cf = [long]$v }
             "pad"     { $res.pad = [Convert]::ToInt32($v, 16) }
@@ -202,4 +204,81 @@ function Wait-ConfigBindingValue([string]$Path, [string]$ActionName, [int]$Expec
         Start-Sleep -Milliseconds 120
     }
     return $false
+}
+
+function Assert-PngNotBlack([string]$Path, [double]$MinMeanLuma = 12.0, [double]$MinNonBlackPct = 5.0) {
+    Add-Type -AssemblyName System.Drawing
+    $bmp = [System.Drawing.Bitmap]::new($Path)
+    try {
+        $sumLuma = 0.0; $nonBlack = 0; $samples = 0
+        $stepX = [Math]::Max(1, [int]($bmp.Width / 32)); $stepY = [Math]::Max(1, [int]($bmp.Height / 24))
+        for ($y = [int]($bmp.Height * 0.12); $y -lt [int]($bmp.Height * 0.90); $y += $stepY) {
+            for ($x = [int]($bmp.Width * 0.15); $x -lt [int]($bmp.Width * 0.85); $x += $stepX) {
+                $c = $bmp.GetPixel($x, $y)
+                $luma = (0.299 * $c.R) + (0.587 * $c.G) + (0.114 * $c.B)
+                $sumLuma += $luma; $samples++
+                if ($luma -gt 8.0) { $nonBlack++ }
+            }
+        }
+        $meanLuma = if ($samples -gt 0) { [Math]::Round($sumLuma / $samples, 2) } else { 0.0 }
+        $pct = if ($samples -gt 0) { [Math]::Round((100.0 * $nonBlack) / $samples, 2) } else { 0.0 }
+        if ($meanLuma -lt $MinMeanLuma -or $pct -lt $MinNonBlackPct) {
+            throw "Screenshot '$Path' failed non-black check: meanLuma=$meanLuma nonBlackPct=${pct}%."
+        }
+        return @{ meanLuma = $meanLuma; nonBlackPct = $pct; samples = $samples }
+    } finally { $bmp.Dispose() }
+}
+
+function Invoke-QuickSaveQuickLoadCheck([int]$Port, [string]$Token, [string]$ShotsDir, [string]$GameDir, $EvidenceBag, [scriptblock]$PosGetter) {
+    $prePng = Join-Path $ShotsDir "e2e_16_before_quicksave.png"
+    Save-VerifiedSnapshot $Port $Token $prePng $EvidenceBag
+    $sPre = Assert-PngNotBlack $prePng
+    $tPre = Read-DiagTelemetry $Port $Token
+    $pPre = & $PosGetter $tPre
+
+    $savesDir = Join-Path $GameDir "data\saves"
+    $preF5Utc = [DateTime]::UtcNow.AddSeconds(-1)
+    Send-DiagCommand $Port $Token "key:F5:hold:6"
+    $dl = (Get-Date).AddMilliseconds(4000); $rst = $null; $retryAt = (Get-Date).AddMilliseconds(1600); $retried = $false
+    while ((Get-Date) -lt $dl) {
+        $rst = @(Get-ChildItem -LiteralPath $savesDir -Filter "*.rst*" -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTimeUtc -ge $preF5Utc })
+        if ($rst.Count -gt 0) { break }
+        if (-not $retried -and (Get-Date) -ge $retryAt) { Send-DiagCommand $Port $Token "key:F5:hold:6"; $retried = $true }
+        Start-Sleep -Milliseconds 100
+    }
+    if ($null -eq $rst -or $rst.Count -eq 0) { throw "QuickSave (F5) produced no .rst snapshot in $savesDir." }
+    Start-Sleep -Milliseconds 350
+
+    Send-DiagCommand $Port $Token "pad:lstick:-0.95,-0.4:hold:45"; Start-Sleep -Milliseconds 950; Send-DiagCommand $Port $Token "pad:clear"
+    $pMoved = & $PosGetter (Read-DiagTelemetry $Port $Token)
+    if ($pMoved[0] -eq $pPre[0] -and $pMoved[2] -eq $pPre[2]) { throw "Pre-QuickLoad movement delta was 0: pre=($($pPre -join ','))" }
+
+    Send-DiagCommand $Port $Token "key:F9:hold:6"
+    Start-Sleep -Milliseconds 1800
+    $afterPng = Join-Path $ShotsDir "e2e_17_after_quickload.png"
+    Save-VerifiedSnapshot $Port $Token $afterPng $EvidenceBag
+    $sAfter = Assert-PngNotBlack $afterPng
+
+    $samples = @(); for ($i = 0; $i -lt 4; $i++) { $samples += (Read-DiagTelemetry $Port $Token); Start-Sleep -Milliseconds 220 }
+    $maxCpu = ($samples | ForEach-Object { $_.cpuMs } | Measure-Object -Maximum).Maximum
+    $minVb = ($samples | ForEach-Object { $_.vbFps } | Measure-Object -Minimum).Minimum
+    $minOv = ($samples | ForEach-Object { $_.ovHash } | Measure-Object -Minimum).Minimum
+    $maxOv = ($samples | ForEach-Object { $_.ovHash } | Measure-Object -Maximum).Maximum
+    $ovDelta = $maxOv - $minOv
+    $lastT = $samples[-1]; $pPostLoad = & $PosGetter $lastT
+    if ($maxCpu -ge 20.0) { throw "Post-QuickLoad cpuMs=${maxCpu}ms exceeded 20.0ms ceiling ($($lastT.raw))." }
+    if ($minVb -lt 30.0) { throw "Post-QuickLoad vbFps=${minVb} collapsed below 30.0 ($($lastT.raw))." }
+    if ($ovDelta -gt 2) { throw "Post-QuickLoad ovHash thrashed by $ovDelta ($($lastT.raw))." }
+    if ($lastT.xaDrops -ne 0) { throw "Post-QuickLoad xaDrops=$($lastT.xaDrops) != 0 ($($lastT.raw))." }
+
+    Send-DiagCommand $Port $Token "pad:lstick:0.95,0.4:hold:45"; Start-Sleep -Milliseconds 950; Send-DiagCommand $Port $Token "pad:clear"
+    $pPostMove = & $PosGetter (Read-DiagTelemetry $Port $Token)
+    if ($pPostMove[0] -eq $pPostLoad[0] -and $pPostMove[2] -eq $pPostLoad[2]) { throw "Post-QuickLoad movement delta was 0." }
+    $postMovePng = Join-Path $ShotsDir "e2e_18_after_quickload_move.png"
+    Save-VerifiedSnapshot $Port $Token $postMovePng $EvidenceBag
+    $null = Assert-PngNotBlack $postMovePng
+    return @{
+        preSavePos = $pPre; movedPos = $pMoved; postLoadPos = $pPostLoad; postLoadMovePos = $pPostMove
+        beforePngStats = $sPre; afterLoadPngStats = $sAfter; maxCpuMs = $maxCpu; minVbFps = $minVb; ovHashDelta = $ovDelta; xaDrops = $lastT.xaDrops
+    }
 }

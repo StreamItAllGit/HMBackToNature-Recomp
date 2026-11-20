@@ -4,6 +4,16 @@ All notable changes to `HMBackToNature-Recomp` are documented in this file follo
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-11-19
+### Added
+- **Cutscene Minute-Rollover, QuickSave/QuickLoad & E2E Regression Coverage (`V033CutsceneAndQuickSaveTests`, `live_e2e_helpers.ps1`)**: Added [`V033CutsceneAndQuickSaveTests`](Dev/tests/HMBackToNatureRecomp.Tests/V033CutsceneAndQuickSaveTests.cs) (`CdlGetlocP` rollover parity with `cd_tick_xa_stream`, `Slus01115VSyncHelper` `Pc` alignment, `OVL_part11` `ITextScopedOverlayRecompModule` `.data`/`.bss` mutation immunity, GPU VRAM mirror sync & `hf.2 -> hf.3` upgrade discovery) and extended [`live_e2e_helpers.ps1`](Dev/scripts/live_e2e_helpers.ps1) + [`run_live_gameplay_e2e.ps1`](Dev/scripts/run_live_gameplay_e2e.ps1) with live `F5` QuickSave -> movement -> `F9` QuickLoad non-black framebuffer, `cpuMs < 20 ms`, `ovHash` stability, `xaDrops == 0`, and post-load movement verification (`104/104` Release & Debug `/warnaserror` tests, `0` warnings).
+
+### Changed
+- **Bundled `reSlate v0.3.0-hf.3` SDK, `TextScopedOverlayModuleAdapter` & Lockstep**: Synced `Dev\lib\reSlate\` and `sdk-manifest.json` onto `reSlate v0.3.0-hf.3` (preserving `engineVersion: "0.3.0"` / `0.3.x` track), bumped module/launcher/installer/packaging manifests to `0.3.3`, and updated [`TextScopedOverlayModuleAdapter`](Dev/src/HMBackToNatureRecomp.Module/Adapters/TextScopedOverlayModuleAdapter.cs) to implement `ITextScopedOverlayRecompModule` (`VerifiedTextStart`, `VerifiedTextSizeBytes`, `TextSha256Hex`) alongside `reSlate v0.3.0-hf.3` `MipsLifter` loop/call `MidEntries` so post-QuickLoad gameplay returns cleanly to compiled AOT without per-frame `.data`/`.bss` hash thrashing (`~644 ms -> < 20 ms`).
+
+### Fixed
+- **Opening Cutscene XA Minute-Rollover Loop, `Slus01115VSyncHelper` Stale `Pc` & QuickLoad Black VRAM**: Bundled `reSlate v0.3.0-hf.3` splitting `CdlGetlocL` (`0x10`) vs `CdlGetlocP` (`0x11` `{ 0x01, 0x01, pm, ps, pf, am, as, af }`) to stop opening-cutscene minute-boundary seek retries and implementing owner-thread OpenGL `_vramFbo` readback + `PsxGpu.SyncBackendToVramMirror()` on QuickSave capture and live backend hot-swaps so QuickLoad displays live non-black VRAM; updated [`Slus01115VSyncHelper.TryInterceptVSyncWait`](Dev/src/HMBackToNatureRecomp.Module/Hooks/Slus01115VSyncHelper.cs) to set `cpuEx.Pc = VSyncWaitPc` on entry and restore `cpuEx.R[31]` on handled return, preventing snapshots captured during `VSync` from recording stale overlay `Pc` values.
+
 ## [0.3.2] - 2026-11-19
 ### Added
 - **Cadence Helper, Live Gameplay E2E & Regression Suite**: Extracted [`Slus01115CadenceHelper`](Dev/src/HMBackToNatureRecomp.Module/Hooks/Slus01115CadenceHelper.cs) (raising `Slus01115SubTickHook.MaxSubFramesPerTick` to `8` and mapping `TargetFps <= 0` cleanly to `Max`), added [`V032ControlsAndCadenceTests`](Dev/tests/HMBackToNatureRecomp.Tests/V032ControlsAndCadenceTests.cs), and added live OpenGL gameplay verification (`Dev/scripts/run_live_gameplay_e2e.ps1` + `live_e2e_helpers.ps1`), expanding automated verification to `100/100` passing Release and Debug `/warnaserror` tests (`0` warnings) alongside `12/12` Stage 2 Sandbox E2E and `Tests A–F` Live Gameplay E2E (`15/15` inspected screenshots, `4,267` CPU frames, `0` crashes, `xaDrops=0`).

@@ -170,7 +170,7 @@ public sealed class ArchitectureAndHygieneTests
             using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(path));
             JsonElement root = doc.RootElement;
             Assert.Equal("meadowvalley-backtoearth-slateone-04", root.GetProperty("moduleId").GetString());
-            Assert.Equal("0.3.2", root.GetProperty("version").GetString());
+            Assert.Equal("0.3.3", root.GetProperty("version").GetString());
             Assert.Equal("reSlate", root.GetProperty("engineId").GetString());
             Assert.Equal("0.3.0", root.GetProperty("engineVersion").GetString());
             Assert.Equal("0.3.x", root.GetProperty("compatibleEngineTrack").GetString());
@@ -191,8 +191,8 @@ public sealed class ArchitectureAndHygieneTests
         using JsonDocument appDoc = JsonDocument.Parse(File.ReadAllText(appManifestPath));
         JsonElement appRoot = appDoc.RootElement;
         Assert.Equal("meadowvalley-backtoearth-slateone-04", appRoot.GetProperty("appId").GetString());
-        Assert.Equal("0.3.2", appRoot.GetProperty("version").GetString());
-        Assert.Equal("0.3.2", appRoot.GetProperty("activeMilestone").GetString());
+        Assert.Equal("0.3.3", appRoot.GetProperty("version").GetString());
+        Assert.Equal("0.3.3", appRoot.GetProperty("activeMilestone").GetString());
         Assert.Equal("0.5.0", appRoot.GetProperty("sdkVersion").GetString());
         Assert.Equal("reSlate", appRoot.GetProperty("engineId").GetString());
         Assert.Equal("0.3.0", appRoot.GetProperty("engineVersion").GetString());
@@ -205,17 +205,17 @@ public sealed class ArchitectureAndHygieneTests
         using JsonDocument decompDoc = JsonDocument.Parse(File.ReadAllText(decompManifestPath));
         JsonElement decompRoot = decompDoc.RootElement;
         Assert.Equal("meadowvalley-backtoearth-slateone-04", decompRoot.GetProperty("appId").GetString());
-        Assert.Equal("0.3.2", decompRoot.GetProperty("version").GetString());
+        Assert.Equal("0.3.3", decompRoot.GetProperty("version").GetString());
         Assert.Equal("R5", decompRoot.GetProperty("goalRecompTier").GetString());
         Assert.Equal("D4a", decompRoot.GetProperty("d4ParityTier").GetString());
         Assert.Equal(52, decompRoot.GetProperty("metrics").GetProperty("readableFiles").GetInt32());
 
         using JsonDocument sdkDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot, "Dev", "lib", "sdk-manifest.json")));
         JsonElement sdks = sdkDoc.RootElement.GetProperty("sdks");
-        Assert.Equal("0.3.2", sdkDoc.RootElement.GetProperty("targetVersion").GetString());
+        Assert.Equal("0.3.3", sdkDoc.RootElement.GetProperty("targetVersion").GetString());
         Assert.Equal("0.5.0", sdks.GetProperty("Foundation").GetProperty("version").GetString());
         Assert.Equal("0.3.0", sdks.GetProperty("reEngine").GetProperty("version").GetString());
-        Assert.Equal("0.3.0-hf.2", sdks.GetProperty("reSlate").GetProperty("version").GetString());
+        Assert.Equal("0.3.0-hf.3", sdks.GetProperty("reSlate").GetProperty("version").GetString());
     }
 
     [Fact]

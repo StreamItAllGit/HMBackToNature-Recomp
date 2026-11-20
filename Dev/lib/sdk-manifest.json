@@ -1,7 +1,7 @@
 {
     "schemaVersion":  1,
     "consumer":  "HMBackToNature-Recomp",
-    "targetVersion":  "0.3.2",
+    "targetVersion":  "0.3.3",
     "sdks":  {
                  "Foundation":  {
                                     "version":  "0.5.0",
@@ -125,11 +125,11 @@
                                                      }
                               },
                  "reSlate":  {
-                                 "version":  "0.3.0-hf.2",
+                                 "version":  "0.3.0-hf.3",
                                  "manifest":  "reSlate\\sdk-manifest.json",
                                  "files":  {
                                                "engine.manifest.json":  {
-                                                                            "sha256":  "2425368c68494377183047741e9a1f0c78c891f770eb3edb1da73ad09683d40c",
+                                                                            "sha256":  "292241a62acf2ac461a41143d18f2b56ac737593798b2ec21a02d3e26e5075be",
                                                                             "sizeBytes":  558
                                                                         },
                                                "Foundation.Core.dll":  {
@@ -145,8 +145,8 @@
                                                                "sizeBytes":  17099
                                                            },
                                                "README.md":  {
-                                                                 "sha256":  "bb8e69feeb94463786def101f51c2196e56c5dce189b42742cabdfd10fd1719d",
-                                                                 "sizeBytes":  12563
+                                                                 "sha256":  "b4a2173f451abc24b141572385e936fc259d7dbf87f68310a2df5ae7f89a62c9",
+                                                                 "sizeBytes":  12939
                                                              },
                                                "reEngine.Core.dll":  {
                                                                          "sha256":  "bba1d3a5cd132db2721cea2000ae84fe3bb45ec99b38db79ec7748a63f0237b7",
@@ -157,15 +157,15 @@
                                                                          "sizeBytes":  71168
                                                                      },
                                                "reSlate.Compiler.deps.json":  {
-                                                                                  "sha256":  "d6e606a76e9c0c7e9be37eed56463af662b02d590a78ff1d7ac8d41bd0629e9c",
+                                                                                  "sha256":  "b8b688ea5429379571df01f275162ab36d00c3916bab781022f5bab6d511ee64",
                                                                                   "sizeBytes":  29060
                                                                               },
                                                "reSlate.Compiler.dll":  {
-                                                                            "sha256":  "c4c38a7d74fe809c81201df4e16f669350a0b625ade3a5aa86953bf231cb466b",
-                                                                            "sizeBytes":  123904
+                                                                            "sha256":  "db2a7ea82f53836111e737d95ac94200a1d896489a478274cb820556c7dab1e8",
+                                                                            "sizeBytes":  126464
                                                                         },
                                                "reSlate.Compiler.exe":  {
-                                                                            "sha256":  "d7511a5d1c21d28dd2d96cd6eca9d00d24d44a898a315f12be38512604d2ba49",
+                                                                            "sha256":  "5488bc8e2c56e0a91cd09e95719ad1d5ed6c8d3491639b67f5fc786c998f2183",
                                                                             "sizeBytes":  153408
                                                                         },
                                                "reSlate.Compiler.runtimeconfig.json":  {
@@ -173,11 +173,11 @@
                                                                                            "sizeBytes":  372
                                                                                        },
                                                "reSlate.Decomp.deps.json":  {
-                                                                                "sha256":  "7b59ec5065cc7b009f2c9c0c4adbbfdf4b045187c0ffab140236790349229a33",
+                                                                                "sha256":  "14ed1c9bce916849559559f5e8244510df86557e2b41b9dd501dbf74c1a59f2e",
                                                                                 "sizeBytes":  1977
                                                                             },
                                                "reSlate.Decomp.dll":  {
-                                                                          "sha256":  "f667acda8e72776e078746fc96b8adcdd0b4c6c9ea2c5f75baf32c732c6ac6b8",
+                                                                          "sha256":  "dcd8795d26974e687fa592d00ef70378be44ce6146b2713f75988fbde8fb47eb",
                                                                           "sizeBytes":  261632
                                                                       },
                                                "reSlate.Decomp.xml":  {
@@ -185,15 +185,15 @@
                                                                           "sizeBytes":  128435
                                                                       },
                                                "reSlate.Player.deps.json":  {
-                                                                                "sha256":  "8ee98c89c8525ff7bf1cae5600fb5ed678434d17a2465749adc894b167cca1cb",
+                                                                                "sha256":  "05620eb20538deed6cb4f6418f4bb8a82a1c753667be7982999f2fcaeac05e16",
                                                                                 "sizeBytes":  30125
                                                                             },
                                                "reSlate.Player.dll":  {
-                                                                          "sha256":  "a0430205158e352c6bb666c1242fcad008220ac2badd1791d03fd4a0337b7f5d",
+                                                                          "sha256":  "69c26c1b6b29e8b821979ef89b2b8f23a15fe4423bfdde64924b115f1d956d2b",
                                                                           "sizeBytes":  214528
                                                                       },
                                                "reSlate.Player.exe":  {
-                                                                          "sha256":  "5f8be572848e1fa9e7e86b32abb050e5ff999e1b77617802717828f6c8c3119a",
+                                                                          "sha256":  "ef2307da42495967459ed9241e0c104802f61c6f4cd783c44ab02dd5ec285e15",
                                                                           "sizeBytes":  210240
                                                                       },
                                                "reSlate.Player.runtimeconfig.json":  {
@@ -201,27 +201,27 @@
                                                                                          "sizeBytes":  429
                                                                                      },
                                                "reStation.Contracts.deps.json":  {
-                                                                                     "sha256":  "e6c7bacc71e46800fd6c45b75e2fb31622d59224988923712ea986776385c677",
+                                                                                     "sha256":  "9ba99d0eb5583f6bc80f35c68da00b5414d9074f8a40c1156ac8a4dca1e71b12",
                                                                                      "sizeBytes":  1600
                                                                                  },
                                                "reStation.Contracts.dll":  {
-                                                                               "sha256":  "75f3763107738ebfdd0446b919b5ce39a364a82539b7e3cc397fd87f2a8148d6",
+                                                                               "sha256":  "2b1642dc691209e6a9c45008fecc859e4de2b40d5e06f1aa25117b991ddfc7cd",
                                                                                "sizeBytes":  61440
                                                                            },
                                                "reStation.Contracts.xml":  {
-                                                                               "sha256":  "4c6a9857550e7bff09f5cc49bd75d3c969f5bd230a24d09be52579dbe0667dde",
-                                                                               "sizeBytes":  75226
+                                                                               "sha256":  "cb480bd26c548b27a21f279c4238872d1c0f4b80f8b88b50e83042e98c99b8a9",
+                                                                               "sizeBytes":  76294
                                                                            },
                                                "reStation.Core.deps.json":  {
-                                                                                "sha256":  "4f0f6da287c9c77e44f7388236a0a1a14269919d5e367d60a81619f3939d80c9",
+                                                                                "sha256":  "61a7c7440bce93c157946c78481c1aa75afdf8add287207b122d03e02a2f6436",
                                                                                 "sizeBytes":  1977
                                                                             },
                                                "reStation.Core.dll":  {
-                                                                          "sha256":  "395cd537c5d73f9ad6a75d7784779eb03d04881eb6a929fa33596e7b8f64310e",
-                                                                          "sizeBytes":  371712
+                                                                          "sha256":  "b2312c11e62db8d5bf68a0b6180c92b2eb98046dfdaec8419ef71a258fcec16a",
+                                                                          "sizeBytes":  374784
                                                                       },
                                                "sdk-manifest.json":  {
-                                                                         "sha256":  "ae09c61cd2fb6ea91f0471886565c34737f9526a8230602345c071cbb808d5af",
+                                                                         "sha256":  "e3735517d88b693ccae984df9f9de2a1e8aedcfd5bdc27672921ee6480092437",
                                                                          "sizeBytes":  7153
                                                                      },
                                                "SDL3.dll":  {
@@ -230,29 +230,29 @@
                                                             }
                                            },
                                  "artifactSha256":  {
-                                                        "engine.manifest.json":  "2425368c68494377183047741e9a1f0c78c891f770eb3edb1da73ad09683d40c",
+                                                        "engine.manifest.json":  "292241a62acf2ac461a41143d18f2b56ac737593798b2ec21a02d3e26e5075be",
                                                         "Foundation.Core.dll":  "1914e54a223127256e1aa345924818db7ea73aee61d6f4a44df44ca5fb03177b",
                                                         "Foundation.Retro.dll":  "ac114c0686296f47d1aaef5e4662b6e995fb5b03ad6aaf38c5ba65d3e84162c8",
                                                         "LICENSE":  "9221c2f936159b8446d329249fb4c0f25be510f447383a0f13336ac7985668a3",
-                                                        "README.md":  "bb8e69feeb94463786def101f51c2196e56c5dce189b42742cabdfd10fd1719d",
+                                                        "README.md":  "b4a2173f451abc24b141572385e936fc259d7dbf87f68310a2df5ae7f89a62c9",
                                                         "reEngine.Core.dll":  "bba1d3a5cd132db2721cea2000ae84fe3bb45ec99b38db79ec7748a63f0237b7",
                                                         "reEngine.Host.dll":  "8fb197c5f6aa5fc3cac53a887ef211cafe3115291392a59bfe3ee80ff9f70480",
-                                                        "reSlate.Compiler.deps.json":  "d6e606a76e9c0c7e9be37eed56463af662b02d590a78ff1d7ac8d41bd0629e9c",
-                                                        "reSlate.Compiler.dll":  "c4c38a7d74fe809c81201df4e16f669350a0b625ade3a5aa86953bf231cb466b",
-                                                        "reSlate.Compiler.exe":  "d7511a5d1c21d28dd2d96cd6eca9d00d24d44a898a315f12be38512604d2ba49",
+                                                        "reSlate.Compiler.deps.json":  "b8b688ea5429379571df01f275162ab36d00c3916bab781022f5bab6d511ee64",
+                                                        "reSlate.Compiler.dll":  "db2a7ea82f53836111e737d95ac94200a1d896489a478274cb820556c7dab1e8",
+                                                        "reSlate.Compiler.exe":  "5488bc8e2c56e0a91cd09e95719ad1d5ed6c8d3491639b67f5fc786c998f2183",
                                                         "reSlate.Compiler.runtimeconfig.json":  "3e738dc1fc73e7063bdbbb62c3cddb610c33a70d6b324fd359cc835c4536ad5f",
-                                                        "reSlate.Decomp.deps.json":  "7b59ec5065cc7b009f2c9c0c4adbbfdf4b045187c0ffab140236790349229a33",
-                                                        "reSlate.Decomp.dll":  "f667acda8e72776e078746fc96b8adcdd0b4c6c9ea2c5f75baf32c732c6ac6b8",
+                                                        "reSlate.Decomp.deps.json":  "14ed1c9bce916849559559f5e8244510df86557e2b41b9dd501dbf74c1a59f2e",
+                                                        "reSlate.Decomp.dll":  "dcd8795d26974e687fa592d00ef70378be44ce6146b2713f75988fbde8fb47eb",
                                                         "reSlate.Decomp.xml":  "90594a94cdfe64e5b7b68b7f6c89a65bac5bf21960d93db432f661ba9900c2bf",
-                                                        "reSlate.Player.deps.json":  "8ee98c89c8525ff7bf1cae5600fb5ed678434d17a2465749adc894b167cca1cb",
-                                                        "reSlate.Player.dll":  "a0430205158e352c6bb666c1242fcad008220ac2badd1791d03fd4a0337b7f5d",
-                                                        "reSlate.Player.exe":  "5f8be572848e1fa9e7e86b32abb050e5ff999e1b77617802717828f6c8c3119a",
+                                                        "reSlate.Player.deps.json":  "05620eb20538deed6cb4f6418f4bb8a82a1c753667be7982999f2fcaeac05e16",
+                                                        "reSlate.Player.dll":  "69c26c1b6b29e8b821979ef89b2b8f23a15fe4423bfdde64924b115f1d956d2b",
+                                                        "reSlate.Player.exe":  "ef2307da42495967459ed9241e0c104802f61c6f4cd783c44ab02dd5ec285e15",
                                                         "reSlate.Player.runtimeconfig.json":  "66b1a8b5aece24a2d16e9a7a805d955e716a4da0b709a881e78b98ae9df05f5a",
-                                                        "reStation.Contracts.deps.json":  "e6c7bacc71e46800fd6c45b75e2fb31622d59224988923712ea986776385c677",
-                                                        "reStation.Contracts.dll":  "75f3763107738ebfdd0446b919b5ce39a364a82539b7e3cc397fd87f2a8148d6",
-                                                        "reStation.Contracts.xml":  "4c6a9857550e7bff09f5cc49bd75d3c969f5bd230a24d09be52579dbe0667dde",
-                                                        "reStation.Core.deps.json":  "4f0f6da287c9c77e44f7388236a0a1a14269919d5e367d60a81619f3939d80c9",
-                                                        "reStation.Core.dll":  "395cd537c5d73f9ad6a75d7784779eb03d04881eb6a929fa33596e7b8f64310e",
+                                                        "reStation.Contracts.deps.json":  "9ba99d0eb5583f6bc80f35c68da00b5414d9074f8a40c1156ac8a4dca1e71b12",
+                                                        "reStation.Contracts.dll":  "2b1642dc691209e6a9c45008fecc859e4de2b40d5e06f1aa25117b991ddfc7cd",
+                                                        "reStation.Contracts.xml":  "cb480bd26c548b27a21f279c4238872d1c0f4b80f8b88b50e83042e98c99b8a9",
+                                                        "reStation.Core.deps.json":  "61a7c7440bce93c157946c78481c1aa75afdf8add287207b122d03e02a2f6436",
+                                                        "reStation.Core.dll":  "b2312c11e62db8d5bf68a0b6180c92b2eb98046dfdaec8419ef71a258fcec16a",
                                                         "SDL3.dll":  "08a8ae941e6fcb14a2ca15fffb4b93732f0f81d965978871141d89c48ecfcfe3"
                                                     }
                              }

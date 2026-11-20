@@ -16,10 +16,15 @@ internal static class Slus01115VSyncHelper
 
     internal static bool TryInterceptVSyncWait(IReStationCpuEx cpuEx)
     {
+        cpuEx.Pc = VSyncWaitPc;
         int targetVBlank = unchecked((int)cpuEx.R[4]);
         int current = unchecked((int)cpuEx.Read32(VSyncCounterAddr));
         if (current >= targetVBlank)
+        {
+            if (!cpuEx.ShouldUnwind && !cpuEx.ExitRequested)
+                cpuEx.Pc = cpuEx.R[31];
             return true;
+        }
 
         for (int i = 0; i < MaxVBlanksPerWait && current < targetVBlank; i++)
         {
@@ -48,6 +53,9 @@ internal static class Slus01115VSyncHelper
 
             current = next;
         }
+
+        if (!cpuEx.ShouldUnwind && !cpuEx.ExitRequested)
+            cpuEx.Pc = cpuEx.R[31];
         return true;
     }
 }
