@@ -243,13 +243,17 @@ function Assert-ValidPng([string]$Path, [int]$MinBytes = 4096) {
     } finally { $bmp.Dispose() }
 }
 
-function Start-ExeboxLiveVlcStream([int]$AutomationPort, [string]$AutomationToken, [int]$TargetPid = 0, [int]$UdpPort = 5004, [int]$Fps = 20) {
+function Start-ExeboxLiveVlcStream([int]$AutomationPort, [string]$AutomationToken, [int]$TargetPid = 0, [int]$UdpPort = 5004, [int]$Fps = 20, [string]$SnapshotDir = "") {
+    $sharedHelpers = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))) "Foundation\Dev\tools\ExeboxStreamHelpers.ps1"
+    if (Test-Path -LiteralPath $sharedHelpers) {
+        . $sharedHelpers
+        return (Start-ExeboxLiveVlcStream -AutomationPort $AutomationPort -AutomationToken $AutomationToken -TargetPid $TargetPid -SnapshotDir $SnapshotDir -UdpPort $UdpPort -Fps $Fps)
+    }
     $streamScript = Join-Path $env:USERPROFILE ".gemini\config\skills\exebox-stream\scripts\start_exebox_vlc_stream.ps1"
     if (-not (Test-Path -LiteralPath $streamScript)) { return $null }
-    $bound = Get-NetUDPEndpoint -LocalPort $UdpPort -ErrorAction SilentlyContinue
-    if (-not $bound) { Write-Host "[exebox-stream] UDP port $UdpPort not bound; waiting for Test Viewer (udp://@127.0.0.1:$UdpPort)."; return $null }
     $psArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $streamScript, "-AutomationPort", "$AutomationPort", "-AutomationToken", $AutomationToken, "-UdpPort", "$UdpPort", "-Fps", "$Fps")
     if ($TargetPid -gt 0) { $psArgs += @("-TargetPid", "$TargetPid") }
+    if (-not [string]::IsNullOrWhiteSpace($SnapshotDir)) { $psArgs += @("-SnapshotDir", $SnapshotDir) }
     $psi = [System.Diagnostics.ProcessStartInfo]::new("powershell.exe")
     $psi.Arguments = (($psArgs | ForEach-Object { Quote-WindowsArg $_ }) -join " ")
     $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true

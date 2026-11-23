@@ -137,11 +137,11 @@ if ($helpOut -match "--dump-ui-preview") { throw "Retired --dump-ui-preview stil
 
 Prune-VersionDirectories -ParentDir $buildsRoot -KeepVersionName "v$Version" -PruneLegacyV011
 
-Write-Host "[4/6] Publishing single-EXE Setup (bundling reEngine v0.3.0 + reSlate v0.3.0-hf.3)..."
+Write-Host "[4/6] Publishing single-EXE Setup (bundling reEngine v0.5.0 + reSlate v0.3.2)..."
 $projectsRoot = Resolve-EcosystemRoot $root
 $sharedRoot = if ([string]::IsNullOrWhiteSpace($SharedLibsRoot)) { Join-Path $projectsRoot "SharedLibs" } else { $SharedLibsRoot }
-$reEngineSetup = Join-Path $sharedRoot "reEngine\v0.3.0\reEngine-Setup-v0.3.0-win-x64.exe"
-$reSlateSetup = Join-Path $sharedRoot "reSlate\v0.3.0-hf.3\reSlate-Setup-v0.3.0-hf.3-win-x64.exe"
+$reEngineSetup = Join-Path $sharedRoot "reEngine\v0.5.0\reEngine-Setup-v0.5.0-win-x64.exe"
+$reSlateSetup = Join-Path $sharedRoot "reSlate\v0.3.2\reSlate-Setup-v0.3.2-win-x64.exe"
 if (-not (Test-Path -LiteralPath $reEngineSetup)) { throw "Missing upstream reEngine installer: $reEngineSetup" }
 if (-not (Test-Path -LiteralPath $reSlateSetup)) { throw "Missing upstream reSlate installer: $reSlateSetup" }
 

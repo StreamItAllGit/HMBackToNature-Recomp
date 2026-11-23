@@ -24,7 +24,7 @@ internal static class InstallerArgsAndContainment
     internal const string ProductName = "MeadowValley-BackToEarth-SlateOne-04";
     internal const string DisplayName = "MeadowValley BackToEarth (SlateOne) 04 Recomp";
     internal const string UmbrellaSubpath = @"StreamItAll\reEngine\games\MeadowValley-BackToEarth-SlateOne-04";
-    internal const string ProductVersion = "0.3.3";
+    internal const string ProductVersion = "0.3.4";
 
     private static readonly HashSet<string> ValueFlags = new(StringComparer.OrdinalIgnoreCase)
     {

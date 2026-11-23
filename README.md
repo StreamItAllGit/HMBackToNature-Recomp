@@ -6,9 +6,9 @@
 
 Clean-room static `SlateOne` (`MIPS32 R3000A` + `GTE`) recompilation module for North American retail release `SLUS-01115`, built on `reSlate` and `reEngine`.
 
-![Version](https://img.shields.io/badge/version-0.3.3--beta-blue?style=flat) ![Next](https://img.shields.io/badge/next-v0.4.0-teal?style=flat) ![License](https://img.shields.io/badge/license-MIT-green?style=flat) ![Runtime](https://img.shields.io/badge/.NET-8.0-512BD4?style=flat) ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey?style=flat)
+![Version](https://img.shields.io/badge/version-0.3.4--beta-blue?style=flat) ![Next](https://img.shields.io/badge/next-v0.4.0-teal?style=flat) ![License](https://img.shields.io/badge/license-MIT-green?style=flat) ![Runtime](https://img.shields.io/badge/.NET-8.0-512BD4?style=flat) ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey?style=flat)
 
-**Active Milestone (v0.4.0 -> v1.0.0):** `▓▓▓▓▓░░░░░` **53% toward v1.0.0** — Shipped `v0.3.3` Public Beta runs on `reSlate v0.3.0-hf.3` + `reEngine v0.3.0` (`MeadowValley-BackToEarth-SlateOne-04.recomp`) fixing the opening-cutscene XA minute-rollover seek loop (`CdlGetlocP`), QuickSave/QuickLoad OpenGL VRAM readback & `Pc` alignment, and `.text`-scoped overlay AOT recovery alongside all-tier controller rebinding, accurate `30` / `>60` / `Max` presentation, `104/104` synthetic unit tests, and live OpenGL gameplay + QuickSave/QuickLoad verification; next milestone `v0.4.0` adds shared `Vulkan`/`ParallelCpu` rendering, smart isometric widescreen, `60–240+ Hz` smoothing, Fast-Forward, Cutscene Skip, and `hdpacks\`.
+**Active Milestone (v0.4.0 -> v1.0.0):** `▓▓▓▓▓░░░░░` **54% toward v1.0.0** — Shipped `v0.3.4` Public Beta runs on `reSlate v0.3.2` + `reEngine v0.5.0` (`MeadowValley-BackToEarth-SlateOne-04.recomp`) fixing in-game diary memory card saves (`BIOS A0:0x1A` `strncpy` for `BASLUS-01115-FARM0..3`), inheriting `Vulkan` / `ParallelCpu` rendering, and passing `106/106` unit tests alongside `v0.3.3` QuickSave/QuickLoad & XA rollover fixes; next milestone `v0.4.0` adds module-level smart isometric widescreen, `60–240+ Hz` smoothing, Cutscene Skip, and `hdpacks\`.
 
 </div>
 
@@ -25,7 +25,7 @@ Clean-room static `SlateOne` (`MIPS32 R3000A` + `GTE`) recompilation module for 
 
 - **Clean-Room Research Upstream:** Consumes clean binary specifications, typed C headers, and lift metadata produced by the standalone sister research repository `MeadowValley-BackToEarth-SlateOne-04-Decomp` (`v0.2.1` — `52` warning-free C modules, `3,828` indexed functions, and `12` deterministic fixed-point math and simulation checks). Its exported clean-room `MeadowValley-BackToEarth-SlateOne-04.decomp` bundle feeds the local AOT recipe directly.
 - **Static Recompilation Engine Stack:** Powered by `reSlate` (static `MIPS32 R3000A` + `GTE` ahead-of-time compiler and live runtime translator, integrated cleanly via `reEngine`'s zero-daemon launcher). Never a generic compatibility emulator — guest functions compile natively ahead of time or through `reSlate`'s guarded runtime translator, with interpreter execution isolated strictly to explicit developer verification mode.
-- **Playable Today vs. Upcoming Releases:** Current Public Beta `v0.3.3` verifies your own retail `SLUS-01115` disc, compiles native local AOT code with zero boot fallbacks (`0x8002C5B8` explicitly seeded across `4,334` recipe entries), protects `Part 11`/`Part 27` overlays via `ITextScopedOverlayRecompModule` `.text`-only SHA-256 verification + `MipsLifter` loop/call `MidEntries` for fast AOT QuickLoad recovery, splits `CdlGetlocP` (`0x11`) vs `CdlGetlocL` (`0x10`) so opening-cutscene XA audio progresses smoothly across minute rollovers, preserves live OpenGL framebuffers on `F5`/`F9` QuickSave/QuickLoad & backend hot-swaps via owner-thread VRAM readback and aligned `Pc`, discovers and upgrades `reSlate v0.3.0`..`-hf.2` -> `v0.3.0-hf.3` engines cleanly, guards `< 64`-cycle VBlank wakeups, enforces `30 FPS` decimation and inter-VBlank `120–240+/Max` OpenGL presentation alongside locked `60 Hz` (`44.1 kHz`) audio, restores async `libmcrd` memory-card diary loads across quick-saves, supports full KB/M + controller rebinding (`LT`/`RT` triggers, `0` clearability) across `Global 1:1`, `Game 1:1`, and `Modern PC` with Menu D-Pad + Left Stick navigation and isolated Free-Roam quick-actions vs. custom binds, migrates legacy `.mcr`/`.rst`/settings safely into `data\memcards\`, `data\saves\`, and `data\config\settings.json`, and ships both a signed Setup executable and standalone `Portable.zip`. Upcoming `v0.4.0` brings shared `reEngine.Host` `Vulkan` / `ParallelCpu` rendering, smart isometric `16:9` / `21:9` framing, `60-240+ Hz` camera/entity smoothing, Fast-Forward, Cutscene Skip, and `<dataDir>\hdpacks\`; `v0.5.0` completes 100% pure static overlay parity, multi-scene trace cross-checks, analog rumble, and `10`-fixture certification; `v1.0.0` requires an explicit full-playthrough sign-off.
+- **Playable Today vs. Upcoming Releases:** Current Public Beta `v0.3.4` (`reSlate v0.3.2` + `reEngine v0.5.0`) verifies your own retail `SLUS-01115` disc, fixes in-game diary saves (`A0:0x1A` `strncpy` for `BASLUS-01115-FARM0..3`), compiles native local AOT code with zero boot fallbacks (`0x8002C5B8` explicitly seeded across `4,334` recipe entries), protects `Part 11`/`Part 27` overlays via `ITextScopedOverlayRecompModule` `.text`-only SHA-256 verification + `MipsLifter` loop/call `MidEntries` for fast AOT QuickLoad recovery, splits `CdlGetlocP` (`0x11`) vs `CdlGetlocL` (`0x10`) for smooth XA audio, preserves live OpenGL framebuffers on `F5`/`F9` QuickSave/QuickLoad, inherits engine `Vulkan` / `ParallelCpu` backends, enforces `30 FPS` decimation and inter-VBlank `120–240+/Max` presentation alongside locked `60 Hz` audio, supports full KB/M + controller rebinding across `Global 1:1`, `Game 1:1`, and `Modern PC`, migrates legacy `.mcr`/`.rst`/settings safely into `data\memcards\`, `data\saves\`, and `data\config\settings.json`, and ships both a signed Setup executable and standalone `Portable.zip`. Upcoming `v0.4.0` adds smart isometric `16:9` / `21:9` framing, `60-240+ Hz` camera/entity smoothing, Cutscene Skip hooks, and `<dataDir>\hdpacks\`.
 
 ## Key Features
 
@@ -44,16 +44,16 @@ Clean-room static `SlateOne` (`MIPS32 R3000A` + `GTE`) recompilation module for 
 
 ### Quick Try
 
-1. Install using `MeadowValley-BackToEarth-SlateOne-04-Setup-v0.3.3-win-x64.exe` (or unpack standalone `MeadowValley-BackToEarth-SlateOne-04-v0.3.3-win-x64-Portable.zip`), supplying your own `SLUS-01115` image inside `data\rom\`.
+1. Install using `MeadowValley-BackToEarth-SlateOne-04-Setup-v0.3.4-win-x64.exe` (or unpack standalone `MeadowValley-BackToEarth-SlateOne-04-v0.3.4-win-x64-Portable.zip`), supplying your own `SLUS-01115` image inside `data\rom\`.
 2. Verify media checksums and launch:
    ```powershell
    .\MeadowValley-BackToEarth-SlateOne-04.exe --verify
    .\MeadowValley-BackToEarth-SlateOne-04.exe
    ```
 
-### Release Channels (`v0.3.3` Public Beta Rollout)
+### Release Channels (`v0.3.4` Public Beta Rollout)
 
-`v0.3.3` release bundles are built and verified locally; public repository visibility flips and uploads remain gated behind final maintainer review:
+`v0.3.4` release bundles are built and verified locally; public repository visibility flips and uploads remain gated behind final maintainer review:
 1. **GitHub Releases (`--prerelease` while `0.x`):** 7-file Windows bundle attaching `Setup.exe`, standalone `Portable.zip`, end-user guides, release notes, changelog, and `SHA256SUMS.txt`.
 2. **Discord Devlog:** Concise release announcements synchronized with shipped changelogs.
 3. **Notion Project Page *(Optional / Private)*:** Kept private unless explicitly published by the maintainer.
@@ -62,7 +62,7 @@ Clean-room static `SlateOne` (`MIPS32 R3000A` + `GTE`) recompilation module for 
 <summary>Developer verification, CLI overrides, and exit codes</summary>
 
 ```powershell
-# Run the full synthetic test suite with warnings treated as errors (104/104 passing in Release and Debug, zero retail media required)
+# Run the full synthetic test suite with warnings treated as errors (106/106 passing in Release and Debug, zero retail media required)
 $env:APP_ISOLATED_TEST = "1"
 dotnet test Dev\HMBackToNatureRecomp.slnx -c Release /p:TreatWarningsAsErrors=true
 dotnet test Dev\HMBackToNatureRecomp.slnx -c Debug /p:TreatWarningsAsErrors=true

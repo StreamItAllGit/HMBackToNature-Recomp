@@ -4,6 +4,18 @@ All notable changes to `HMBackToNature-Recomp` are documented in this file follo
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-11-23
+### Added
+- **In-Game Diary `.mcr` Save Regression Coverage (`V034MemCardSaveRegressionTests`):** Added [`V034MemCardSaveRegressionTests`](Dev/tests/HMBackToNatureRecomp.Tests/V034MemCardSaveRegressionTests.cs) verifying bundled SDK versions (`0.3.4`, `reSlate v0.3.2`, `reEngine v0.5.0`) and full `libmcrd` `_card_create2` (`A0:0x1A` `strncpy` + `B0:0x4E`) -> `open("bu00:BASLUS-01115-FARM0", 0x8001)` -> `write` (`0x8000` bytes) -> `close` persistence (`106/106` Release & Debug `/warnaserror` tests, `0` warnings).
+
+### Changed
+- **Upgraded SDK Stack (`reSlate v0.3.2`, `reEngine v0.5.0`, `Foundation v0.5.2`):** Synced `Dev\lib\` and `sdk-manifest.json`, bumped [`Dev\module.recomp.json`](Dev/module.recomp.json) / [`Slus01115ModuleConstants`](Dev/src/HMBackToNatureRecomp.Module/Contracts/Slus01115ModuleConstants.cs) (`version: "0.3.4"`, `engineVersion: "0.3.2"`), Setup wizard, and `build_release.ps1` to bundle `reEngine v0.5.0` + `reSlate v0.3.2` (inheriting `Vulkan` + deterministic `ParallelCpu` backends, `AspectRatioMode`, `<dataDir>\hdpacks\`, `Fast-Forward`, and `Cutscene Skip` support).
+- **Workspace Hygiene (`/clean` -- 2026-11-20)**: purged 23.71 MB of disposable caches.
+
+### Fixed
+- **In-Game Diary Save Failure (`"saving to memory card failed"`):** Bundled `reSlate v0.3.2` implementing BIOS `A0:0x1A` (`strncpy`) in `PsxBiosHle.HandleA0` so `libmcrd` `_card_create2` writes `"BASLUS-01115-FARM0..3"` filenames into `.mcr` directory frames instead of all-zero empty names (`McErrFileNotExist` + 4-block leak per attempt).
+
+
 ## [0.3.3] - 2026-11-19
 ### Added
 - **Cutscene Minute-Rollover, QuickSave/QuickLoad & E2E Regression Coverage (`V033CutsceneAndQuickSaveTests`, `live_e2e_helpers.ps1`)**: Added [`V033CutsceneAndQuickSaveTests`](Dev/tests/HMBackToNatureRecomp.Tests/V033CutsceneAndQuickSaveTests.cs) (`CdlGetlocP` rollover parity with `cd_tick_xa_stream`, `Slus01115VSyncHelper` `Pc` alignment, `OVL_part11` `ITextScopedOverlayRecompModule` `.data`/`.bss` mutation immunity, GPU VRAM mirror sync & `hf.2 -> hf.3` upgrade discovery) and extended [`live_e2e_helpers.ps1`](Dev/scripts/live_e2e_helpers.ps1) + [`run_live_gameplay_e2e.ps1`](Dev/scripts/run_live_gameplay_e2e.ps1) with live `F5` QuickSave -> movement -> `F9` QuickLoad non-black framebuffer, `cpuMs < 20 ms`, `ovHash` stability, `xaDrops == 0`, and post-load movement verification (`104/104` Release & Debug `/warnaserror` tests, `0` warnings).

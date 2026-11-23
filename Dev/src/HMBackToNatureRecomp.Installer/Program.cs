@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Installer.Program
-// @purpose: 4-pillar Windows Setup/Upgrade/Uninstall host loading declarative installer.manifest.json, optional bundled reEngine v0.3.0 + reSlate v0.3.0-hf.3, .ready markers, and Debug-only automation hook.
+// @purpose: 4-pillar Windows Setup/Upgrade/Uninstall host loading declarative installer.manifest.json, optional bundled reEngine v0.5.0 + reSlate v0.3.2, .ready markers, and Debug-only automation hook.
 // @depends-on: System.Drawing, System.Reflection, System.Text, System.Text.Json, System.Windows.Forms, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap
 // @exports: Program
 
@@ -149,7 +149,7 @@ internal static class Program
             Publisher: ReEnginePackagingConstants.StudioName,
             Version: InstallerArgsAndContainment.ProductVersion,
             MainExecutableRelativePath: $"{InstallerArgsAndContainment.ProductName}.exe",
-            Subtitle: "Clean-Room PS1 Recomp Module — Optional reEngine + reSlate v0.3.0-hf.3",
+            Subtitle: "Clean-Room PS1 Recomp Module — Optional reEngine v0.5.0 + reSlate v0.3.2",
             EmbeddedPayloadResourceName: PayloadResourceName,
             BrandAccentHex: "#5CB85C",
             AllowAutoStart: false,
@@ -196,11 +196,11 @@ internal static class Program
         IReadOnlyList<InstallerProfileOption> profiles =
         [
             new("lightweight", InstallerProfileKind.Lightweight, "Lightweight", "Clean-room module + launcher only.", true),
-            new("full", InstallerProfileKind.Full, "Full", "Installs/upgrades bundled reEngine + reSlate v0.3.0-hf.3 + module.", false)
+            new("full", InstallerProfileKind.Full, "Full", "Installs/upgrades bundled reEngine v0.5.0 + reSlate v0.3.2 + module.", false)
         ];
         SecondaryPathPickerOptions? picker = string.IsNullOrWhiteSpace(effectiveSec)
             ? null
-            : new SecondaryPathPickerOptions("--reengine-dir", "Companion reEngine Directory:", effectiveSec, "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine", "Path to reEngine v0.3.0 root.");
+            : new SecondaryPathPickerOptions("--reengine-dir", "Companion reEngine Directory:", effectiveSec, "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine", "Path to reEngine v0.5.0 root.");
 
         InstallerMarkupManifest? manifest = LoadManifest();
         if (manifest is not null)

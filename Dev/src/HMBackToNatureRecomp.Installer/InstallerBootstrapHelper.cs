@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerBootstrapHelper
-// @purpose: Suite version inspection for reEngine v0.3.0 + reSlate v0.3.0-hf.3, smart profile auto-default (Full when missing/older, Lightweight when up-to-date), and preload directory creation.
+// @purpose: Suite version inspection for reEngine v0.5.0 + reSlate v0.3.2, smart profile auto-default (Full when missing/older, Lightweight when up-to-date), and preload directory creation.
 // @depends-on: System.Globalization, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap, reEngine.Core.Resolution, reStation.Contracts
 // @exports: PrerequisiteCheckResult, SuiteBootstrapPlan, InstallerBootstrapHelper
 

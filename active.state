@@ -7,11 +7,11 @@
   "containerTier": "Tier A (4-Folder)",
   "ecosystemTier": "Tier3_Standalone",
   "appArchetype": "RECOMP",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "activeMilestone": "0.4.0",
   "goalMajorVersion": "1.0.0",
   "stateChangedDate": "2026-11-18",
-  "lastVersionDate": "2026-11-19",
+  "lastVersionDate": "2026-11-23",
   "productionSubpath": null,
   "supersededBy": null,
   "tasklistDetailLevel": 3,
@@ -38,6 +38,6 @@
     "isInspecterVerified": true,
     "isTessaSynced": true
   },
-  "notes": "Shipped v0.3.3 Public Beta (2026-11-19, Tier A 4-Folder RECOMP, MeadowValley-BackToEarth-SlateOne-04 identity, Foundation v0.5.0 / reEngine v0.3.0 / reSlate v0.3.0-hf.3 compat): bundles reSlate v0.3.0-hf.3 splitting CdlGetlocL (0x10) vs CdlGetlocP (0x11) subchannel layout to fix opening-cutscene XA minute-rollover seek loops, adds owner-thread OpenGL _vramFbo readback + PsxGpu.SyncBackendToVramMirror() before QuickSave capture and live backend hot-swaps so QuickLoad renders live non-black VRAM, aligns Call()/ResumeMidStack()/Slus01115VSyncHelper Pc prior to snapshots, upgrades TextScopedOverlayModuleAdapter to ITextScopedOverlayRecompModule + MipsLifter loop/call MidEntries for smooth post-QuickLoad AOT recovery, passes 104/104 Release & Debug /warnaserror tests (0 warnings), 7-file Releases\\v0.3.3\\ + Portable.zip (audit_installer 0 findings), Stage 2 4-drive Sandbox E2E (12/12 in 17.8 s, hostDiffCount=0, 6/6 PNGs, Release ExitCode=2), and Live OpenGL Gameplay E2E (Tests A-Q-F, 18/18 PNGs, Test Q meanLuma=105.3 / nonBlackPct=97.48% / maxCpuMs=1.77ms / ovHashDelta=0 / pc=0x80032CFC / xaDrops=0). Next active target v0.4.0: Shared reEngine.Host GPU (Vulkan/ParallelCpu), Smart Isometric 16:9/21:9 (<=320 px clamp, 4:3 HUD pin), 60-240+ Hz smoothing, Fast-Forward, Cutscene Skip, and <dataDir>\\hdpacks\\.",
-  "updatedAtUtc": "2026-11-19T19:55:00.000Z"
+  "notes": "Shipped v0.3.4 Public Beta (2026-11-23, Tier A 4-Folder RECOMP, MeadowValley-BackToEarth-SlateOne-04 identity, Foundation v0.5.2 / reEngine v0.5.0 / reSlate v0.3.2): upgrades bundled stack to reSlate v0.3.2 (fixing BIOS A0:0x1A strncpy so in-game diary _card_create2/MemCardWriteFile writes valid BASLUS-01115-FARM0..3 .mcr directory entries instead of 'saving to memory card failed', plus inheriting v0.3.1 Vulkan/ParallelCpu/Aspect/hdpacks/Fast-Forward), bumps module engineVersion floor to 0.3.2, and passes 106/106 Release & Debug /warnaserror tests (0 warnings). Next active target v0.4.0: module-side Smart Isometric 16:9/21:9 (<=320 px clamp, 4:3 HUD pin), 60-240+ Hz smoothing, Cutscene Skip hook, and <dataDir>\\hdpacks\\.",
+  "updatedAtUtc": "2026-11-23T19:48:00.000Z"
 }

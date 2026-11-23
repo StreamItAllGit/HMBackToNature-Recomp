@@ -375,10 +375,10 @@
             <summary>Deterministic CPU rasterizer oracle (offscreen CPU fallback).</summary>
         </member>
         <member name="F:reStation.Contracts.PsxRenderBackendIds.Vulkan">
-            <summary>Hardware Vulkan backend (deferred to v0.3.1 shared reEngine.Host GPU layer; fails closed with ExitCode = 6 on --require-backend).</summary>
+            <summary>Hardware Vulkan backend backed by shared reEngine.Host VulkanPresenter (fails closed with ExitCode = 6 on --require-backend).</summary>
         </member>
         <member name="F:reStation.Contracts.PsxRenderBackendIds.ParallelCpu">
-            <summary>Deterministic tile/band ParallelCpu backend (deferred to v0.3.1 shared reEngine.Host GPU layer).</summary>
+            <summary>Deterministic tile/band ParallelCpu backend (100% SHA-256 bit-exact to Software @ 1x).</summary>
         </member>
         <member name="T:reStation.Contracts.IPsxRenderBackend">
             <summary>
@@ -647,6 +647,12 @@
         <member name="M:reStation.Contracts.IReStationCpuEx.TryAdvanceToNextVBlank">
             <summary>Advances cycles to the next VBlank when unmasked and outside sub-tick/unwind states.</summary>
         </member>
+        <member name="M:reStation.Contracts.IReStationCpuEx.TryWaitForVBlankCounter(System.UInt32,System.Int32,System.UInt32,System.Int32)">
+            <summary>
+            Bounded guest VBlank-counter wait helper preventing tight-loop PsyQ <c>VSync(n)</c> spin timeouts.
+            Returns <see langword="true"/> once <paramref name="counterAddr"/> reaches <paramref name="targetValue"/> within <paramref name="maxVBlanks"/> VBlanks.
+            </summary>
+        </member>
         <member name="T:reStation.Contracts.ReStationExecutionTierModes">
             <summary>
             Standard 18 <c>executionTierMode</c> tokens and lossless converters bridging module manifests
@@ -714,6 +720,12 @@
         </member>
         <member name="P:reStation.Contracts.AotRecipeExecutableSpec.SleighLanguageId">
             <summary>SLEIGH language/spec identifier targeting this executable.</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeExecutableSpec.ContainerOffsetBytes">
+            <summary>Optional raw byte offset inside a container/disc image for $O(1)$ slice verification (Standard 18 <c>containerOffsetBytes</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.AotRecipeExecutableSpec.EntryAddresses">
+            <summary>Optional per-executable uint32 function entry-point address hints emitted in <c>aot-recipe.json</c> (Standard 18 <c>entryAddresses</c>).</summary>
         </member>
         <member name="T:reStation.Contracts.AotRecipeSpec">
             <summary>
@@ -813,6 +825,15 @@
         </member>
         <member name="M:reStation.Contracts.IReStationHostEx.PresentSubTickFrame">
             <summary>Presents the rendered sub-tick frame and drains any queued GPU commands on the render thread.</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationHostEx.IsFastForwardEnabled">
+            <summary>True when runtime Fast-Forward boost is currently active (Standard 18 <c>isFastForwardEnabled</c>).</summary>
+        </member>
+        <member name="P:reStation.Contracts.IReStationHostEx.FastForwardMultiplier">
+            <summary>Active runtime Fast-Forward speed multiplier (default <c>1.0</c>; Standard 18 <c>fastForwardMultiplier</c>).</summary>
+        </member>
+        <member name="M:reStation.Contracts.IReStationHostEx.RequestCutsceneSkip">
+            <summary>Requests an opt-in Cutscene Skip (<see cref="T:reStation.Contracts.ISkipCutsceneHook"/>) at the next safe frame boundary.</summary>
         </member>
         <member name="T:reStation.Contracts.ReStationEngineInfo">
             <summary>Canonical reSlate (legacy alias reStation) engine identity constants shared by Player, Compiler, Installer, and module manifests.</summary>
@@ -972,6 +993,17 @@
         </member>
         <member name="M:reStation.Contracts.ReStationModuleManifest.Validate(System.String)">
             <summary>Fail-closed validation of required routing keys; throws <see cref="T:System.IO.InvalidDataException"/>.</summary>
+        </member>
+        <member name="T:reStation.Contracts.ISkipCutsceneHook">
+            <summary>
+            Optional opt-in module hook invoked by the host when the player triggers Cutscene Skip (<c>F7</c> / F1 drawer).
+            </summary>
+        </member>
+        <member name="M:reStation.Contracts.ISkipCutsceneHook.TrySkipCutscene(reStation.Contracts.IReStationCpu,reStation.Contracts.IReStationHost)">
+            <summary>
+            Attempts to safely skip an active in-game cutscene or FMV sequence via game-aware clean-room state transition.
+            Returns <see langword="true"/> when a skip was performed; <see langword="false"/> outside skippable scenes.
+            </summary>
         </member>
         <member name="T:reStation.Contracts.ISubTickFrameHook">
             <summary>Frame patch extension driving intermediate sub-tick render slices between 30 Hz game ticks.</summary>

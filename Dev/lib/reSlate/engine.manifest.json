@@ -1,9 +1,15 @@
 {
-    "schemaVersion":  1,
-    "engineId":  "reSlate",
+    "$schema":  "https://schemas.local/manifest.v2.json",
+    "schemaVersion":  2,
+    "manifestType":  "standalone-app",
     "appId":  "reslate",
+    "engineId":  "reSlate",
     "displayName":  "reSlate",
-    "version":  "0.3.0-hf.3",
+    "version":  "0.3.2",
+    "updatedAtUtc":  "2026-11-23T19:42:20.903Z",
+    "suiteId":  "reEngine",
+    "hostProtocolVersion":  "0.5.0",
+    "minSuiteVersion":  "0.5.0",
     "entryExecutable":  "reSlate.exe",
     "compatibleEngineTrack":  "0.3.x",
     "supportedEngineTracks":  [
@@ -12,6 +18,5 @@
                                   "0.1.x"
                               ],
     "decompProviderAssembly":  "reSlate.Decomp.dll",
-    "platformId":  "ps1",
-    "updatedAtUtc":  "2026-11-20T00:31:29.981Z"
+    "platformId":  "ps1"
 }

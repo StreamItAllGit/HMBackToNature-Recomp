@@ -118,7 +118,7 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
         string appDir = Path.Combine(gameDir, "app");
         string dataDir = Path.Combine(isoRoot, "data");
         string reEngineDir = Path.Combine(isoRoot, "reEngine");
-        string slateDir = Path.Combine(reEngineDir, "engines", "reSlate", "v0.3.0");
+        string slateDir = Path.Combine(reEngineDir, "engines", "reSlate", "v0.3.2");
         string legacyDir = Path.Combine(reEngineDir, "engines", "reStation", "v0.2.7");
         foreach (string dir in new[] { appDir, Path.Combine(dataDir, "rom"), slateDir, legacyDir })
             Directory.CreateDirectory(dir);
@@ -137,7 +137,7 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
         File.WriteAllText(Path.Combine(dataDir, "rom", "synthetic.cue"), "FILE \"synthetic.bin\" BINARY\n");
         string slateExe = Path.Combine(slateDir, "reSlate.exe");
         File.WriteAllText(slateExe, "stub");
-        File.WriteAllText(Path.Combine(slateDir, "engine.manifest.json"), """{"engineId":"reSlate","version":"0.3.0","compatibleEngineTrack":"0.3.x"}""");
+        File.WriteAllText(Path.Combine(slateDir, "engine.manifest.json"), """{"engineId":"reSlate","version":"0.3.2","compatibleEngineTrack":"0.3.x"}""");
         File.WriteAllText(Path.Combine(legacyDir, "reStation.Player.exe"), "stub");
         File.WriteAllText(Path.Combine(legacyDir, "engine.manifest.json"), """{"engineId":"reStation","version":"0.2.7","compatibleEngineTrack":"0.2.x"}""");
 
@@ -179,7 +179,7 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
 
         InstallerAppDescriptor desc = InstallerProgram.CreateDescriptor();
         Assert.Equal("MeadowValley-BackToEarth-SlateOne-04", desc.ProductName);
-        Assert.Equal("0.3.3", desc.Version);
+        Assert.Equal("0.3.4", desc.Version);
         Assert.False(desc.AllowAutoStart);
         Assert.True(desc.AllowLegacyMigration);
 
@@ -341,9 +341,9 @@ public sealed class LauncherAndInstallerContractTests : IDisposable
         string repoRoot = ArchitectureAndHygieneTests.FindRepoRoot();
         using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(repoRoot, "Dev", "lib", "sdk-manifest.json")));
         JsonElement sdks = doc.RootElement.GetProperty("sdks");
-        Assert.Equal("0.5.0", sdks.GetProperty("Foundation").GetProperty("version").GetString());
-        Assert.Equal("0.3.0", sdks.GetProperty("reEngine").GetProperty("version").GetString());
-        Assert.Equal("0.3.0-hf.3", sdks.GetProperty("reSlate").GetProperty("version").GetString());
+        Assert.Equal("0.5.2", sdks.GetProperty("Foundation").GetProperty("version").GetString());
+        Assert.Equal("0.5.0", sdks.GetProperty("reEngine").GetProperty("version").GetString());
+        Assert.Equal("0.3.2", sdks.GetProperty("reSlate").GetProperty("version").GetString());
         foreach (string dir in new[] { Path.Combine(repoRoot, "Dev", "lib"), Path.Combine(repoRoot, "Dev", "assets") })
             Assert.Empty(Directory.EnumerateFiles(dir, "*Setup*.exe", SearchOption.AllDirectories));
     }

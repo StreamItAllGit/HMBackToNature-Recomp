@@ -97,7 +97,7 @@ function Invoke-WizardGuiStep([string]$ToolsDir, [string]$OutLogs) {
     try {
         $null = Wait-AutomationHealth -Proc $wizProc -Port $port -Token $tok
         $null = Show-VisibleWindowOnTop -Proc $wizProc -MinWidth 500 -MinHeight 300
-        $wizStream = Start-ExeboxLiveVlcStream -AutomationPort $port -AutomationToken $tok -TargetPid $wizProc.Id -UdpPort 5004 -Fps 20
+        $wizStream = Start-ExeboxLiveVlcStream -AutomationPort $port -AutomationToken $tok -TargetPid $wizProc.Id -SnapshotDir (Join-Path $wizWorkDrive "stream_tmp") -UdpPort 5004 -Fps 20
         $null = Wait-TreeControl -Port $port -Token $tok -ControlId "Wizard_PrimaryButton"
         foreach ($rb in @("Wizard_ProfileFull", "Wizard_ProfileLightweight")) {
             $null = Invoke-LoopbackJson -Port $port -Token $tok -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = $rb }
@@ -270,7 +270,7 @@ function Invoke-DualRuntimeVerification([string]$ToolsDir, [string]$OutLogs) {
             $null = Wait-AutomationHealth -Proc $ap -Port $pAuto -Token $tAuto -WaitSeconds $TimeoutSeconds
             $playerProc = Get-ChildProcessByParentPid -ParentPid $ap.Id -NameMatch "reSlate.Player"
             $autoHwnd = Show-VisibleWindowOnTop -Proc $playerProc -MinWidth 800 -MinHeight 500
-            $autoStream = Start-ExeboxLiveVlcStream -AutomationPort $pAuto -AutomationToken $tAuto -TargetPid $playerProc.Id -UdpPort 5004 -Fps 20
+            $autoStream = Start-ExeboxLiveVlcStream -AutomationPort $pAuto -AutomationToken $tAuto -TargetPid $playerProc.Id -SnapshotDir (Join-Path $sbGames "stream_tmp") -UdpPort 5004 -Fps 20
             $null = Wait-TreeControl -Port $pAuto -Token $tAuto -ControlId "Drawer_TogglePill" -TimeoutMs 150000
             Start-Sleep -Milliseconds 1200
             $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/keyboard" -Body @{ action = "press"; key = "F9" }

@@ -88,12 +88,12 @@ try {
         Copy-Item -LiteralPath (Join-Path $buildsDir "settings.example.json") -Destination (Join-Path $gameDir "settings.example.json") -Force
     }
     $reStationRoot = Join-Path (Split-Path -Parent $root) "reStation"
-    $reSlateStageApp = Join-Path $reStationRoot "Builds\v0.3.0-hf.3\app"
+    $reSlateStageApp = Join-Path $reStationRoot "Builds\v0.3.2\app"
     if (Test-Path -LiteralPath $reSlateStageApp) {
         Copy-Item -Path (Join-Path $reSlateStageApp "*") -Destination $autoPlayerDir -Recurse -Force
     }
     $reStationPlayerProj = Join-Path $reStationRoot "Dev\src\reStation.Player\reStation.Player.csproj"
-    & dotnet publish $reStationPlayerProj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false "-t:Rebuild,Publish" -p:ReStationTestAutomation=true -p:Version="0.3.0-hf.3" -o $autoPlayerDir /warnaserror --disable-build-servers -p:UseSharedCompilation=false | Out-Null
+    & dotnet publish $reStationPlayerProj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false "-t:Rebuild,Publish" -p:ReStationTestAutomation=true -p:Version="0.3.2" -o $autoPlayerDir /warnaserror --disable-build-servers -p:UseSharedCompilation=false | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Failed publishing ReStationTestAutomation Player ($LASTEXITCODE)" }
     & dotnet publish (Join-Path $devDir "src\HMBackToNatureRecomp.Launcher\HMBackToNatureRecomp.Launcher.csproj") -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true "-t:Rebuild,Publish" -p:HMBTNTestAutomation=true -p:Version="$Version" -o $autoLauncherDir /warnaserror --disable-build-servers -p:UseSharedCompilation=false | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Failed publishing HMBTNTestAutomation Launcher ($LASTEXITCODE)" }
@@ -121,7 +121,7 @@ try {
     $null = Wait-AutomationHealth -Proc $ap -Port $port -Token $tok -WaitSeconds ([Math]::Max(300, $TimeoutSeconds))
     $playerProc = Get-ChildProcessByParentPid -ParentPid $ap.Id -NameMatch "reSlate.Player"
     $hwnd = Show-VisibleWindowOnTop -Proc $playerProc -MinWidth 800 -MinHeight 500
-    $streamProc = Start-ExeboxLiveVlcStream -AutomationPort $port -AutomationToken $tok -TargetPid $playerProc.Id -UdpPort 5004 -Fps 15
+    $streamProc = Start-ExeboxLiveVlcStream -AutomationPort $port -AutomationToken $tok -TargetPid $playerProc.Id -SnapshotDir (Join-Path $sbRootWork "stream_tmp") -UdpPort 5004 -Fps 15
     $null = Wait-TreeControl -Port $port -Token $tok -ControlId "Drawer_TogglePill" -TimeoutMs 240000
 
     Send-DiagCommand $port $tok "mem:watch:0x80071B00,12;mem:watch:0x8006C844,4;mem:watch:0x8005E39C,4;mem:watch:0x8006C904,4;mem:watch:0x800C4A24,4;mem:watch:0x80070CC0,4"

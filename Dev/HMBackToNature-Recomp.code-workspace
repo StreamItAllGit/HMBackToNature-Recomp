@@ -39,7 +39,10 @@
       "**/__pycache__": true,
       "**/.cache": true,
       "**/[Dd]esktop.ini": true
-    }
+    },
+    "dotrush.roslyn.projectOrSolutionFiles": [
+      "d:\\Projects\\Personal\\HMBackToNature-Recomp\\Dev\\HMBackToNatureRecomp.slnx"
+    ]
   },
   "tasks": {
     "version": "2.0.0",

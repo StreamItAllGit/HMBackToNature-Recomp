@@ -216,14 +216,11 @@ function Build-EndUserDocMap([string]$RootDir, [string]$DevDir, [string]$Version
     $rawNotes = (@'
 # MeadowValley BackToEarth (SlateOne) 04 Recomp - Release v__VER__
 
-Clean-room SLUS-01115 PS1 static recompilation module on `reEngine v0.3.0` + `reSlate v0.3.0-hf.3` (`AllowAutoStart = false`, zero retail assets).
+Clean-room SLUS-01115 PS1 static recompilation module on `reEngine v0.5.0` + `reSlate v0.3.2` (`AllowAutoStart = false`, zero retail assets).
 
 ## Highlights
-- Bundled `reSlate v0.3.0-hf.3` engine upgrade: splits `CdlGetlocL` (`0x10`) vs `CdlGetlocP` (`0x11`) subchannel layout to fix opening-cutscene XA minute-rollover loops, adds owner-thread OpenGL `_vramFbo` readback + `PsxGpu.SyncBackendToVramMirror()` before QuickSave capture and live backend hot-swaps so restored frames are never black, aligns `Call()`/`ResumeMidStack()`/`Slus01115VSyncHelper` `Pc` prior to snapshots, scopes overlay SHA-256 verification to immutable `.text` (`ITextScopedOverlayRecompModule`) with `MipsLifter` loop/call `MidEntries` for smooth post-QuickLoad AOT recovery, and builds atop `v0.3.0-hf.2` (VBlank clamp fix, KB/M + controller rebinding, `30–240+ / Max` presentation pacing).
-- Suite-first Setup installation path resolution, interactive folder auto-sorting, automatic misnested self-healing & `LastInstallBaseDir` recovery, and `-hf.<n>` launcher SemVer precedence.
-- Declarative Standard setup wizard (`Lightweight` vs. `Full` offline `reEngine v0.3.0` + `reSlate v0.3.0-hf.3` bundle) and canonical `data\config\settings.json`.
-- `.decomp` AOT seed alignment including `0x8002C5B8`, `.text`-scoped overlay SHA-256 verification (`Part 11` / `Part 27`), and automatic non-destructive legacy `.mcr` / `.rst` save migration into `data\memcards\` & `data\saves\`.
-- Gameplay `ControlOptions` (`controllerDpadMode`, `isometricMoveMode`) exposed in `F1 -> Controls`, `Esc` pause separation, and analog stick preservation.
+- Bundled `reSlate v0.3.2` + `reEngine v0.5.0` upgrade: fixes BIOS `A0:0x1A` (`strncpy`) inside `PsxBiosHle.HandleA0` so in-game diary saves (`_card_create2` / `MemCardWriteFile`) write valid `"BASLUS-01115-FARM0..3"` directory filenames on Slot 1/2 `.mcr` cards instead of failing with `"saving to memory card failed"`, and inherits `reSlate v0.3.1` hardware `Vulkan`, deterministic `ParallelCpu`, aspect modes, `<dataDir>\hdpacks\`, `Fast-Forward` (`F6`), and `Cutscene Skip` (`F7`).
+- Built atop `v0.3.3`–`v0.3.1`: `CdlGetlocP` (`0x11`) XA rollover fix, OpenGL VRAM readback + `Pc` parity on QuickSave/QuickLoad, `.text`-scoped overlay AOT recovery, suite-first Setup path resolution & `LastInstallBaseDir` recovery, declarative wizard (`Lightweight` vs. `Full` offline `reEngine v0.5.0` + `reSlate v0.3.2` bundle), and non-destructive legacy `.mcr`/`.rst` migration into `data\memcards\` & `data\saves\`.
 '@).Replace('__VER__', $Version)
     return [ordered]@{
         "README.md"        = Ensure-HmbnLicenseAndLegalSection (Sanitize-MarkdownForEndUser ($guideSections -join "`r`n`r`n"))
