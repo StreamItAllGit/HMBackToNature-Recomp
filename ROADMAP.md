@@ -1,10 +1,10 @@
 # MeadowValley BackToEarth (SlateOne) 04 Recomp — Strategic Roadmap
 
-Current baseline: **v0.3.3 (Public Beta)** | Active target: **v0.4.0** | North Star: **v1.0.0 Confirmed Gold -> v2.0.0 Summit** | See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
+Current baseline: **v0.3.4 (Public Beta)** | Active target: **v0.4.0** | North Star: **v1.0.0 Confirmed Gold -> v2.0.0 Summit** | See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
 
 ```mermaid
 flowchart LR
-    V032["v0.1.0 - v0.3.3 (Shipped)\nLocal AOT, Cutscene/QuickSave Fixes, 30/>60 FPS & Input"] --> V040["v0.4.0 (Active)\nVulkan/ParallelCpu, Smart Wide, 60-240+ Hz, QoL & hdpacks"]
+    V032["v0.1.0 - v0.3.4 (Shipped)\nLocal AOT, Cutscene/QuickSave & Diary Save Fixes, 30/>60 FPS & Input"] --> V040["v0.4.0 (Active)\nVulkan/ParallelCpu, Smart Wide, 60-240+ Hz, QoL & hdpacks"]
     V040 --> V050["v0.5.0 (Enhanced RC)\n100% Pure Static, Trace Parity, Rumble, Slot 1/2 Saves & 10-Fixture Suite"]
     V050 --> V100["v1.0.0 (Confirmed Gold)\nFull Playthrough Sign-Off (SLUS-01115)"]
     V100 --> V200["v2.0.0 (Summit)\n10-Platform Save Portability & First-Party Achievements"]
