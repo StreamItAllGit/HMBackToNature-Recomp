@@ -17,7 +17,8 @@
   "tasklistDetailLevel": 3,
   "openTaskCount": 6,
   "completedTaskCount": 17,
-  "openReportCount": 0,
+  "projectLead": "Stream",
+  "openReportCount": 2,
   "isPublicRepo": false,
   "requireHumanReviewBeforePush": true,
   "isStage2SandboxPassed": true,
@@ -39,5 +40,5 @@
     "isTessaSynced": true
   },
   "notes": "Shipped v0.3.4 Public Beta (2026-11-23, Tier A 4-Folder RECOMP, MeadowValley-BackToEarth-SlateOne-04 identity, Foundation v0.5.2 / reEngine v0.5.0 / reSlate v0.3.2): upgrades bundled stack to reSlate v0.3.2 (fixing BIOS A0:0x1A strncpy so in-game diary _card_create2/MemCardWriteFile writes valid BASLUS-01115-FARM0..3 .mcr directory entries instead of 'saving to memory card failed', plus inheriting v0.3.1 Vulkan/ParallelCpu/Aspect/hdpacks/Fast-Forward), bumps module engineVersion floor to 0.3.2, and passes 106/106 Release & Debug /warnaserror tests (0 warnings). Next active target v0.4.0: module-side Smart Isometric 16:9/21:9 (<=320 px clamp, 4:3 HUD pin), 60-240+ Hz smoothing, Cutscene Skip hook, and <dataDir>\\hdpacks\\.",
-  "updatedAtUtc": "2026-11-23T19:48:00.000Z"
+  "updatedAtUtc": "2026-11-28T20:21:00.000Z"
 }
