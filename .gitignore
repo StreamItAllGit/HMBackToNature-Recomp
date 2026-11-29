@@ -57,3 +57,7 @@ ehthumbs.db
 Dev/src/HMBackToNatureRecomp.Generated/
 Dev/assets/bootstrap/
 Corpus/
+.beta.manifest.local.json
+*.local.json
+*.local.env
+.beta.env
