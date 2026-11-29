@@ -46,6 +46,8 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
     private readonly Action<uint, uint> _overlayRamWriteHandler;
     private readonly Slus01115NativeActionHook _nativeActionHook = new();
     private readonly Slus01115CutsceneSkipHook _cutsceneSkipHook = new();
+    private readonly Slus01115HapticRumbleController _rumbleController = new();
+    private readonly HashSet<int> _registeredExeIds = [];
     private IReStationHost? _host;
     private PsxCpu? _attachedBusCpu;
 
@@ -110,6 +112,13 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
     /// <summary>Gets the Schema B context-aware native input action hook.</summary>
     public Slus01115NativeActionHook NativeActionHook => _nativeActionHook;
 
+    /// <summary>Gets the zero-RAM-mutation haptic rumble telemetry observer.</summary>
+    public Slus01115HapticRumbleController RumbleController => _rumbleController;
+
+    /// <summary>Evaluates SLUS-01115 pure-static readiness across resident and all 13 overlay binaries.</summary>
+    public Slus01115PureStaticReport EvaluatePureStaticReadiness(bool requireAllBinaries = true) =>
+        Slus01115PureStaticReadiness.Evaluate(_host?.Cpu, _registeredExeIds, requireAllBinaries);
+
     /// <inheritdoc />
     public bool IsGameplayContextActive(IReStationCpu cpu)
         => Slus01115InputProfile.Instance.IsGameplayContextActive(cpu);
@@ -158,6 +167,8 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
         DetachOverlayBusHook();
         _nativeActionHook.Reset();
         _cutsceneSkipHook.Reset();
+        _rumbleController.Reset();
+        _registeredExeIds.Clear();
 
         _host = host as IReStationHost
             ?? throw new ArgumentException($"{nameof(HMBackToNatureGameModule)} requires an {nameof(IReStationHost)} implementation.", nameof(host));
@@ -169,7 +180,7 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
         }
 
         AotRecipeSpec? effectiveRecipe = Slus01115MediaAndAotHelper.TryLoadAdjacentAotRecipe(_manifest);
-        _ = Slus01115MediaAndAotHelper.RegisterCompanionAotModules(_host, effectiveRecipe);
+        _ = Slus01115MediaAndAotHelper.RegisterCompanionAotModules(_host, effectiveRecipe, _registeredExeIds);
 
         if (!string.IsNullOrWhiteSpace(_host.GameDataDirectory))
         {
@@ -224,6 +235,7 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
 
         VramGuard.UpdateFromCpu(host.Cpu);
         _ = SoundbankInspector.CaptureTelemetry(host.Cpu);
+        _ = _rumbleController.ObserveTickEnd(host.Cpu, (host.Cpu as PsxCpu)?.Settings.IsRumbleEnabled ?? true);
         return Task.CompletedTask;
     }
 
@@ -296,6 +308,7 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
         DetachOverlayBusHook();
         _nativeActionHook.Reset();
         _cutsceneSkipHook.Reset();
+        _rumbleController.Reset();
         HdPackShield?.Reset();
         SubTickHook?.Dispose();
         SubTickHook = null;

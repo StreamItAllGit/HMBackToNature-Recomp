@@ -44,4 +44,13 @@ internal sealed record LauncherCliOptions(
     bool AutoStartIgnored,
     string? AspectMode = null,
     bool? FastForward = null,
-    bool? HdPacks = null);
+    bool? HdPacks = null,
+    bool? RumbleEnabled = null,
+    double? CddaVolume = null,
+    string? Pad1Type = null,
+    string? Pad2Type = null,
+    bool? Fullscreen = null,
+    string? Overscan = null,
+    string? AudioDriver = null,
+    string? PromoteProfilePath = null,
+    bool RequirePureStatic = false);

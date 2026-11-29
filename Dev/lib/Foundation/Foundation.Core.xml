@@ -41,6 +41,95 @@
             using Windows DPAPI (DataProtectionScope.CurrentUser) per Standard 19 §2.3 so secrets never appear in plaintext settings.json.
             </summary>
         </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.HiveDocumentDto">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.HiveEntryDto">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.PidSafeLockEnvelope">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.ReleaseUpdateManifest">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.DictionaryStringHiveEntryDto">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.DictionaryStringDictionaryStringHiveEntryDto">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.DictionaryStringDictionaryStringDictionaryStringHiveEntryDto">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.DictionaryStringString">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.ListString">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.JsonElement">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.Int32">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.Int64">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.String">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.StringArray">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.Default">
+            <summary>
+            The default <see cref="T:System.Text.Json.Serialization.JsonSerializerContext"/> associated with a default <see cref="T:System.Text.Json.JsonSerializerOptions"/> instance.
+            </summary>
+        </member>
+        <member name="P:Foundation.Core.FoundationCoreJsonContext.GeneratedSerializerOptions">
+            <summary>
+            The source-generated options associated with this context.
+            </summary>
+        </member>
+        <member name="M:Foundation.Core.FoundationCoreJsonContext.#ctor">
+            <inheritdoc/>
+        </member>
+        <member name="M:Foundation.Core.FoundationCoreJsonContext.#ctor(System.Text.Json.JsonSerializerOptions)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Foundation.Core.FoundationCoreJsonContext.GetTypeInfo(System.Type)">
+            <inheritdoc/>
+        </member>
         <member name="T:Foundation.Core.GranularSettingsManager">
             <summary>
             Manages granular domain settings files (settings.json, settings.notifications.json, settings.scheduler.json)
@@ -232,6 +321,11 @@
             <summary>
             Standardized SQLite connection factory enforcing WAL mode, busy_timeout = 15000, Cache = Default (non-blocking WAL MVCC snapshot isolation),
             synchronous = NORMAL, foreign_keys = ON, and online atomic VACUUM INTO backups.
+            </summary>
+        </member>
+        <member name="M:Foundation.Core.SqliteWalPool.ResetJournalModeCache">
+            <summary>
+            Clears the cached WAL initialization state so the next connection re-enforces PRAGMA journal_mode = WAL.
             </summary>
         </member>
         <member name="M:Foundation.Core.SqliteWalPool.VacuumIntoAsync(System.String,System.Threading.CancellationToken)">

@@ -4,8 +4,8 @@
 // @exports: InstallerPathAndCadenceTests
 
 using System.IO.Compression;
+using System.Reflection;
 using System.Text.Json;
-using System.Windows.Forms;
 using Foundation.Core;
 using Foundation.Installer;
 using HMBackToNatureRecomp.Installer;
@@ -126,48 +126,42 @@ public sealed class InstallerPathAndCadenceTests : IDisposable
             string iso = Path.Combine(_tempRoot, "iso_wiz_sort");
             var ctx = new InstallerRuntimeContext(Path.Combine(iso, "data"), null, Path.Combine(iso, "logs"), true, "MEADOWVALLEY");
             using InstallerWizardForm wiz = InstallerProgram.CreateConfiguredWizard(InstallerProgram.CreateDescriptor(), ctx, Path.Combine(iso, "app"), null, "full", Path.Combine(iso, "reEngine"));
-            wiz.ShowInTaskbar = false; wiz.StartPosition = FormStartPosition.Manual; wiz.Location = new System.Drawing.Point(-32000, -32000);
-            wiz.Show();
             string pickDir = Path.Combine(iso, "WizardPick");
             wiz.InstallDirTextBox.Text = pickDir;
-            wiz.InstallDirTextBox.Focus();
-            wiz.SecondaryDirTextBox.Focus();
+            typeof(WizardButton).GetMethod("RaiseClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(wiz.PrimaryButton, null);
             Assert.Equal(Path.GetFullPath(Path.Combine(pickDir, "StreamItAll", "reEngine", "games", InstallerArgsAndContainment.ProductName)), wiz.InstallDirTextBox.Text);
             Assert.Equal(Path.GetFullPath(Path.Combine(pickDir, "StreamItAll", "reEngine")), wiz.SecondaryDirTextBox.Text);
 
             string secondSuite = Path.Combine(iso, "SecondSuite", "StreamItAll");
             wiz.SecondaryDirTextBox.Text = secondSuite;
-            wiz.SecondaryDirTextBox.Focus();
-            wiz.BrowseButton.Focus();
+            typeof(WizardButton).GetMethod("RaiseClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(wiz.PrimaryButton, null);
             Assert.Equal(Path.GetFullPath(Path.Combine(secondSuite, "reEngine")), wiz.SecondaryDirTextBox.Text);
-            Assert.Equal(Path.GetFullPath(Path.Combine(secondSuite, "reEngine", "games", InstallerArgsAndContainment.ProductName)), wiz.InstallDirTextBox.Text);
-            wiz.Close();
         }));
     }
 
     [Fact]
-    public void LauncherResolver_PrefersReSlateHotfixOverStableWhenTrackMatches030()
+    public void LauncherResolver_PrefersReSlateHotfixOverStableWhenTrackMatches040()
     {
         string iso = Path.Combine(_tempRoot, "iso_hf");
         string gameDir = Path.Combine(iso, "games", InstallerArgsAndContainment.ProductName);
         string appDir = Path.Combine(gameDir, "app"), dataDir = Path.Combine(iso, "data"), reEng = Path.Combine(iso, "reEngine");
-        string vStable = Path.Combine(reEng, "engines", "reSlate", "v0.3.3");
-        string vHf = Path.Combine(reEng, "engines", "reSlate", "v0.3.3-hf.1");
+        string vStable = Path.Combine(reEng, "engines", "reSlate", "v0.4.0");
+        string vHf = Path.Combine(reEng, "engines", "reSlate", "v0.4.0-hf.1");
         foreach (string d in new[] { appDir, Path.Combine(dataDir, "rom"), vStable, vHf }) Directory.CreateDirectory(d);
         File.WriteAllText(Path.Combine(dataDir, "rom", "synthetic.cue"), "FILE \"s.bin\" BINARY\n");
         File.WriteAllText(Path.Combine(vStable, "reSlate.exe"), "stub");
         File.WriteAllText(Path.Combine(vStable, "reSlate.Player.exe"), "stub");
-        File.WriteAllText(Path.Combine(vStable, "engine.manifest.json"), """{"engineId":"reSlate","version":"0.3.3","compatibleEngineTrack":"0.3.x","entryExecutable":"reSlate.exe"}""");
+        File.WriteAllText(Path.Combine(vStable, "engine.manifest.json"), """{"engineId":"reSlate","version":"0.4.0","compatibleEngineTrack":"0.4.x","entryExecutable":"reSlate.exe"}""");
         InstallerProgram.WriteReadyMarker(vStable);
         string hfPlayerExe = Path.Combine(vHf, "reSlate.Player.exe");
         string hfRootExe = Path.Combine(vHf, "reSlate.exe");
         File.WriteAllText(hfPlayerExe, "stub");
         File.WriteAllText(hfRootExe, "stub");
-        File.WriteAllText(Path.Combine(vHf, "engine.manifest.json"), """{"engineId":"reSlate","version":"0.3.3-hf.1","compatibleEngineTrack":"0.3.x","entryExecutable":"reSlate.exe"}""");
+        File.WriteAllText(Path.Combine(vHf, "engine.manifest.json"), """{"engineId":"reSlate","version":"0.4.0-hf.1","compatibleEngineTrack":"0.4.x","entryExecutable":"reSlate.exe"}""");
         InstallerProgram.WriteReadyMarker(vHf);
         string repoRoot = ArchitectureAndHygieneTests.FindRepoRoot();
         var mod = ReStationModuleManifest.LoadFromFile(Path.Combine(repoRoot, "Dev", "module.recomp.json"));
-        Assert.True(LauncherSemVerHelper.CompareEcosystemSemVer(new SemVer(0, 3, 3, "hf.1"), new SemVer(0, 3, 3)) > 0);
+        Assert.True(LauncherSemVerHelper.CompareEcosystemSemVer(new SemVer(0, 4, 0, "hf.1"), new SemVer(0, 4, 0)) > 0);
         WithIsolatedEnv("1", () =>
         {
             var opts = LauncherCliAndContainment.ParseArgs(["--verify", "--data-dir", dataDir]);

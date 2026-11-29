@@ -28,12 +28,29 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
     private const uint TitlePhaseAddr = 0x800C4A24U;
     public const ushort TitlePhaseLogoIntro = 2, TitlePhasePressStart = 6, TitlePhaseMenuSelect = 7, TitlePhasePressStartAlt = 0x1D;
     private const uint HeldItemStateAddr = 0x80071A22U;
-    private const float StickDeadzone = 0.25f, QuickModeRunMagSq = 0.72f, DpadWalkModeRunMagSq = 0.45f;
+    private const float QuickModeRunMagSq = 0.72f, DpadWalkModeRunMagSq = 0.45f;
 
     private ushort _pendingOrMask;
     private ushort _pendingClearMask;
     private bool _suppressMenuConfirmUntilRelease;
     private bool _confirmStartedOnMenuSelect;
+
+    internal static (float X, float Y) ComputeRescaledAnalogVector(
+        float rawX, float rawY, float innerFraction = 0.15f, float outerFraction = 0.95f)
+    {
+        float magSq = (rawX * rawX) + (rawY * rawY);
+        if (!(magSq > 0.0025f) || !float.IsFinite(magSq)) return (0f, 0f);
+        float inner = Math.Clamp(innerFraction, 0.05f, 0.50f);
+        if (magSq <= inner * inner) return (0f, 0f);
+        float outer = Math.Clamp(outerFraction, Math.Max(0.60f, inner + 0.05f), 1.00f);
+        float mag = MathF.Sqrt(magSq);
+        float norm = Math.Clamp((mag - inner) / (outer - inner), 0f, 1f);
+        float scale = norm / mag;
+        return (Math.Clamp(rawX * scale, -1f, 1f), Math.Clamp(rawY * scale, -1f, 1f));
+    }
+
+    internal static byte ToPs1AnalogAxisByte(float unitAxis) =>
+        (byte)Math.Clamp((int)Math.Round(128.0 + (Math.Clamp(unitAxis, -1f, 1f) * 127.0)), 0, 255);
 
     /// <summary>Returns and clears any pending wire-order PS1 pad override queued for sub-tick injection.</summary>
     public (ushort OrMask, ushort ClearMask) ConsumePendingPadOverride()
@@ -69,46 +86,69 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
     {
         ArgumentNullException.ThrowIfNull(cpu);
         ushort orMask = 0, clearMask = 0;
+        float? innerOpt = null, outerOpt = null;
+        float stickX = 0f, stickY = 0f;
+        bool stickRescaled = false;
 
         if (!gameplayActive)
         {
             releaseMouseCapture = true;
-            ApplyMenuNavigation(in context, activeActions, ref orMask);
+            ApplyMenuNavigation(in context, activeActions, ref orMask, ref innerOpt, ref outerOpt, ref stickX, ref stickY, ref stickRescaled);
             ApplyTitleBridge(cpu, activeActions, pressedActions, ref orMask, ref clearMask);
         }
         else
         {
             _suppressMenuConfirmUntilRelease = false;
             _confirmStartedOnMenuSelect = false;
-            releaseMouseCapture = ContainsAny(pressedActions, "inventory", "journal", "map", "pause");
-            ApplyGameplayActions(cpu, activeActions, pressedActions, in context, ref orMask, ref clearMask);
+            releaseMouseCapture = !pressedActions.IsEmpty && ContainsAny(pressedActions, "inventory", "journal", "map", "pause");
+            ApplyGameplayActions(cpu, activeActions, pressedActions, in context, ref orMask, ref clearMask,
+                ref innerOpt, ref outerOpt, ref stickX, ref stickY, ref stickRescaled);
         }
 
         _pendingOrMask = orMask;
         _pendingClearMask = clearMask;
 
-        if ((orMask != 0 || clearMask != 0) && cpu is PsxCpu psxCpu)
+        if ((orMask != 0 || clearMask != 0 || context.ControllerConnected) && cpu is PsxCpu psxCpu)
         {
             ushort updated = (ushort)((psxCpu.GetControllerButtons(0) & ~clearMask) | orMask);
             (byte lx, byte ly, byte rx, byte ry) = s_getControllerAxes is not null
-                ? s_getControllerAxes(psxCpu, 0)
-                : ((byte)0x80, (byte)0x80, (byte)0x80, (byte)0x80);
+                ? s_getControllerAxes(psxCpu, 0) : ((byte)0x80, (byte)0x80, (byte)0x80, (byte)0x80);
+            if (context.ControllerConnected)
+            {
+                if (!stickRescaled || !innerOpt.HasValue)
+                {
+                    float rawX = context.RawLeftStickX, rawY = context.RawLeftStickY;
+                    float rawMagSq = (rawX * rawX) + (rawY * rawY);
+                    if (rawMagSq > 0.0025f && float.IsFinite(rawMagSq))
+                    {
+                        float inner = (innerOpt ?? ReadPercentOption(in context, "stickDeadzoneInnerPercent")) ?? 15f;
+                        float outer = (outerOpt ?? ReadPercentOption(in context, "stickDeadzoneOuterPercent")) ?? 95f;
+                        (stickX, stickY) = ComputeRescaledAnalogVector(rawX, rawY, inner / 100f, outer / 100f);
+                    }
+                    else { stickX = 0f; stickY = 0f; }
+                }
+                lx = ToPs1AnalogAxisByte(stickX);
+                ly = ToPs1AnalogAxisByte(stickY);
+            }
             psxCpu.SetControllerState(0, updated, lx, ly, rx, ry);
         }
     }
 
-    private static void ApplyMenuNavigation(in NativeGameActionContext context, ReadOnlySpan<string> activeActions, ref ushort orMask)
+    private static void ApplyMenuNavigation(
+        in NativeGameActionContext context, ReadOnlySpan<string> activeActions, ref ushort orMask,
+        ref float? innerOpt, ref float? outerOpt, ref float stickX, ref float stickY, ref bool stickRescaled)
     {
         uint gp = context.GamepadButtonsMask;
-        if (HasGamepadCode(gp, GamepadBindingCode.DPadUp)) orMask |= PadUp;
-        if (HasGamepadCode(gp, GamepadBindingCode.DPadDown)) orMask |= PadDown;
-        if (HasGamepadCode(gp, GamepadBindingCode.DPadLeft)) orMask |= PadLeft;
-        if (HasGamepadCode(gp, GamepadBindingCode.DPadRight)) orMask |= PadRight;
-        orMask |= MapAnalogStick(in context, out _);
-        if (Contains(activeActions, "moveUp")) orMask |= PadUp;
-        if (Contains(activeActions, "moveDown")) orMask |= PadDown;
-        if (Contains(activeActions, "moveLeft")) orMask |= PadLeft;
-        if (Contains(activeActions, "moveRight")) orMask |= PadRight;
+        if (gp != 0)
+        {
+            if (HasGamepadCode(gp, GamepadBindingCode.DPadUp)) orMask |= PadUp;
+            if (HasGamepadCode(gp, GamepadBindingCode.DPadDown)) orMask |= PadDown;
+            if (HasGamepadCode(gp, GamepadBindingCode.DPadLeft)) orMask |= PadLeft;
+            if (HasGamepadCode(gp, GamepadBindingCode.DPadRight)) orMask |= PadRight;
+        }
+        orMask |= MapAnalogStick(in context, out _, ref innerOpt, ref outerOpt, out stickX, out stickY, out stickRescaled);
+        for (int i = 0; i < activeActions.Length; i++)
+            orMask |= activeActions[i] switch { "moveUp" => PadUp, "moveDown" => PadDown, "moveLeft" => PadLeft, "moveRight" => PadRight, _ => (ushort)0 };
     }
 
     private void ApplyTitleBridge(
@@ -165,53 +205,69 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
 
     private static void ApplyGameplayActions(
         IReStationCpuEx cpu, ReadOnlySpan<string> activeActions, ReadOnlySpan<string> pressedActions,
-        in NativeGameActionContext context, ref ushort orMask, ref ushort clearMask)
+        in NativeGameActionContext context, ref ushort orMask, ref ushort clearMask,
+        ref float? innerOpt, ref float? outerOpt, ref float stickX, ref float stickY, ref bool stickRescaled)
     {
         clearMask |= PadDpadMask;
-        string dpadMode = NativeInputModeIds.NormalizeControllerDpadMode(
-            context.GetOption("controllerDpadMode", context.ControllerDpadMode));
-        string isoMode = NativeInputModeIds.NormalizeIsometricMoveMode(
-            context.GetOption("isometricMoveMode", context.IsometricMoveMode));
+        string dpadMode = ResolveDpadMode(in context);
+        string isoMode = ResolveIsoMode(in context);
 
-        bool sprintHeld = Contains(activeActions, "sprint");
-        bool secondaryActive = Contains(activeActions, "secondaryAction");
-        if (secondaryActive)
-            orMask |= cpu.Read8(HeldItemStateAddr) != 0 ? PadSquare : PadCircle;
-
-        if (Contains(pressedActions, "cyclePrev"))
+        bool sprintHeld = false, secondaryActive = false;
+        byte kbmActiveMoveMask = 0;
+        ushort quickOrMask = 0;
+        for (int i = 0; i < activeActions.Length; i++)
         {
-            orMask |= (ushort)(PadR2 | PadLeft);
-            ApplyQuickActionShortcuts(activeActions, dpadMode, in context, ref orMask);
-            return;
+            switch (activeActions[i])
+            {
+                case "sprint": sprintHeld = true; break;
+                case "secondaryAction": secondaryActive = true; break;
+                case "moveUp": kbmActiveMoveMask |= 1; break;
+                case "moveDown": kbmActiveMoveMask |= 2; break;
+                case "moveLeft": kbmActiveMoveMask |= 4; break;
+                case "moveRight": kbmActiveMoveMask |= 8; break;
+                case "callMount": quickOrMask |= PadL2; break;
+                case "callCompanion": quickOrMask |= PadL1; break;
+                case "journal": quickOrMask |= PadStart; break;
+                case "map": quickOrMask |= PadSelect; break;
+            }
         }
-        if (Contains(pressedActions, "cycleNext"))
+
+        if (secondaryActive) orMask |= cpu.Read8(HeldItemStateAddr) != 0 ? PadSquare : PadCircle;
+        if (!pressedActions.IsEmpty)
         {
-            orMask |= (ushort)(PadR2 | PadRight);
-            ApplyQuickActionShortcuts(activeActions, dpadMode, in context, ref orMask);
-            return;
+            if (Contains(pressedActions, "cyclePrev")) { orMask |= (ushort)(PadR2 | PadLeft | quickOrMask); ApplyControllerQuickActions(dpadMode, in context, ref orMask); return; }
+            if (Contains(pressedActions, "cycleNext")) { orMask |= (ushort)(PadR2 | PadRight | quickOrMask); ApplyControllerQuickActions(dpadMode, in context, ref orMask); return; }
         }
 
-        ushort kbmDir = context.KbmMoveMask != 0
-            ? MapKbmMaskDirection(context.KbmMoveMask, isoMode)
-            : (context.GamepadButtonsMask == 0
-                ? MapKbmDirection(activeActions, isoMode)
-                : (ushort)0);
-        ushort stickDir = MapAnalogStick(in context, out float stickMagSq);
-        bool stickMoving = stickDir != 0;
-
+        ushort kbmDir = context.KbmMoveMask != 0 ? MapKbmMaskDirection(context.KbmMoveMask, isoMode)
+            : (context.GamepadButtonsMask == 0 && kbmActiveMoveMask != 0 ? MapKbmMaskDirection(kbmActiveMoveMask, isoMode) : (ushort)0);
+        ushort stickDir = MapAnalogStick(in context, out float stickMagSq, ref innerOpt, ref outerOpt, out stickX, out stickY, out stickRescaled);
         ushort controllerDpadDir = 0;
         if (context.ControllerConnected && dpadMode != NativeInputModeIds.ControllerDpadQuickActions)
-        {
             controllerDpadDir = ReadUnclaimedControllerDpadMove(in context);
-            ApplyExplicitQuickActionsOnly(activeActions, allowLegacyDpadAliases: true, ref orMask);
-        }
         else
-        {
-            ApplyQuickActionShortcuts(activeActions, dpadMode, in context, ref orMask);
-        }
+            ApplyControllerQuickActions(dpadMode, in context, ref orMask);
 
-        orMask |= (ushort)(kbmDir | stickDir | controllerDpadDir);
-        ApplyMovementSpeed(dpadMode, controllerDpadDir != 0, stickMoving, stickMagSq, sprintHeld, secondaryActive, ref orMask, ref clearMask);
+        orMask |= (ushort)(kbmDir | stickDir | controllerDpadDir | quickOrMask);
+        ApplyMovementSpeed(dpadMode, controllerDpadDir != 0, stickDir != 0, stickMagSq, sprintHeld, secondaryActive, ref orMask, ref clearMask);
+    }
+
+    private static string ResolveDpadMode(in NativeGameActionContext context)
+    {
+        string raw = context.ModuleOptions is { Count: > 0 } opts && opts.TryGetValue("controllerDpadMode", out string? v) && !string.IsNullOrWhiteSpace(v)
+            ? v : context.ControllerDpadMode;
+        return ReferenceEquals(raw, NativeInputModeIds.ControllerDpadQuickActions) ||
+               ReferenceEquals(raw, NativeInputModeIds.ControllerDpadWalkStickRun) ||
+               ReferenceEquals(raw, NativeInputModeIds.ControllerStickWalkDpadRun)
+            ? raw : NativeInputModeIds.NormalizeControllerDpadMode(raw);
+    }
+
+    private static string ResolveIsoMode(in NativeGameActionContext context)
+    {
+        string raw = context.ModuleOptions is { Count: > 0 } opts && opts.TryGetValue("isometricMoveMode", out string? v) && !string.IsNullOrWhiteSpace(v)
+            ? v : context.IsometricMoveMode;
+        return ReferenceEquals(raw, NativeInputModeIds.IsometricMoveCropGrid) || ReferenceEquals(raw, NativeInputModeIds.IsometricMoveScreenSpace)
+            ? raw : NativeInputModeIds.NormalizeIsometricMoveMode(raw);
     }
 
     private static ushort ReadUnclaimedControllerDpadMove(in NativeGameActionContext context)
@@ -226,8 +282,7 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         return MapScreenAxes(up, down, left, right, rotate45: false);
     }
 
-    private static void ApplyQuickActionShortcuts(
-        ReadOnlySpan<string> activeActions, string dpadMode, in NativeGameActionContext context, ref ushort orMask)
+    private static void ApplyControllerQuickActions(string dpadMode, in NativeGameActionContext context, ref ushort orMask)
     {
         if (dpadMode == NativeInputModeIds.ControllerDpadQuickActions && context.GamepadButtonsMask != 0)
         {
@@ -238,16 +293,6 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
             if ((claimed & 4) == 0 && HasGamepadCode(gp, GamepadBindingCode.DPadLeft)) orMask |= PadSelect;
             if ((claimed & 8) == 0 && HasGamepadCode(gp, GamepadBindingCode.DPadRight)) orMask |= PadStart;
         }
-        ApplyExplicitQuickActionsOnly(activeActions, allowLegacyDpadAliases: true, ref orMask);
-    }
-
-    private static void ApplyExplicitQuickActionsOnly(ReadOnlySpan<string> activeActions, bool allowLegacyDpadAliases, ref ushort orMask)
-    {
-        if (!allowLegacyDpadAliases) return;
-        if (Contains(activeActions, "callMount")) orMask |= PadL2;
-        if (Contains(activeActions, "callCompanion")) orMask |= PadL1;
-        if (Contains(activeActions, "journal")) orMask |= PadStart;
-        if (Contains(activeActions, "map")) orMask |= PadSelect;
     }
 
     private static ushort MapKbmMaskDirection(byte kbmMask, string isoMode)
@@ -283,12 +328,6 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         else if (stickMoving && !secondaryActive) clearMask |= PadCircle;
     }
 
-    private static ushort MapKbmDirection(ReadOnlySpan<string> activeActions, string isoMode)
-        => MapScreenAxes(
-            Contains(activeActions, "moveUp"), Contains(activeActions, "moveDown"),
-            Contains(activeActions, "moveLeft"), Contains(activeActions, "moveRight"),
-            rotate45: isoMode != NativeInputModeIds.IsometricMoveScreenSpace);
-
     private static ushort MapScreenAxes(bool up, bool down, bool left, bool right, bool rotate45)
     {
         int x = (right ? 1 : 0) - (left ? 1 : 0);
@@ -301,16 +340,37 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         return mask;
     }
 
-    private static ushort MapAnalogStick(in NativeGameActionContext context, out float magSq)
+    private static ushort MapAnalogStick(
+        in NativeGameActionContext context, out float magSq,
+        ref float? innerOpt, ref float? outerOpt, out float sx, out float sy, out bool rescaled)
     {
-        if (!context.ControllerConnected) { magSq = 0f; return 0; }
-        float lx = context.RawLeftStickX, ly = context.RawLeftStickY;
-        magSq = (lx * lx) + (ly * ly);
+        if (!context.ControllerConnected) { magSq = 0f; sx = 0f; sy = 0f; rescaled = false; return 0; }
+        float rawX = context.RawLeftStickX, rawY = context.RawLeftStickY;
+        float rawMagSq = (rawX * rawX) + (rawY * rawY);
+        if (!(rawMagSq > 0.0025f) || !float.IsFinite(rawMagSq))
+        {
+            magSq = 0f; sx = 0f; sy = 0f; rescaled = true;
+            return 0;
+        }
+        innerOpt = ReadPercentOption(in context, "stickDeadzoneInnerPercent");
+        outerOpt = ReadPercentOption(in context, "stickDeadzoneOuterPercent");
+        float inner = (innerOpt ?? 25f) / 100f;
+        float outer = (outerOpt ?? 95f) / 100f;
+        (sx, sy) = ComputeRescaledAnalogVector(rawX, rawY, inner, outer);
+        rescaled = true;
+        magSq = (sx * sx) + (sy * sy);
+        if (magSq <= 0f) return 0;
         ushort mask = 0;
-        if (ly < -StickDeadzone) mask |= PadUp; else if (ly > StickDeadzone) mask |= PadDown;
-        if (lx < -StickDeadzone) mask |= PadLeft; else if (lx > StickDeadzone) mask |= PadRight;
+        if (sy < -0.10f) mask |= PadUp; else if (sy > 0.10f) mask |= PadDown;
+        if (sx < -0.10f) mask |= PadLeft; else if (sx > 0.10f) mask |= PadRight;
         return mask;
     }
+
+    private static float? ReadPercentOption(in NativeGameActionContext context, string key) =>
+        context.ModuleOptions is { Count: > 0 } opts && opts.TryGetValue(key, out string? raw) && !string.IsNullOrWhiteSpace(raw) &&
+        float.TryParse(raw, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float parsed) &&
+        float.IsFinite(parsed)
+            ? parsed : null;
 
     private static bool Contains(ReadOnlySpan<string> span, string actionId)
     {
@@ -319,20 +379,11 @@ public sealed class Slus01115NativeActionHook : INativeGameActionHook
         return false;
     }
 
-    private static bool ContainsAny(ReadOnlySpan<string> span, string a, string b)
-        => Contains(span, a) || Contains(span, b);
+    private static bool ContainsAny(ReadOnlySpan<string> span, string a, string b) => Contains(span, a) || Contains(span, b);
+    private static bool ContainsAny(ReadOnlySpan<string> span, string a, string b, string c, string d) =>
+        Contains(span, a) || Contains(span, b) || Contains(span, c) || Contains(span, d);
 
-    private static Func<PsxCpu, int, (byte LeftX, byte LeftY, byte RightX, byte RightY)>? CreateAxesAccessor()
-    {
-        MethodInfo? mi = typeof(PsxCpu).GetMethod(
-            "GetControllerAxes",
-            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public,
-            null,
-            [typeof(int)],
-            null);
-        return mi?.CreateDelegate<Func<PsxCpu, int, (byte LeftX, byte LeftY, byte RightX, byte RightY)>>();
-    }
-
-    private static bool ContainsAny(ReadOnlySpan<string> span, string a, string b, string c, string d)
-        => Contains(span, a) || Contains(span, b) || Contains(span, c) || Contains(span, d);
+    private static Func<PsxCpu, int, (byte LeftX, byte LeftY, byte RightX, byte RightY)>? CreateAxesAccessor() =>
+        typeof(PsxCpu).GetMethod("GetControllerAxes", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, [typeof(int)], null)
+            ?.CreateDelegate<Func<PsxCpu, int, (byte LeftX, byte LeftY, byte RightX, byte RightY)>>();
 }

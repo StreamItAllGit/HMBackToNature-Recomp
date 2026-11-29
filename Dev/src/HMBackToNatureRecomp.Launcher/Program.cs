@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Launcher.Program
-// @purpose: Slim offline MeadowValley BackToEarth (SlateOne) 04 Recomp v0.4.0 launcher resolving .recomp cartridge, canonical config/settings.json, save migration, and reSlate 0.3.x runtime.
+// @purpose: Slim offline MeadowValley BackToEarth (SlateOne) 04 Recomp v0.5.0 launcher resolving .recomp cartridge, canonical config/settings.json, save migration, and reSlate 0.4.x runtime.
 // @depends-on: System.Reflection, System.Runtime.InteropServices, Foundation.Core, reStation.Contracts, reStation.Core
 // @exports: Program
 
@@ -95,7 +95,7 @@ internal static class Program
                 }
                 try { DiscManifestMigrator.MigrateIfNeeded(env.DataDirectory, m => log.Info("MIGRATE", m), m => log.Warn("MIGRATE", m)); }
                 catch (Exception dex) when (dex is IOException or UnauthorizedAccessException or InvalidOperationException) { log.Warn("MIGRATE", dex.Message); }
-                SaveMigrationHelper.MigrateLegacySavesAndMemcardsIfNeeded(env.DataDirectory, m => log.Info("MIGRATE", m), m => log.Warn("MIGRATE", m));
+                SaveMigrationHelper.MigrateLegacySavesAndMemcardsIfNeeded(env.DataDirectory, options.SaveDir, m => log.Info("MIGRATE", m), m => log.Warn("MIGRATE", m));
                 LauncherContainmentAndModule.TryRunOptInLegacyMigration(env.DataDirectory, options, log);
             }
 

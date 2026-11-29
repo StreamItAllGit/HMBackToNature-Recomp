@@ -1,516 +1,341 @@
 {
-    "schemaVersion":  1,
-    "consumer":  "HMBackToNature-Recomp",
-    "targetVersion":  "0.4.0",
-    "sdks":  {
-                 "Foundation":  {
-                                    "version":  "0.5.5",
-                                    "manifest":  "Foundation\\sdk-manifest.json",
-                                    "files":  [
-                                                  "Foundation.Automation.deps.json",
-                                                  "Foundation.Automation.dll",
-                                                  "Foundation.Automation.xml",
-                                                  "Foundation.Core.deps.json",
-                                                  "Foundation.Core.dll",
-                                                  "Foundation.Core.xml",
-                                                  "Foundation.Installer.deps.json",
-                                                  "Foundation.Installer.dll",
-                                                  "Foundation.Installer.xml",
-                                                  "Foundation.Launcher.deps.json",
-                                                  "Foundation.Launcher.dll",
-                                                  "Foundation.Launcher.xml",
-                                                  "Foundation.Retro.deps.json",
-                                                  "Foundation.Retro.dll",
-                                                  "Foundation.Retro.xml",
-                                                  "Foundation.Server.deps.json",
-                                                  "Foundation.Server.dll",
-                                                  "Foundation.Server.xml",
-                                                  "Foundation.Sidecars.deps.json",
-                                                  "Foundation.Sidecars.dll",
-                                                  "Foundation.Sidecars.xml",
-                                                  "Foundation.UI.deps.json",
-                                                  "Foundation.UI.dll",
-                                                  "Foundation.UI.xml",
-                                                  "LICENSE",
-                                                  "sdk-manifest.json",
-                                                  "WebAssets\\foundation-shell.ts",
-                                                  "WebAssets\\foundation-terminal.css",
-                                                  "WebAssets\\foundation-terminal.js",
-                                                  "WebAssets\\foundation-tokens.css",
-                                                  "WebAssets\\index.ts",
-                                                  "WebAssets\\package.json",
-                                                  "WebAssets\\components\\CoexistenceWarningBanner.tsx",
-                                                  "WebAssets\\components\\GlobalTerminalDrawer.tsx",
-                                                  "WebAssets\\components\\HybridPathPicker.tsx",
-                                                  "WebAssets\\components\\ModalDialog.tsx",
-                                                  "WebAssets\\components\\ResponsiveTable.tsx",
-                                                  "WebAssets\\components\\SchemaSettingsRenderer.tsx",
-                                                  "WebAssets\\components\\SidebarNavRail.tsx",
-                                                  "WebAssets\\components\\StyledTooltip.tsx",
-                                                  "WebAssets\\components\\TerminalToolbarAndFilters.tsx",
-                                                  "WebAssets\\components\\UniversalDataTable.tsx",
-                                                  "WebAssets\\components\\terminalDrawerCore.ts",
-                                                  "foundation_core\\__init__.py",
-                                                  "foundation_core\\automation.py",
-                                                  "foundation_core\\cli.py",
-                                                  "foundation_core\\crash_dumper.py",
-                                                  "foundation_core\\db.py",
-                                                  "foundation_core\\locks.py",
-                                                  "foundation_core\\logging.py",
-                                                  "foundation_core\\pseudo_registry.py",
-                                                  "foundation_core\\pyproject.toml",
-                                                  "foundation_core\\sandbox_seam.py",
-                                                  "foundation_core\\settings.py",
-                                                  "tools\\ExeboxStreamHelpers.ps1",
-                                                  "tools\\build_release_universal.py",
-                                                  "tools\\exebox_stream.py",
-                                                  "tools\\notion_task_helper.py",
-                                                  "tools\\run_sandbox_e2e.py",
-                                                  "tools\\sandbox_ctl.py",
-                                                  "tools\\sync_foundation_sdk.py"
-                                              ],
-                                    "artifactSha256":  {
-                                                           "Foundation.Automation.deps.json":  {
-                                                                                                   "sha256":  "ca281b6876fd6db6a14e16787d699d2598fcd95c34dd83bce0a661cc35e8aa96",
-                                                                                                   "sizeBytes":  8651
-                                                                                               },
-                                                           "Foundation.Automation.dll":  {
-                                                                                             "sha256":  "adc84cc16272c1f2c2a3f91d5a856c2b9a4628191ef57f837abc3245a0020e33",
-                                                                                             "sizeBytes":  59904
-                                                                                         },
-                                                           "Foundation.Automation.xml":  {
-                                                                                             "sha256":  "db6cc42681ac9128792ac7f8c41903413f6abed198470a1552e9f4049c523ca1",
-                                                                                             "sizeBytes":  1903
-                                                                                         },
-                                                           "Foundation.Core.deps.json":  {
-                                                                                             "sha256":  "10bc32e7e2bbaf6ffd4acf52bfd4aae228ca7e660a94040df6e84e03e66f3414",
-                                                                                             "sizeBytes":  8523
-                                                                                         },
-                                                           "Foundation.Core.dll":  {
-                                                                                       "sha256":  "d482063c1b9cd127610c10e613e8ffdfc47cca018d0f9cf35efe316ab958e3bf",
-                                                                                       "sizeBytes":  182784
-                                                                                   },
-                                                           "Foundation.Core.xml":  {
-                                                                                       "sha256":  "74c7f613d729bdaad8938ee457ceea830db202bb4a58d875f585e437f8647043",
-                                                                                       "sizeBytes":  15330
-                                                                                   },
-                                                           "Foundation.Installer.deps.json":  {
-                                                                                                  "sha256":  "664ccb65131e022738438ee6df7ebbd58e538305a09c08b4fc989aa5a7f460d2",
-                                                                                                  "sizeBytes":  8218
-                                                                                              },
-                                                           "Foundation.Installer.dll":  {
-                                                                                            "sha256":  "d8def7509b0373c76033ec4b425453993c6e86f13519d712a067e052ba654121",
-                                                                                            "sizeBytes":  221696
-                                                                                        },
-                                                           "Foundation.Installer.xml":  {
-                                                                                            "sha256":  "70e5dc0edf69872a2e5c242776050c91d58b4f2960b59f9e3f07476ef1f97ae6",
-                                                                                            "sizeBytes":  10943
-                                                                                        },
-                                                           "Foundation.Launcher.deps.json":  {
-                                                                                                 "sha256":  "e4c3543920fbad7373c8ce606b6e5e27672606ed66dee364e9f9370bb98c296b",
-                                                                                                 "sizeBytes":  449
-                                                                                             },
-                                                           "Foundation.Launcher.dll":  {
-                                                                                           "sha256":  "32ccc2c0af89563e2715d0df31e2e0022b46e3996e626d32085ad3a49e7c1fb1",
-                                                                                           "sizeBytes":  13824
-                                                                                       },
-                                                           "Foundation.Launcher.xml":  {
-                                                                                           "sha256":  "19541bbd30e84911b71cac0ae9c06d588838bc3c976ff4a640b1e465ceed2709",
-                                                                                           "sizeBytes":  144
-                                                                                       },
-                                                           "Foundation.Retro.deps.json":  {
-                                                                                              "sha256":  "becabff83885c5a652e7d95b8456ccb87190cb1063169ffdd5a28e263786e3d7",
-                                                                                              "sizeBytes":  8925
-                                                                                          },
-                                                           "Foundation.Retro.dll":  {
-                                                                                        "sha256":  "d6b2d7c2a8081342db8eb00620bdb6d430d8f502a0fabaeac6b58ed2c34e9086",
-                                                                                        "sizeBytes":  137216
-                                                                                    },
-                                                           "Foundation.Retro.xml":  {
-                                                                                        "sha256":  "24fd2df57edb249b5b12cc9d7ed869ce780f53d72686ab0139270fcc5f9ba930",
-                                                                                        "sizeBytes":  7514
-                                                                                    },
-                                                           "Foundation.Server.deps.json":  {
-                                                                                               "sha256":  "ebdf355683b2a95250e4dada21f38c09049a1227bd7ba6d387789e767d2f0950",
-                                                                                               "sizeBytes":  8928
-                                                                                           },
-                                                           "Foundation.Server.dll":  {
-                                                                                         "sha256":  "5a0d172a5d8fea73aad0fe6413528e122189ad34659e5825416b4ae77409a6ec",
-                                                                                         "sizeBytes":  21504
-                                                                                     },
-                                                           "Foundation.Server.xml":  {
-                                                                                         "sha256":  "1043b7f32843b2c366787f4e175c5b2ff0f6903e20b3728398e0c6bac19215b6",
-                                                                                         "sizeBytes":  142
-                                                                                     },
-                                                           "Foundation.Sidecars.deps.json":  {
-                                                                                                 "sha256":  "a5385009383f3608833ba2725952e4722fd94a72234e00f7a03175e9427630bf",
-                                                                                                 "sizeBytes":  9376
-                                                                                             },
-                                                           "Foundation.Sidecars.dll":  {
-                                                                                           "sha256":  "434f562824f29378e84a5deff774926f7c21b176baf2fc08cbb2a938b470880d",
-                                                                                           "sizeBytes":  59392
-                                                                                       },
-                                                           "Foundation.Sidecars.xml":  {
-                                                                                           "sha256":  "b413109f458b78c798741fdfc9e9c1dc5e458da67f79827627511889cdfe08b4",
-                                                                                           "sizeBytes":  144
-                                                                                       },
-                                                           "Foundation.UI.deps.json":  {
-                                                                                           "sha256":  "d2c2e81d95a1fee995c9259a033269691d3eeccf6a3535daf8980564c3e6c2bf",
-                                                                                           "sizeBytes":  8197
-                                                                                       },
-                                                           "Foundation.UI.dll":  {
-                                                                                     "sha256":  "3df154830a96f920d5138175f1fd1f0bc130287375b21d86d1555bccc58eb213",
-                                                                                     "sizeBytes":  17920
-                                                                                 },
-                                                           "Foundation.UI.xml":  {
-                                                                                     "sha256":  "f2bb572915452b15d995bce42b5c0686e34a57a6a5f1221e0509ba8b200ea647",
-                                                                                     "sizeBytes":  2609
-                                                                                 },
-                                                           "LICENSE":  {
-                                                                           "sha256":  "278d2ec1c7112547362de458f1bf95b623a60a5e43038dd3dfb16d769c6968c5",
-                                                                           "sizeBytes":  1068
-                                                                       },
-                                                           "sdk-manifest.json":  {
-                                                                                     "sha256":  "9c1d97b537823550ceff71b239646617d471a57686502210bbee55569b315c93",
-                                                                                     "sizeBytes":  11013
-                                                                                 },
-                                                           "WebAssets\\foundation-shell.ts":  {
-                                                                                                  "sha256":  "a32df661652742e6db718ac47ac0fad179c7d1c61465ef7691cc4cdb113bd5d9",
-                                                                                                  "sizeBytes":  2145
-                                                                                              },
-                                                           "WebAssets\\foundation-terminal.css":  {
-                                                                                                      "sha256":  "58b460f6cad5f6793989af0619845706e682cd8c285934b22d0396a2e395909e",
-                                                                                                      "sizeBytes":  8014
-                                                                                                  },
-                                                           "WebAssets\\foundation-terminal.js":  {
-                                                                                                     "sha256":  "262804774891c13c8578bc56538909bea4d51ceb53b20ac67a1b9c27bb3b337d",
-                                                                                                     "sizeBytes":  19417
-                                                                                                 },
-                                                           "WebAssets\\foundation-tokens.css":  {
-                                                                                                    "sha256":  "42496210f1938513294679ec6e6dad82b25a4a69c79e96ffcfff81475729ad8a",
-                                                                                                    "sizeBytes":  2837
-                                                                                                },
-                                                           "WebAssets\\index.ts":  {
-                                                                                       "sha256":  "28f04a713c3531b019e8569facb4f6c143c12a7f3ed6cb087dab1048180739c6",
-                                                                                       "sizeBytes":  2405
-                                                                                   },
-                                                           "WebAssets\\package.json":  {
-                                                                                           "sha256":  "a644760eac3e5e2796f4a0a6974536cdbbe6b2899e4a74d497aa25c78f7565cf",
-                                                                                           "sizeBytes":  460
-                                                                                       },
-                                                           "WebAssets\\components\\CoexistenceWarningBanner.tsx":  {
-                                                                                                                       "sha256":  "745ce5b760b48dd1659184bf0c6bd8f45e7f0d47e387d23638a0310f4e70b56d",
-                                                                                                                       "sizeBytes":  4757
-                                                                                                                   },
-                                                           "WebAssets\\components\\GlobalTerminalDrawer.tsx":  {
-                                                                                                                   "sha256":  "ceb1bf6e7bb57238df2ca4e5f9c6f9682bbe02ca0579a39a4b8cee05413c9aa9",
-                                                                                                                   "sizeBytes":  15385
-                                                                                                               },
-                                                           "WebAssets\\components\\HybridPathPicker.tsx":  {
-                                                                                                               "sha256":  "c1b1dffc6ecef468e38585768c7dc0ff1924534068484e5f247590f598a9ecda",
-                                                                                                               "sizeBytes":  7780
-                                                                                                           },
-                                                           "WebAssets\\components\\ModalDialog.tsx":  {
-                                                                                                          "sha256":  "a239e5dad7b9263f266acbc85964d9b22c4f35ecbaf0215f2226169868063586",
-                                                                                                          "sizeBytes":  4273
-                                                                                                      },
-                                                           "WebAssets\\components\\ResponsiveTable.tsx":  {
-                                                                                                              "sha256":  "09e29a437738f1ff82595fdc14ef5cddc6b4f8cfcf78a7a0626c1d6b768f6bbf",
-                                                                                                              "sizeBytes":  1241
-                                                                                                          },
-                                                           "WebAssets\\components\\SchemaSettingsRenderer.tsx":  {
-                                                                                                                     "sha256":  "934db24f5ac9d45bb5cd879008fcdaf3488d88c96203affb919239702ee5af72",
-                                                                                                                     "sizeBytes":  5381
-                                                                                                                 },
-                                                           "WebAssets\\components\\SidebarNavRail.tsx":  {
-                                                                                                             "sha256":  "eb46390723d233423c447020ebd643f3320c241698a5bd670fd245f28dfe4d39",
-                                                                                                             "sizeBytes":  4529
-                                                                                                         },
-                                                           "WebAssets\\components\\StyledTooltip.tsx":  {
-                                                                                                            "sha256":  "ee386d5ba4c03f4bdd2893da8c7ad23145db44f642c6edbcfcbab65017b5b04c",
-                                                                                                            "sizeBytes":  3635
-                                                                                                        },
-                                                           "WebAssets\\components\\TerminalToolbarAndFilters.tsx":  {
-                                                                                                                        "sha256":  "dad284d6c9dc9c750419ec057df96516fb12cbbf675424936f7cedacfac5f799",
-                                                                                                                        "sizeBytes":  11218
-                                                                                                                    },
-                                                           "WebAssets\\components\\UniversalDataTable.tsx":  {
-                                                                                                                 "sha256":  "0289ce3a374adae2b5cc337c209eeac130a0aff2ed5878d3def3a0788140b76b",
-                                                                                                                 "sizeBytes":  7825
-                                                                                                             },
-                                                           "WebAssets\\components\\terminalDrawerCore.ts":  {
-                                                                                                                "sha256":  "2c31d8da88703969119fb99ae6b156d2c819b84905f2647a54210991e2385973",
-                                                                                                                "sizeBytes":  6439
-                                                                                                            },
-                                                           "foundation_core\\__init__.py":  {
-                                                                                                "sha256":  "0d5b94289f839509dc9b2a16dc5cbe1da69a5165725b1c99d6cebfb7d4f3bd23",
-                                                                                                "sizeBytes":  4310
-                                                                                            },
-                                                           "foundation_core\\automation.py":  {
-                                                                                                  "sha256":  "594cdd182d46261fef45247ff59ea1b3f2b0c5791f9220341468c2913b811538",
-                                                                                                  "sizeBytes":  14383
-                                                                                              },
-                                                           "foundation_core\\cli.py":  {
-                                                                                           "sha256":  "ef87409a306ca5fb22271215c7acd48f89b4d47bb3d00374151e963b9467ef2b",
-                                                                                           "sizeBytes":  3093
-                                                                                       },
-                                                           "foundation_core\\crash_dumper.py":  {
-                                                                                                    "sha256":  "34ee4a982efeffb9de52ea301eb7a080825bce587166c7fa03d4f291a8d33962",
-                                                                                                    "sizeBytes":  8413
-                                                                                                },
-                                                           "foundation_core\\db.py":  {
-                                                                                          "sha256":  "bb8d9fa3bd3fda53b0182da043d1bc3a22b4c36d8d9ccf9d7dceb058c09ae321",
-                                                                                          "sizeBytes":  8108
-                                                                                      },
-                                                           "foundation_core\\locks.py":  {
-                                                                                             "sha256":  "4c1e81e0498140c837643b4962ee56c6661d2e15ba9b0a943188ca2b7c456441",
-                                                                                             "sizeBytes":  10009
-                                                                                         },
-                                                           "foundation_core\\logging.py":  {
-                                                                                               "sha256":  "3564b8d1878a4a507aa2a8f1356077eee7521ffd9e6fbcf8c564fc71d07eb7c3",
-                                                                                               "sizeBytes":  4496
-                                                                                           },
-                                                           "foundation_core\\pseudo_registry.py":  {
-                                                                                                       "sha256":  "f323932a502c5ea1f3ef3385cdd976d67503dab276c5d6ff0491fac7dce0338d",
-                                                                                                       "sizeBytes":  16160
-                                                                                                   },
-                                                           "foundation_core\\pyproject.toml":  {
-                                                                                                   "sha256":  "b192de482b7ffadbdd2f973f60124c5a9455547e8fcf8cec040a8c87f3317b4c",
-                                                                                                   "sizeBytes":  429
-                                                                                               },
-                                                           "foundation_core\\sandbox_seam.py":  {
-                                                                                                    "sha256":  "a7ce7f99795e89531495191c48296ee23f9f4bb967949454022e215679a4c739",
-                                                                                                    "sizeBytes":  20410
-                                                                                                },
-                                                           "foundation_core\\settings.py":  {
-                                                                                                "sha256":  "554cb74f267c0062dcd5c5daa7c3caf9c41c281ee99924f0197cc4b69c0bfcfc",
-                                                                                                "sizeBytes":  12895
-                                                                                            },
-                                                           "tools\\ExeboxStreamHelpers.ps1":  {
-                                                                                                  "sha256":  "5d8ddb25d81c55beedc19d96c773eec0cc6a0b5ade917243945503c5a83c5eb3",
-                                                                                                  "sizeBytes":  12804
-                                                                                              },
-                                                           "tools\\build_release_universal.py":  {
-                                                                                                     "sha256":  "7a5b990b57d344782cda47a076204dd135ba7a287738b920a76a6fdcf95ab6ed",
-                                                                                                     "sizeBytes":  10887
-                                                                                                 },
-                                                           "tools\\exebox_stream.py":  {
-                                                                                           "sha256":  "4a4ff2d22d63a259f39c08a63d6d33263196a817afcb0baedb7f14ef8b42094d",
-                                                                                           "sizeBytes":  11443
-                                                                                       },
-                                                           "tools\\notion_task_helper.py":  {
-                                                                                                "sha256":  "99826854236e944992a2c48107de771df3d2837e9913a7ed46aaaf8fd732febb",
-                                                                                                "sizeBytes":  3005
-                                                                                            },
-                                                           "tools\\run_sandbox_e2e.py":  {
-                                                                                             "sha256":  "c2607bda270bb8cc6826c48362d11c47829706f258781eade9ed6f583870edca",
-                                                                                             "sizeBytes":  20927
-                                                                                         },
-                                                           "tools\\sandbox_ctl.py":  {
-                                                                                         "sha256":  "09447f928b4cbc70ba78a4349be6a4cd17a4a476a81e4a302f5d5f4d804e9b4b",
-                                                                                         "sizeBytes":  21521
-                                                                                     },
-                                                           "tools\\sync_foundation_sdk.py":  {
-                                                                                                 "sha256":  "1c97a196acce78c916995a5bff8a00527c1be3906341bb4b76549e7ff31f8dd6",
-                                                                                                 "sizeBytes":  10151
-                                                                                             }
-                                                       }
-                                },
-                 "reEngine":  {
-                                  "version":  "0.5.0",
-                                  "manifest":  "reEngine\\sdk-manifest.json",
-                                  "files":  [
-                                                "LICENSE",
-                                                "SDL3.dll",
-                                                "THIRDPARTY_LICENSES.txt",
-                                                "reEngine.Core.deps.json",
-                                                "reEngine.Core.dll",
-                                                "reEngine.Core.xml",
-                                                "reEngine.Host.deps.json",
-                                                "reEngine.Host.dll",
-                                                "reEngine.Host.xml",
-                                                "sdk-manifest.json"
-                                            ],
-                                  "artifactSha256":  {
-                                                         "LICENSE":  {
-                                                                         "sha256":  "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
-                                                                         "sizeBytes":  16726
-                                                                     },
-                                                         "SDL3.dll":  {
-                                                                          "sha256":  "08a8ae941e6fcb14a2ca15fffb4b93732f0f81d965978871141d89c48ecfcfe3",
-                                                                          "sizeBytes":  3121664
-                                                                      },
-                                                         "THIRDPARTY_LICENSES.txt":  {
-                                                                                         "sha256":  "b19ef07f6dcd728c2d976942f0089c2a1d8729e54c2df846caef76a49f208608",
-                                                                                         "sizeBytes":  1571
-                                                                                     },
-                                                         "reEngine.Core.deps.json":  {
-                                                                                         "sha256":  "b6d8fb1540a7643d2670ae4904130cfea8f350e1d0c947a1612fc60f511d1614",
-                                                                                         "sizeBytes":  1211
-                                                                                     },
-                                                         "reEngine.Core.dll":  {
-                                                                                   "sha256":  "028658afac94e06f0a99978c14a364c13bfd7b6e6655bf2092842b49fb27578c",
-                                                                                   "sizeBytes":  225792
-                                                                               },
-                                                         "reEngine.Core.xml":  {
-                                                                                   "sha256":  "02ea8c89d181443b02944809fca8e556efe966ea69491e505d8e302de5a9078d",
-                                                                                   "sizeBytes":  93521
-                                                                               },
-                                                         "reEngine.Host.deps.json":  {
-                                                                                         "sha256":  "85f0052695deefe261d930fe27671ebfd57c5e91fe4c356333be34831a170ffc",
-                                                                                         "sizeBytes":  5472
-                                                                                     },
-                                                         "reEngine.Host.dll":  {
-                                                                                   "sha256":  "07c98e6dc842562b12200e328872fbeefcb2c5c63013743a4549d88c31b65973",
-                                                                                   "sizeBytes":  257536
-                                                                               },
-                                                         "reEngine.Host.xml":  {
-                                                                                   "sha256":  "ea9e48c32d2100c15021f70ddfcc01d009ac3ebc287af4ef33f6e4c89ffe800b",
-                                                                                   "sizeBytes":  91688
-                                                                               },
-                                                         "sdk-manifest.json":  {
-                                                                                   "sha256":  "99f21236016973efa5d8ec6cc8bfcc09e30a9f1f50cd592f6d08b87d22cab1c0",
-                                                                                   "sizeBytes":  2977
-                                                                               }
-                                                     }
-                              },
-                 "reSlate":  {
-                                 "version":  "0.3.3",
-                                 "manifest":  "reSlate\\sdk-manifest.json",
-                                 "files":  [
-                                               "engine.manifest.json",
-                                               "Foundation.Core.dll",
-                                               "Foundation.Retro.dll",
-                                               "LICENSE",
-                                               "README.md",
-                                               "reEngine.Core.dll",
-                                               "reEngine.Host.dll",
-                                               "reSlate.Compiler.deps.json",
-                                               "reSlate.Compiler.dll",
-                                               "reSlate.Compiler.exe",
-                                               "reSlate.Compiler.runtimeconfig.json",
-                                               "reSlate.Decomp.deps.json",
-                                               "reSlate.Decomp.dll",
-                                               "reSlate.Decomp.xml",
-                                               "reSlate.Player.deps.json",
-                                               "reSlate.Player.dll",
-                                               "reSlate.Player.exe",
-                                               "reSlate.Player.runtimeconfig.json",
-                                               "reStation.Contracts.deps.json",
-                                               "reStation.Contracts.dll",
-                                               "reStation.Contracts.xml",
-                                               "reStation.Core.deps.json",
-                                               "reStation.Core.dll",
-                                               "sdk-manifest.json",
-                                               "SDL3.dll",
-                                               "SDL3-CS.dll"
-                                           ],
-                                 "artifactSha256":  {
-                                                        "engine.manifest.json":  {
-                                                                                     "sha256":  "ac5b2d3bfeae26a05a1d9da60821f3031f314abdd3fc99de87e27233e76e60a9",
-                                                                                     "sizeBytes":  753
-                                                                                 },
-                                                        "Foundation.Core.dll":  {
-                                                                                    "sha256":  "f59a274b99f8567ff0cff35fe52538c23efcdfa557977a38cba94b0669b8427b",
-                                                                                    "sizeBytes":  159744
-                                                                                },
-                                                        "Foundation.Retro.dll":  {
-                                                                                     "sha256":  "e844e8d7963b29fd1ec6f5be73f72fad78433e14155151851e4605166410383d",
-                                                                                     "sizeBytes":  137216
-                                                                                 },
-                                                        "LICENSE":  {
-                                                                        "sha256":  "9221c2f936159b8446d329249fb4c0f25be510f447383a0f13336ac7985668a3",
-                                                                        "sizeBytes":  17099
-                                                                    },
-                                                        "README.md":  {
-                                                                          "sha256":  "65bcd92bce275d74e042719d5ecf144757e6277ce5aa18addb0843a2433407ad",
-                                                                          "sizeBytes":  14212
-                                                                      },
-                                                        "reEngine.Core.dll":  {
-                                                                                  "sha256":  "028658afac94e06f0a99978c14a364c13bfd7b6e6655bf2092842b49fb27578c",
-                                                                                  "sizeBytes":  225792
-                                                                              },
-                                                        "reEngine.Host.dll":  {
-                                                                                  "sha256":  "07c98e6dc842562b12200e328872fbeefcb2c5c63013743a4549d88c31b65973",
-                                                                                  "sizeBytes":  257536
-                                                                              },
-                                                        "reSlate.Compiler.deps.json":  {
-                                                                                           "sha256":  "bf88ed3ae508edd6c90f559a11deaef758d80e990ecfc705cc9e830e524a8630",
-                                                                                           "sizeBytes":  2757
-                                                                                       },
-                                                        "reSlate.Compiler.dll":  {
-                                                                                     "sha256":  "6c04db0bae226ccb87481959bf437481318dac6e72cf68dc4781a207d9b2d8ae",
-                                                                                     "sizeBytes":  131584
-                                                                                 },
-                                                        "reSlate.Compiler.exe":  {
-                                                                                     "sha256":  "85c400d0e994f9b4456999ef3a3e867dc5466d6ac87c623334ca24597483010b",
-                                                                                     "sizeBytes":  153408
-                                                                                 },
-                                                        "reSlate.Compiler.runtimeconfig.json":  {
-                                                                                                    "sha256":  "28329cf08f6505e73806b17558b187c02f0c1c516fe47ebfb7a013d082aaa306",
-                                                                                                    "sizeBytes":  340
-                                                                                                },
-                                                        "reSlate.Decomp.deps.json":  {
-                                                                                         "sha256":  "1c36c653ec4e119524c1e53c9d53361a2f400f2e25d29f3b478387050b0b1f0e",
-                                                                                         "sizeBytes":  1952
-                                                                                     },
-                                                        "reSlate.Decomp.dll":  {
-                                                                                   "sha256":  "36a26bbaf66309537444ec7f04432ed7a5add0b5ac1610c80149a51be949f7e3",
-                                                                                   "sizeBytes":  262144
-                                                                               },
-                                                        "reSlate.Decomp.xml":  {
-                                                                                   "sha256":  "90594a94cdfe64e5b7b68b7f6c89a65bac5bf21960d93db432f661ba9900c2bf",
-                                                                                   "sizeBytes":  128435
-                                                                               },
-                                                        "reSlate.Player.deps.json":  {
-                                                                                         "sha256":  "fe7ca07e38a49de89430deb3dc97d1c96674ff1634b9b25bfb6f0abe377ce633",
-                                                                                         "sizeBytes":  3514
-                                                                                     },
-                                                        "reSlate.Player.dll":  {
-                                                                                   "sha256":  "ffe20e012bb1fe924923d2c0bb9f842bd46c663a65d1e8d1119b602736241771",
-                                                                                   "sizeBytes":  237568
-                                                                               },
-                                                        "reSlate.Player.exe":  {
-                                                                                   "sha256":  "2e890bdf5548242699c85760846691f9247316426ef2326bf3f8e5f261c1cf68",
-                                                                                   "sizeBytes":  210240
-                                                                               },
-                                                        "reSlate.Player.runtimeconfig.json":  {
-                                                                                                  "sha256":  "ca1a6b5b185174698e0f5f9ae732ad3d2d3ed5b122ed666f35cc214283e83b7f",
-                                                                                                  "sizeBytes":  397
-                                                                                              },
-                                                        "reStation.Contracts.deps.json":  {
-                                                                                              "sha256":  "b6cd5478d259939ebec8358dcb9be7b6b594b50a26991dddd9da7f36edd98b90",
-                                                                                              "sizeBytes":  1590
-                                                                                          },
-                                                        "reStation.Contracts.dll":  {
-                                                                                        "sha256":  "bcad862ffaea3b09b7fa84e78dcef7b8452b10dae72304de79f71b29a6229832",
-                                                                                        "sizeBytes":  62464
-                                                                                    },
-                                                        "reStation.Contracts.xml":  {
-                                                                                        "sha256":  "c280cebb5d716b5fb99f0b222fb7b1d10c45acde969e279e15acb277d86288fa",
-                                                                                        "sizeBytes":  78767
-                                                                                    },
-                                                        "reStation.Core.deps.json":  {
-                                                                                         "sha256":  "942897f0274b0063b18d85347ddf3c5b54fbe59af761cc815d9eab2486059cff",
-                                                                                         "sizeBytes":  2313
-                                                                                     },
-                                                        "reStation.Core.dll":  {
-                                                                                   "sha256":  "98815d05ca525e197620e770b7d260a67ae1569ce13161d5c5a3691d27fa85c3",
-                                                                                   "sizeBytes":  475648
-                                                                               },
-                                                        "sdk-manifest.json":  {
-                                                                                  "sha256":  "4effe8275cb9db827887d00b271eccda3ac99f6aeb0d59249c220b378d1a23d2",
-                                                                                  "sizeBytes":  7404
-                                                                              },
-                                                        "SDL3.dll":  {
-                                                                         "sha256":  "08a8ae941e6fcb14a2ca15fffb4b93732f0f81d965978871141d89c48ecfcfe3",
-                                                                         "sizeBytes":  3121664
-                                                                     },
-                                                        "SDL3-CS.dll":  {
-                                                                            "sha256":  "6a2a6551dfab3083bd65a6aa726516b3d4ab99139d786123a9cdd6d042352591",
-                                                                            "sizeBytes":  363008
-                                                                        }
-                                                    }
-                             }
-             }
+    "schemaVersion": 1,
+    "consumer": "HMBackToNature-Recomp",
+    "targetVersion": "0.5.0",
+    "sdks": {
+        "Foundation": {
+            "version": "0.6.0",
+            "manifest": "Foundation\\sdk-manifest.json",
+            "files": [
+                "Foundation.Automation.deps.json",
+                "Foundation.Automation.dll",
+                "Foundation.Automation.xml",
+                "Foundation.Core.deps.json",
+                "Foundation.Core.dll",
+                "Foundation.Core.xml",
+                "Foundation.Installer.deps.json",
+                "Foundation.Installer.dll",
+                "Foundation.Installer.xml",
+                "Foundation.Launcher.deps.json",
+                "Foundation.Launcher.dll",
+                "Foundation.Launcher.xml",
+                "Foundation.Retro.deps.json",
+                "Foundation.Retro.dll",
+                "Foundation.Retro.xml",
+                "Foundation.Server.deps.json",
+                "Foundation.Server.dll",
+                "Foundation.Server.xml",
+                "Foundation.Sidecars.deps.json",
+                "Foundation.Sidecars.dll",
+                "Foundation.Sidecars.xml",
+                "Foundation.UI.deps.json",
+                "Foundation.UI.dll",
+                "Foundation.UI.xml",
+                "LICENSE",
+                "sdk-manifest.json"
+            ],
+            "artifactSha256": {
+                "Foundation.Automation.deps.json": {
+                    "sha256": "ceb765c06222341931aa7cb522bf055b6b466f25f87c8dcf04ccb900a9b9bdfe",
+                    "sizeBytes": 8651
+                },
+                "Foundation.Automation.dll": {
+                    "sha256": "0ebe80b151979b566d46aeda3bcf89f37d8c74b91f717ae67608cd63751ad99a",
+                    "sizeBytes": 59904
+                },
+                "Foundation.Automation.xml": {
+                    "sha256": "db6cc42681ac9128792ac7f8c41903413f6abed198470a1552e9f4049c523ca1",
+                    "sizeBytes": 1903
+                },
+                "Foundation.Core.deps.json": {
+                    "sha256": "f92681e0b754c52f2540af5ce3d01760fdbd8120e7bb8e0ccdbdbc23b3447bd5",
+                    "sizeBytes": 8523
+                },
+                "Foundation.Core.dll": {
+                    "sha256": "6ea162e1b03a55f62d187c0da2ea5903bbaae042758e2fab9c5d475ec6fda4ba",
+                    "sizeBytes": 240128
+                },
+                "Foundation.Core.xml": {
+                    "sha256": "f86f61fb3fd7166d2c9fcfe6408aa1bb1d8ce2ad26fd54d3b746e37e6f70d143",
+                    "sizeBytes": 20108
+                },
+                "Foundation.Installer.deps.json": {
+                    "sha256": "cb5d000fdb1e74b771ce80cde3542713da46d004b95e0efd6d3dfbddb6ee188b",
+                    "sizeBytes": 8948
+                },
+                "Foundation.Installer.dll": {
+                    "sha256": "ea28ab492b78452e8809248c65cd46182e2be958a9221410e81fe29dc6c7a5d5",
+                    "sizeBytes": 324096
+                },
+                "Foundation.Installer.xml": {
+                    "sha256": "a1e01c0a9bd07d87d0d8f95888fa389efecf5d8d5e1dffb21dda45de409400d8",
+                    "sizeBytes": 16689
+                },
+                "Foundation.Launcher.deps.json": {
+                    "sha256": "addeb4082fbc22981334c30bc1801518d58018a7a7047bebfbc827a4ff4d8cdf",
+                    "sizeBytes": 449
+                },
+                "Foundation.Launcher.dll": {
+                    "sha256": "aaa547d2ba4f1c3a7ccc2dea0fa07f24caaf9b305ecfa5fe8a3e9ec488e69b83",
+                    "sizeBytes": 82944
+                },
+                "Foundation.Launcher.xml": {
+                    "sha256": "d6020f1fd638756b7c40fe2210ea49cab796cba3da1b21e4e2ff5f2e7d931038",
+                    "sizeBytes": 2909
+                },
+                "Foundation.Retro.deps.json": {
+                    "sha256": "3ffa37204dee77fcb849b8ba247876264ad419cd1c480e0566968d7a8e41dea7",
+                    "sizeBytes": 8925
+                },
+                "Foundation.Retro.dll": {
+                    "sha256": "503bce851d3bd27f86e900bce6740c7d9781c177e88f6b5eaba173edc0be01f4",
+                    "sizeBytes": 137216
+                },
+                "Foundation.Retro.xml": {
+                    "sha256": "24fd2df57edb249b5b12cc9d7ed869ce780f53d72686ab0139270fcc5f9ba930",
+                    "sizeBytes": 7514
+                },
+                "Foundation.Server.deps.json": {
+                    "sha256": "42378dad01a5cb6c3123b122336be6457f8ab63ab8f8d02211e6bf25e838f340",
+                    "sizeBytes": 8928
+                },
+                "Foundation.Server.dll": {
+                    "sha256": "40ab136498d659378a41e64724389ad50086fe1ce3266e040437cb9cc164cce9",
+                    "sizeBytes": 21504
+                },
+                "Foundation.Server.xml": {
+                    "sha256": "1043b7f32843b2c366787f4e175c5b2ff0f6903e20b3728398e0c6bac19215b6",
+                    "sizeBytes": 142
+                },
+                "Foundation.Sidecars.deps.json": {
+                    "sha256": "07380e58e3f0e4a61abf69d269a5a6969e5df126e7f1ccf0c7281a518ab7b859",
+                    "sizeBytes": 9376
+                },
+                "Foundation.Sidecars.dll": {
+                    "sha256": "e0f483a7006e367cff5e304e26a6f3e05a4786838ba449f98e85ce1dfc2418ce",
+                    "sizeBytes": 59392
+                },
+                "Foundation.Sidecars.xml": {
+                    "sha256": "b413109f458b78c798741fdfc9e9c1dc5e458da67f79827627511889cdfe08b4",
+                    "sizeBytes": 144
+                },
+                "Foundation.UI.deps.json": {
+                    "sha256": "f8a7c2ba4f6c8d98e7a82885eb9b80523a7cd46a65e54fc1a8e9bf7ffb439473",
+                    "sizeBytes": 8197
+                },
+                "Foundation.UI.dll": {
+                    "sha256": "5b9ca18a393246040877a5db806160d3662fa526d720c26a30c29a7aaf9e173a",
+                    "sizeBytes": 30720
+                },
+                "Foundation.UI.xml": {
+                    "sha256": "f2bb572915452b15d995bce42b5c0686e34a57a6a5f1221e0509ba8b200ea647",
+                    "sizeBytes": 2609
+                },
+                "LICENSE": {
+                    "sha256": "278d2ec1c7112547362de458f1bf95b623a60a5e43038dd3dfb16d769c6968c5",
+                    "sizeBytes": 1068
+                },
+                "sdk-manifest.json": {
+                    "sha256": "0a30e037182b81ec8f77f3fe6109dfb101ff5520b7978fc35967c69b1eeee620",
+                    "sizeBytes": 12102
+                }
+            }
+        },
+        "reEngine": {
+            "version": "0.7.0",
+            "manifest": "reEngine\\sdk-manifest.json",
+            "files": [
+                "LICENSE",
+                "SDL3.dll",
+                "THIRDPARTY_LICENSES.txt",
+                "reEngine.Core.deps.json",
+                "reEngine.Core.dll",
+                "reEngine.Core.xml",
+                "reEngine.Host.deps.json",
+                "reEngine.Host.dll",
+                "reEngine.Host.xml",
+                "sdk-manifest.json"
+            ],
+            "artifactSha256": {
+                "LICENSE": {
+                    "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+                    "sizeBytes": 16726
+                },
+                "SDL3.dll": {
+                    "sha256": "08a8ae941e6fcb14a2ca15fffb4b93732f0f81d965978871141d89c48ecfcfe3",
+                    "sizeBytes": 3121664
+                },
+                "THIRDPARTY_LICENSES.txt": {
+                    "sha256": "b19ef07f6dcd728c2d976942f0089c2a1d8729e54c2df846caef76a49f208608",
+                    "sizeBytes": 1571
+                },
+                "reEngine.Core.deps.json": {
+                    "sha256": "a0d88eec36bf5934c478bc58886b75e3143399b456e793cf05d81a66e8b548af",
+                    "sizeBytes": 1211
+                },
+                "reEngine.Core.dll": {
+                    "sha256": "1b6555179a2f8080fe405e37b7f024c8e5fae9571bcdfd41fe63433e5539bead",
+                    "sizeBytes": 286208
+                },
+                "reEngine.Core.xml": {
+                    "sha256": "402d9ea70413930ed0dc2e9d430fe0f1c55c5776c395238ad094c7c24f17a66c",
+                    "sizeBytes": 139796
+                },
+                "reEngine.Host.deps.json": {
+                    "sha256": "65046d7358cc093ed36e4389a2de79bd9e045fbe4ec61f83b73297ddcbbb261a",
+                    "sizeBytes": 5472
+                },
+                "reEngine.Host.dll": {
+                    "sha256": "c14cddc4932fbe0471d9bf79cd24edf4a9f7a35e19d8c3776f68363c085418f8",
+                    "sizeBytes": 539136
+                },
+                "reEngine.Host.xml": {
+                    "sha256": "e3c75fe2c85a4d4ab5d3a11d70db68f50a86f9aaf309e24a0465b9f34a3cbe09",
+                    "sizeBytes": 163851
+                },
+                "sdk-manifest.json": {
+                    "sha256": "a75822494eb1b91814a7f166c196a413c431581a7411b8284d3382ad594ee6e8",
+                    "sizeBytes": 2979
+                }
+            }
+        },
+        "reSlate": {
+            "version": "0.4.0",
+            "manifest": "reSlate\\sdk-manifest.json",
+            "files": [
+                "Foundation.Core.dll",
+                "Foundation.Retro.dll",
+                "LICENSE",
+                "README.md",
+                "SDL3-CS.dll",
+                "SDL3.dll",
+                "engine.manifest.json",
+                "reEngine.Core.dll",
+                "reEngine.Host.dll",
+                "reSlate.Compiler.deps.json",
+                "reSlate.Compiler.dll",
+                "reSlate.Compiler.exe",
+                "reSlate.Compiler.runtimeconfig.json",
+                "reSlate.Decomp.deps.json",
+                "reSlate.Decomp.dll",
+                "reSlate.Decomp.xml",
+                "reSlate.Player.deps.json",
+                "reSlate.Player.dll",
+                "reSlate.Player.exe",
+                "reSlate.Player.runtimeconfig.json",
+                "reStation.Contracts.deps.json",
+                "reStation.Contracts.dll",
+                "reStation.Contracts.xml",
+                "reStation.Core.deps.json",
+                "reStation.Core.dll",
+                "sdk-manifest.json"
+            ],
+            "artifactSha256": {
+                "Foundation.Core.dll": {
+                    "sha256": "6ea162e1b03a55f62d187c0da2ea5903bbaae042758e2fab9c5d475ec6fda4ba",
+                    "sizeBytes": 240128
+                },
+                "Foundation.Retro.dll": {
+                    "sha256": "503bce851d3bd27f86e900bce6740c7d9781c177e88f6b5eaba173edc0be01f4",
+                    "sizeBytes": 137216
+                },
+                "LICENSE": {
+                    "sha256": "9221c2f936159b8446d329249fb4c0f25be510f447383a0f13336ac7985668a3",
+                    "sizeBytes": 17099
+                },
+                "README.md": {
+                    "sha256": "3e6ea92678d0fb3ae8914c8bd6c9eb85f73131b4fa5d003b6c53ace06cf59d04",
+                    "sizeBytes": 16763
+                },
+                "SDL3-CS.dll": {
+                    "sha256": "6a2a6551dfab3083bd65a6aa726516b3d4ab99139d786123a9cdd6d042352591",
+                    "sizeBytes": 363008
+                },
+                "SDL3.dll": {
+                    "sha256": "08a8ae941e6fcb14a2ca15fffb4b93732f0f81d965978871141d89c48ecfcfe3",
+                    "sizeBytes": 3121664
+                },
+                "engine.manifest.json": {
+                    "sha256": "f107bc22770dcb3aa21eaed24754ad092e1a8648fccffe8e20792d4d51101bf8",
+                    "sizeBytes": 797
+                },
+                "reEngine.Core.dll": {
+                    "sha256": "1b6555179a2f8080fe405e37b7f024c8e5fae9571bcdfd41fe63433e5539bead",
+                    "sizeBytes": 286208
+                },
+                "reEngine.Host.dll": {
+                    "sha256": "c14cddc4932fbe0471d9bf79cd24edf4a9f7a35e19d8c3776f68363c085418f8",
+                    "sizeBytes": 539136
+                },
+                "reSlate.Compiler.deps.json": {
+                    "sha256": "a38143e600224cf483648140df715762428f980904aafacc0417d4239d944e5d",
+                    "sizeBytes": 2757
+                },
+                "reSlate.Compiler.dll": {
+                    "sha256": "27aadeff3287e739ccba8e3302ad8cde86910836b59c1ac38d3cafb01f6c1e20",
+                    "sizeBytes": 142336
+                },
+                "reSlate.Compiler.exe": {
+                    "sha256": "86dad5d7b3e2d3a2fcbf74d86b4d2a1eda333a181e72896785eaaf1237e7db65",
+                    "sizeBytes": 153408
+                },
+                "reSlate.Compiler.runtimeconfig.json": {
+                    "sha256": "28329cf08f6505e73806b17558b187c02f0c1c516fe47ebfb7a013d082aaa306",
+                    "sizeBytes": 340
+                },
+                "reSlate.Decomp.deps.json": {
+                    "sha256": "d35c73e953ad70d48c896dabdfe02f3e823ce1b6d2f174fc9b0ef1d9ca2f31a5",
+                    "sizeBytes": 1952
+                },
+                "reSlate.Decomp.dll": {
+                    "sha256": "dbe233ddd56f2309901cd8f869b3b6f3aa57f46b760b630cd68a6c1d9df4fc31",
+                    "sizeBytes": 263168
+                },
+                "reSlate.Decomp.xml": {
+                    "sha256": "90594a94cdfe64e5b7b68b7f6c89a65bac5bf21960d93db432f661ba9900c2bf",
+                    "sizeBytes": 128435
+                },
+                "reSlate.Player.deps.json": {
+                    "sha256": "d109a0cdedcecc178282331e3432361aef6ae55e3d99aa28de598a6d040f25df",
+                    "sizeBytes": 3514
+                },
+                "reSlate.Player.dll": {
+                    "sha256": "c23d14edaf49fe0ea953cee7930b0037432f04ae690722ef4fc4b0cc875a97f6",
+                    "sizeBytes": 245760
+                },
+                "reSlate.Player.exe": {
+                    "sha256": "d6934e46240d52331bc6413a909cf630b1cbe2785054fb5be863788c9db51bef",
+                    "sizeBytes": 210240
+                },
+                "reSlate.Player.runtimeconfig.json": {
+                    "sha256": "ca1a6b5b185174698e0f5f9ae732ad3d2d3ed5b122ed666f35cc214283e83b7f",
+                    "sizeBytes": 397
+                },
+                "reStation.Contracts.deps.json": {
+                    "sha256": "4f5065abc50325a2feb32795221ece61e615c7a645172c2a298fcdb6e6d52699",
+                    "sizeBytes": 1590
+                },
+                "reStation.Contracts.dll": {
+                    "sha256": "d6f04884429f00a8849ea99d3cc36b85e435b55a02c4eaee1869ff922e589094",
+                    "sizeBytes": 62464
+                },
+                "reStation.Contracts.xml": {
+                    "sha256": "c280cebb5d716b5fb99f0b222fb7b1d10c45acde969e279e15acb277d86288fa",
+                    "sizeBytes": 78767
+                },
+                "reStation.Core.deps.json": {
+                    "sha256": "d0d086897cd7fd48212fe8d98a221d6aaebc09dcd8f5720d5fe8dfba7d370abe",
+                    "sizeBytes": 2313
+                },
+                "reStation.Core.dll": {
+                    "sha256": "c1c64c76e02947e3e2228f91b7ebbc081ab4a2d2e1ece962686e2b2493ff6816",
+                    "sizeBytes": 511488
+                },
+                "sdk-manifest.json": {
+                    "sha256": "315bf8ab1d120b3fbd6f991fdad6027924015a5373c4c91fc45378686a578549",
+                    "sizeBytes": 7403
+                }
+            }
+        }
+    }
 }

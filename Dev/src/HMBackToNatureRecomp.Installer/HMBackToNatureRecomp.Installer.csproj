@@ -3,8 +3,6 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
-    <UseWindowsForms>true</UseWindowsForms>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>MeadowValley-BackToEarth-SlateOne-04-Setup-v$(Version)-win-x64</AssemblyName>
     <RootNamespace>HMBackToNatureRecomp.Installer</RootNamespace>
     <ApplicationTitle>MeadowValley BackToEarth (SlateOne) 04 Recomp Setup</ApplicationTitle>
@@ -13,6 +11,7 @@
 
   <PropertyGroup Condition="'$(Configuration)' == 'Debug' Or '$(HMBTNTestAutomation)' == 'true'">
     <DefineConstants>$(DefineConstants);HMBTN_TEST_AUTOMATION</DefineConstants>
+    <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
 
   <ItemGroup>

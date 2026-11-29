@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Launcher.LauncherLoggerAndRunner
-// @purpose: Suite/engine discovery (reEngine + reSlate v0.3.x with .ready gating & reStation fallback), runtime launching, and missing-engine guidance.
+// @purpose: Suite/engine discovery (reEngine + reSlate v0.4.x with .ready gating & reStation fallback), runtime launching, and missing-engine guidance.
 // @depends-on: System.Diagnostics, System.Runtime.InteropServices, System.Text.Json, Foundation.Core, reEngine.Core, reStation.Contracts, reStation.Core
 // @exports: LauncherLoggerAndRunner
 
@@ -61,7 +61,7 @@ internal static class LauncherLoggerAndRunner
         }
 
         diagnostic = $"Unable to locate compatible {manifest.EngineId} ({track} >= {minVerStr}) runtime offline. " +
-                     "Install reEngine v0.3.x + reSlate v0.3.x under %LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine\\, " +
+                     "Install reEngine v0.7.0 + reSlate v0.4.0 under %LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine\\, " +
                      "or pass --engine-dir <dir>, --engines-root <dir>, --reengine-dir <dir>, or --suite-dir <dir>.";
         return null;
     }

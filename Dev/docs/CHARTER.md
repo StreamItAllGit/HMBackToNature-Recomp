@@ -1,14 +1,14 @@
 # Project Charter: MeadowValley BackToEarth (SlateOne) 04 Recomp
 
 **Status:** Active  
-**Last Updated:** 2026-11-28  
+**Last Updated:** 2026-11-29  
 **Primary Audience:** Players running their own legally owned North American `SLUS-01115` disc copy through clean-room native builds, plus contributors extending presentation, controls, and automated tests
 
 ---
 
 ## 1. Core Identity & Mission
 
-**MeadowValley BackToEarth (SlateOne) 04 Recomp** (`HMBackToNature-Recomp`) is a clean-room `.NET 8.0` static recompilation game module, slim launcher, and 4-pillar Windows installer targeting the North American `SLUS-01115` PlayStation release on [`reSlate`](https://github.com/StreamItAllGit/reSlate) and [`reEngine`](https://github.com/StreamItAllGit/reEngine).
+**MeadowValley BackToEarth (SlateOne) 04 Recomp** (`HMBackToNature-Recomp`) is a clean-room `.NET 8.0` static recompilation game module, slim launcher, and 4-pillar Windows pure Win32 installer targeting the North American `SLUS-01115` 32-bit console (`SlateOne`) release on [`reSlate`](https://github.com/StreamItAllGit/reSlate) and [`reEngine`](https://github.com/StreamItAllGit/reEngine).
 
 It exists to run `SLUS-01115` natively on modern PCs using locally compiled AOT assemblies from user-supplied retail media while keeping simulation gameplay rules 100% faithful to retail hardware.
 
@@ -36,7 +36,7 @@ Success means pure simulation parity alongside modern desktop comfort—multi-ba
 - **No Regional Variants or Standalone Ports Here:** Regional editions and any separate native engine rewrite remain outside this repository.
 
 ### Ecosystem Ownership Seams
-- **`HMBackToNature-Recomp` owns:** `SLUS-01115` clean-room module manifest and AOT recipe, `A_FILE` partition reader, dual-slot overlay tracker, `SmartIsometricViewportPolicy`, `60–240+ Hz` camera/actor sub-tick smoothing, `Slus01115CutsceneSkipHook`, `HdTexturePackShield`, Schema B controls, slim launcher, and Setup wizard.
+- **`HMBackToNature-Recomp` owns:** `SLUS-01115` clean-room module manifest and AOT recipe, `A_FILE` partition reader, dual-slot overlay tracker, `Slus01115PureStaticReadiness` (`14/14` pure-static verification), `Slus01115TraceParityVerifier`, `SmartIsometricViewportPolicy`, `60–240+ Hz` camera/actor sub-tick smoothing, `Slus01115CutsceneSkipHook`, `HdTexturePackShield`, `360°` analog deadzone + `Slus01115HapticRumbleController`, Schema B controls, slim launcher, and pure Win32 Setup wizard.
 - **`reSlate` & `reEngine` own:** Shared `R3000A` + `GTE` lifting, local AOT compilation, `OpenGL`/`Vulkan`/`ParallelCpu`/`Software` backends, `HostViewportGeometry`, `SubTickInterpolationSdk`, `HdTexturePackStore`, SPU/CD-ROM/BIOS HLE, and SDL3 host windowing.
 - **`Foundation` owns:** Containment (`AppEnvironment`), installer runtime plumbing, sandbox testing seams, and diagnostics.
 

@@ -1,12 +1,12 @@
 # Operations Playbook — Timed Input Storyboards & Control Memory (`HMBackToNature-Recomp`)
 
-Companion flat Manual Shelf playbook ([Standard 02 §4.10–§4.11](../../../_DevBible/02_UNIT_TESTING.md), [Standard 16 §3.5](../../../_DevBible/16_PROJECT_DOCUMENTATION.md)) capturing calibrated input mechanics, coordinate axes, hold minimums, and proven Timed Input Storyboards for `MeadowValley-BackToEarth-SlateOne-04`.
+Companion operations playbook capturing calibrated input mechanics, coordinate axes, hold minimums, and proven Timed Input Storyboards for `MeadowValley-BackToEarth-SlateOne-04`.
 
 ---
 
 ## 1. Farmhouse Coordinate & Screen-to-World Axis Mapping
 
-Harvest Moon: Back to Nature renders the farmhouse (`ov = 0x0E, map = 2`) at a 45-degree isometric camera angle where world coordinates `(X, Z)` are tracked at PS1 RAM `0x80071B00` (word `0` = `X`, word `2` = `Z`):
+Harvest Moon: Back to Nature renders the farmhouse (`ov = 0x0E, map = 2`) at a 45-degree isometric camera angle where world coordinates `(X, Z)` are tracked at guest SlateOne RAM `0x80071B00` (word `0` = `X`, word `2` = `Z`):
 
 | Virtual `lstick` Input (`pad:lstick:ax,ay:hold:F`) | Screen Visual Direction | Measured World Delta `(X, Z)` | Notes |
 | :--- | :--- | :--- | :--- |

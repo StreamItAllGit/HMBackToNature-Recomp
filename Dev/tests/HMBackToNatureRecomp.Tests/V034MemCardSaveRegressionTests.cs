@@ -41,14 +41,14 @@ public sealed class V034MemCardSaveRegressionTests : IDisposable
     }
 
     [Fact]
-    public void BundledSdkVersions_Match040_033_050()
+    public void BundledSdkVersions_Match050_040_070()
     {
-        Assert.Equal("0.4.0", Slus01115ModuleConstants.Version);
-        Assert.Equal("0.3.3", Slus01115ModuleConstants.EngineVersion);
-        Assert.Equal("0.3.3", ReStationEngineInfo.Version);
-        Assert.Equal("0.3.3", InstallerBootstrapHelper.BundledReSlateVersion);
-        Assert.Equal("0.5.0", ReEnginePackagingConstants.Version);
-        Assert.Equal("0.5.0", InstallerBootstrapHelper.BundledReEngineVersion);
+        Assert.Equal("0.5.0", Slus01115ModuleConstants.Version);
+        Assert.Equal("0.4.0", Slus01115ModuleConstants.EngineVersion);
+        Assert.Equal("0.4.0", ReStationEngineInfo.Version);
+        Assert.Equal("0.4.0", InstallerBootstrapHelper.BundledReSlateVersion);
+        Assert.Equal("0.7.0", ReEnginePackagingConstants.Version);
+        Assert.Equal("0.7.0", InstallerBootstrapHelper.BundledReEngineVersion);
     }
 
     [Fact]

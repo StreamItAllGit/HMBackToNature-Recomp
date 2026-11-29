@@ -191,7 +191,7 @@ function Assert-InstallerPurity([string]$InstallerExe) {
     $raw = [System.IO.File]::ReadAllBytes($InstallerExe)
     $ascii = [System.Text.Encoding]::ASCII.GetString($raw)
     $utf16 = [System.Text.Encoding]::Unicode.GetString($raw, 0, $raw.Length - ($raw.Length % 2))
-    foreach ($tok in @("Foundation.Automation", "InstallerAutomationHook")) {
+    foreach ($tok in @("System.Windows.Forms", "Foundation.UI", "Foundation.Automation", "InstallerAutomationHook")) {
         if ($ascii.IndexOf($tok, [System.StringComparison]::OrdinalIgnoreCase) -ge 0 -or
             $utf16.IndexOf($tok, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
             throw "Release installer purity violation in '$InstallerExe': found '$tok'."
@@ -216,12 +216,12 @@ function Build-EndUserDocMap([string]$RootDir, [string]$DevDir, [string]$Version
     $rawNotes = (@'
 # MeadowValley BackToEarth (SlateOne) 04 Recomp - Release v__VER__
 
-Clean-room SLUS-01115 PS1 static recompilation module on `reEngine v0.5.0` + `reSlate v0.3.3` (`AllowAutoStart = false`, zero retail assets).
+Clean-room SLUS-01115 SlateOne (`MIPS32 R3000A`) static recompilation module on `reEngine v0.7.0` + `reSlate v0.4.0` (`AllowAutoStart = false`, pure Win32 Setup, zero retail assets).
 
 ## Highlights
-- **Bundled `reSlate v0.3.3` + `reEngine v0.5.0` Stack:** Unlocks hardware `Vulkan`, deterministic `ParallelCpu`, `Native PAR` / `4:3` / `Square Int` / `Native Fit` / `16:9 Hor+` / `21:9 Hor+` aspect modes, `Overscan Crop`, audio-safe `Fast-Forward` (`F6`, `2x–4x`, `xaDrops == 0`), `Cutscene Skip` (`F7`), and `<dataDir>\hdpacks\` texture overrides alongside `v0.3.4` BIOS `A0:0x1A` diary save fixes.
-- **Smart Isometric `16:9`/`21:9` Framing & `4:3` HUD Pin:** Widens outdoor isometric gameplay scenes cleanly while clamping compact `<= 320 px` indoor rooms, `480i` screens, fades, and modal menus to `4:3` and pinning HUD/dialogue regions to the centered `4:3` safe zone.
-- **`60–240+ Hz` Camera & Actor Smoothing + `p11_animl` Shield:** Interpolates `HmCameraIsoState`, farmer, chicken coop, and barn/NPC positions with `480i` + Fast-Forward suppression and zero guest RAM write mutations, adds scene-guarded `ISkipCutsceneHook`, and shields dynamic `p11_animl` (`x >= 0x140`) VRAM uploads in `<dataDir>\hdpacks\`.
+- **Pure Win32 Setup & `0.4.x` / `0.7.0` Lockstep:** Eliminated legacy desktop GUI dependencies from Release installer and launcher binaries while upgrading onto `reSlate v0.4.0`, `reEngine v0.7.0`, and `Foundation v0.6.0`.
+- **100% Pure Static Overlays & Multi-Scene Trace Parity:** Certifies full overlay readiness (`isPureStaticReady = true`, zero interpreter/JIT fallback dispatch) and verifies multi-scene parity across Title, Interior, Outdoor Farm, and Year-3 Credits.
+- **360-Degree Analog Deadzone, Rumble & Isolated Dual-Slot Saves:** Smooth configurable inner/outer radial deadzones, zero-RAM-mutation controller vibration, and `--save-dir` isolated Slot 1 / Slot 2 memory card + quick-save persistence alongside Smart Isometric `16:9`/`21:9` framing, `60–240+ Hz` smoothing, Cutscene Skip (`F7`), and `<dataDir>\hdpacks\`.
 '@).Replace('__VER__', $Version)
     return [ordered]@{
         "README.md"        = Ensure-HmbnLicenseAndLegalSection (Sanitize-MarkdownForEndUser ($guideSections -join "`r`n`r`n"))

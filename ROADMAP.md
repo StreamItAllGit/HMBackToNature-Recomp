@@ -1,11 +1,10 @@
 # MeadowValley BackToEarth (SlateOne) 04 Recomp — Strategic Roadmap
 
-Current baseline: **v0.4.0 (Public Beta)** | Active target: **v0.5.0** | North Star: **v1.0.0 Confirmed Gold -> v2.0.0 Summit** | See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
+Current baseline: **v0.5.0 (Enhanced RC)** | Active target: **v1.0.0 (Confirmed Gold)** | North Star: **v1.0.0 Confirmed Gold -> v2.0.0 Summit** | See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
 
 ```mermaid
 flowchart LR
-    V032["v0.1.0 - v0.4.0 (Shipped)\nLocal AOT, Diary Saves, Vulkan/ParallelCpu, Smart Wide, 60-240+ Hz & hdpacks"] --> V050["v0.5.0 (Enhanced RC)\n100% Pure Static, Trace Parity, Rumble, Slot 1/2 Saves & 10-Fixture Suite"]
-    V050 --> V100["v1.0.0 (Confirmed Gold)\nFull Playthrough Sign-Off (SLUS-01115)"]
+    V050["v0.1.0 - v0.5.0 (Shipped)\nPure Win32 Setup, Pure Static 14/14, Trace Parity, Rumble, Isolated Saves & 10-Fixture RC"] --> V100["v1.0.0 (Active Target)\nFull Playthrough Sign-Off (SLUS-01115)"]
     V100 --> V200["v2.0.0 (Summit)\n10-Platform Save Portability & First-Party Achievements"]
 ```
 
@@ -19,25 +18,16 @@ Deliver a **100% Pure Simulation + Presentation Modernization** clean-room `Slat
 
 ---
 
-## 2. Active In-Dev Milestone (`v0.5.0` — 100% Pure Static Execution, Trace Parity, Rumble & Isolated `.mcr` Saves)
+## 2. Active In-Dev Milestone (`v1.0.0` — Confirmed Gold, `win-x64`)
 
-**Cornerstone Theme:** Reach 100% pure static overlay execution and full-campaign Enhanced Release Candidate readiness on `reSlate v0.4.0` + `reEngine v0.4.0+`:
+**Cornerstone Theme:** Complete human-verified Year-1 through Year-3 playthrough certification on `reSlate v1.0.0` + `reEngine v1.0.0`:
 
-- [ ] **Standard 18 `/define` Gate & Config Hygiene (`MV-501`):** Register `isRumbleEnabled`, `rumbleIntensityPercent`, and `analogDeadzonePercent` (plus optional save/memcard keys) before coding, splitting cohesive config domains cleanly when total `settings.json` keys exceed `30`.
-- [ ] **100% Pure Static Execution & `D4b` Trace Parity (`MV-502`):** Eliminate every remaining runtime JIT/threaded-IR/interpreter dispatch across `SLUS_011.15` and all `13` overlays (`isPureStaticReady = true`, `jit=0, threadedIr=0, interp=0`) and cross-check multi-scene execution traces against upstream `MeadowValley-BackToEarth-SlateOne-04-Decomp`.
-- [ ] **`360°` Analog Deadzone, Haptic Rumble & Isolated Dual-Slot `.mcr` + `uStation` (`MV-503`):** Add `0x5C..0xA4` analog deadzone and `0x42–0x4D` haptic rumble (zero guest RAM writes), wire `--save-dir` + `uStation --open --wait` bounded teardown, and certify isolated Slot 1 (`bu00:`) / Slot 2 (`bu10:`) `BASLUS-01115` `.mcr` save/reload alongside `4` core oracle scenes and Year-3 evaluation/credits.
-- [ ] **10-Fixture Tri-Backend RC Certification & Stage 2 E2E (`MV-504`):** Clear all `10/10` automated certification fixtures across `opengl`, `vulkan`, and `parallelCpu` alongside 4-drive Stage 2 Sandbox E2E (`hostDiffCount = 0`).
-
-> [!NOTE]
-> `v0.4.0` is finalized locally (`113/113` unit tests, `42/42` E2E surfaces verified) and staged for maintainer review (`requireHumanReviewBeforePush: true`). Major and minor version bumps (`0.4.0 -> 0.5.0 -> 1.0.0`) require explicit maintainer approval.
+- [ ] **Full Year-1..Year-3 Playthrough Certification (`MV-1001`):** Verify the full North American `SLUS-01115` campaign from Spring Year 1 through Year-3 evaluation, credits roll, and `Party Picture` save flag on desktop `win-x64`.
+- [ ] **Confirmed Gold GA Distribution (`MV-1002`):** Ship the signed 7-file `v1.0.0` GA distribution (`Setup.exe`, `Portable.zip`, end-user guides, release notes, changelog, and `SHA256SUMS.txt`).
 
 ---
 
-## 3. Upcoming Milestones (`v1.0.0` -> `v2.0.0`)
-
-### `v1.0.0` — Confirmed Gold (`win-x64`)
-- **Cornerstone Theme:** Final human-verified Gold certification on `reSlate v1.0.0` + `reEngine v1.0.0`.
-- **Deliverables:** All automated checks from `v0.5.0` plus an explicit full-playthrough sign-off (`Spring Year 1` through `Year 3` evaluation, credits roll, and `Party Picture` save flag on North American `SLUS-01115`), shipped as a GA 7-file distribution.
+## 3. Upcoming Milestones (`v2.0.0`)
 
 ### `v2.0.0` — 10-Platform Summit & First-Party Achievements (`recomp-achievements`)
 - **Cornerstone Theme:** Portable multi-OS rollout and clean-room achievement tracking on `reEngine v2.0.0` + `reSlate v2.0.0`.
@@ -47,6 +37,7 @@ Deliver a **100% Pure Simulation + Presentation Modernization** clean-room `Slat
 
 ## 4. Completed Milestones
 
+- [x] **`v0.5.0` (2026-11-29 — Pure Win32 Setup, `100%` Pure Static `14/14` Readiness, Multi-Scene Trace Parity, `360°` Analog Rumble, Isolated `.mcr` & `10`-Fixture RC):** Upgraded onto `Foundation v0.6.0` + `reEngine v0.7.0` + `reSlate v0.4.0`; migrated Setup onto pure Win32 (`WizardControl` / `InstallerWizardForm.RunDialog()` + `MessageBoxW`, stripping `System.Windows.Forms` and `Foundation.UI` from Release binaries); added `Slus01115PureStaticReadiness` (`14/14` `isPureStaticReady = true`, `jit=0, threadedIr=0, interp=0`), `Slus01115TraceParityVerifier` (`4` oracle scenes incl. Year-3 credits), `360°` radial analog deadzone (`0x5C..0xA4`) + zero-RAM `Slus01115HapticRumbleController` (`0x42–0x4D`), fail-closed `--save-dir` dual-slot `bu00:`/`bu10:` `.mcr` + `.rst` isolation, `--open` / `uStation` CLI parity (`--rumble`/`--no-rumble`, `--cdda-volume`, `--pad1-type`, `--pad2-type`, `--fullscreen`/`--window`, `--overscan`, `--audio-driver`, `--promote-profile`, `--require-pure-static`), `SettingsMigrator` + `7` `ControlOptions`, `131/131` Release & Debug `/warnaserror` tests (`0` warnings), `10/10` tri-backend certification fixtures, and `T5` pre-package CLI + Win32 Wizard Stage 2 E2E (`0` open reports). ([Notes](CHANGELOG.md#050---2026-11-29))
 - [x] **`v0.4.0` (2026-11-28 — Shared Host GPU, Smart Isometric `16:9`/`21:9`, `60–240+ Hz`, Fast-Forward / Cutscene Skip & `hdpacks\`):** Upgraded onto `reSlate v0.3.3` + `reEngine v0.5.0` + `Foundation v0.5.5`, enabling shared `Vulkan` & bit-exact `ParallelCpu` rendering, `SmartIsometricViewportPolicy` (`<= 320 px` indoor clamp, `4:3` HUD pin, `480i`/fade/modal fallback), live `60–240+ Hz` camera/farmer/coop/barn sub-tick smoothing with `4KB` dirty-page bitmask rollback (`0` RAM violations), audio-safe `Fast-Forward` (`F6`) & `ISkipCutsceneHook` (`F7`), `<dataDir>\hdpacks\` (`HdTexturePackShield` + `p11_animl` protection), `CHARTER.md` + `.github/` templates, `113/113` Release + Debug `/warnaserror` unit tests (`0` warnings), Stage 2 4-drive Sandbox (`12/12` in `9.994s`), and `42/42 VERIFIED` Live Tri-Backend E2E surfaces (`OpenGL`, `ParallelCpu`, `Vulkan`, `Test Q`, `Test G` `2.72s`). ([Notes](CHANGELOG.md#040---2026-11-28))
 - [x] **`v0.3.4` (2026-11-23 — Diary Save Fix `A0:0x1A` & Warm Launch `< 3s`):** Upgraded onto `reSlate v0.3.2` + `reEngine v0.5.0` + `Foundation v0.5.5`, fixed BIOS `A0:0x1A` `strncpy` for `BASLUS-01115-FARM0..3` diary saves, skipped redundant warm `.7z` extraction (`2.72–2.74s`), and certified real bedside `Diary 2` save/reload (`106/106` Release & Debug tests). ([Notes](CHANGELOG.md#034---2026-11-23))
 

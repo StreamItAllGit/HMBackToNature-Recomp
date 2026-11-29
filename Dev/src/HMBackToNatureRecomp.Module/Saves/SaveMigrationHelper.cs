@@ -4,6 +4,9 @@
 // @exports: SaveMigrationReport, SaveMigrationHelper
 
 using Foundation.Core;
+#if !HMBTN_LAUNCHER_INTERNAL
+using reStation.Core.Bios;
+#endif
 
 #if HMBTN_LAUNCHER_INTERNAL
 namespace HMBackToNatureRecomp.Launcher.Saves;
@@ -34,20 +37,40 @@ static class SaveMigrationHelper
     private const string LegacyModuleId = "hmbacktonature-recomp";
     private const string SerialNumber = "SLUS-01115";
 
-    /// <summary>Non-destructively copies legacy .mcr memory cards and .rst quick-saves into canonical v0.3.0 paths when missing.</summary>
+    /// <summary>Non-destructively copies legacy .mcr memory cards and .rst quick-saves into canonical or <paramref name="saveDirOverride"/> paths.</summary>
     public static SaveMigrationReport MigrateLegacySavesAndMemcardsIfNeeded(
-        string dataDir, Action<string>? logInfo = null, Action<string>? logWarn = null)
+        string dataDir, string? saveDirOverride, Action<string>? logInfo = null, Action<string>? logWarn = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDir);
         string resolvedDataDir = Path.GetFullPath(dataDir);
-        string memcardsDir = AppEnvironment.AssertPathContained(Path.Combine(resolvedDataDir, "memcards"), resolvedDataDir);
-        string savesDir = AppEnvironment.AssertPathContained(Path.Combine(resolvedDataDir, "saves"), resolvedDataDir);
+        string baseSaveDir = ResolveBaseSaveDir(resolvedDataDir, saveDirOverride);
+        string memcardsDir = Path.Combine(baseSaveDir, "memcards");
+        string savesDir = Path.Combine(baseSaveDir, "saves");
 
         List<string> warnings = [];
         int copiedMemcards = MigrateMemcards(resolvedDataDir, memcardsDir, savesDir, logInfo, logWarn, warnings);
         int copiedQuickSaves = MigrateQuickSaves(savesDir, logInfo, logWarn, warnings);
         return new SaveMigrationReport(copiedMemcards, copiedQuickSaves, warnings);
     }
+
+    private static string ResolveBaseSaveDir(string resolvedDataDir, string? saveDirOverride)
+    {
+        if (string.IsNullOrWhiteSpace(saveDirOverride)) return resolvedDataDir;
+#if !HMBTN_LAUNCHER_INTERNAL
+        return MemCardMcrStore.ResolveSaveBaseDir(resolvedDataDir, saveDirOverride);
+#else
+        string trimmed = saveDirOverride.Trim();
+        string candidate = Path.IsPathRooted(trimmed)
+            ? Path.GetFullPath(trimmed)
+            : Path.Combine(resolvedDataDir, trimmed);
+        return AppEnvironment.AssertPathContained(candidate, resolvedDataDir);
+#endif
+    }
+
+    /// <summary>Non-destructively copies legacy .mcr memory cards and .rst quick-saves into canonical paths when missing.</summary>
+    public static SaveMigrationReport MigrateLegacySavesAndMemcardsIfNeeded(
+        string dataDir, Action<string>? logInfo = null, Action<string>? logWarn = null) =>
+        MigrateLegacySavesAndMemcardsIfNeeded(dataDir, null, logInfo, logWarn);
 
     private static int MigrateMemcards(
         string resolvedDataDir, string memcardsDir, string savesDir,

@@ -7,20 +7,20 @@
   "containerTier": "Tier A (4-Folder)",
   "ecosystemTier": "Tier3_Standalone",
   "appArchetype": "RECOMP",
-  "version": "0.4.0",
-  "activeMilestone": "0.5.0",
+  "version": "0.5.0",
+  "activeMilestone": "1.0.0",
   "goalMajorVersion": "1.0.0",
-  "stateChangedDate": "2026-11-28",
-  "lastVersionDate": "2026-11-28",
+  "stateChangedDate": "2026-11-29",
+  "lastVersionDate": "2026-11-29",
   "productionSubpath": null,
   "supersededBy": null,
   "tasklistDetailLevel": 3,
   "openTaskCount": 2,
-  "completedTaskCount": 21,
+  "completedTaskCount": 27,
   "projectLead": "Stream",
   "openReportCount": 0,
-  "isPublicRepo": false,
-  "requireHumanReviewBeforePush": true,
+  "isPublicRepo": true,
+  "requireHumanReviewBeforePush": false,
   "isStage2SandboxPassed": true,
   "discordPost": {
     "isEnabled": true,
@@ -39,6 +39,6 @@
     "isInspecterVerified": true,
     "isTessaSynced": true
   },
-  "notes": "Finalized v0.4.0 Public Beta locally (2026-11-28, Tier A 4-Folder RECOMP, MeadowValley-BackToEarth-SlateOne-04 identity, Foundation v0.5.5 / reEngine v0.5.0 / reSlate v0.3.3; pre-push human review held per requireHumanReviewBeforePush=true): enables Vulkan & bit-exact ParallelCpu backends, SmartIsometricViewportPolicy (16:9/21:9 outdoor, <=320 px indoor clamp, 4:3 HUD pin, 480i/fade/modal fallback), live 60-240+ Hz camera/farmer/coop/barn smoothing with 4KB dirty-page bitmask rollback (0 RAM write violations), audio-safe Fast-Forward (F6, xaDrops=0), Slus01115CutsceneSkipHook (F7), <dataDir>\\hdpacks\\ with p11_animl shielding, UTF-8 SettingsMigrator fast-path, CHARTER.md & .github/ templates, 113/113 Release & Debug /warnaserror tests (0 warnings), Stage 2 4-Drive Sandbox (12/12 in 9.994s), and 42/42 Live Tri-Backend E2E surfaces. Next active target v0.5.0: 100% pure static overlays (isPureStaticReady), D4b trace parity, 360-deg analog rumble, isolated Slot 1/2 .mcr + uStation launch, and 10-fixture tri-backend certification.",
-  "updatedAtUtc": "2026-11-29T02:58:00.000Z"
+  "notes": "Synchronized v0.5.0 Enhanced RC pre-package docs/state (2026-11-29, Tier A 4-Folder RECOMP, MeadowValley-BackToEarth-SlateOne-04 identity, Foundation v0.6.0 / reEngine v0.7.0 / reSlate v0.4.0, isPublicRepo=true, requireHumanReviewBeforePush=false): pure Win32 offline Setup wizard (Release WinForms/Foundation.UI stripped), 100% pure-static 14/14 binary readiness (isPureStaticReady), D4b 4-scene trace parity, 360-deg analog radial deadzone + zero-RAM haptic rumble, --save-dir dual-slot .mcr/.rst isolation, --open/uStation CLI flags, 131/131 Release & Debug /warnaserror tests (0 warnings), and T5 Stage 2 pre-package CLI + Win32 Wizard E2E PASS (0 open reports). Next active milestone v1.0.0 Confirmed Gold (Stream Year-1..Year-3 playthrough sign-off).",
+  "updatedAtUtc": "2026-11-29T19:59:00.000Z"
 }

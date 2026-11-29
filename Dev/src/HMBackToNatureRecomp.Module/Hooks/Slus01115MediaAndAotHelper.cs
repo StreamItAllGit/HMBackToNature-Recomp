@@ -45,7 +45,7 @@ public static class Slus01115MediaAndAotHelper
     }
 
     /// <summary>Discovers companion AOT modules in the module's <see cref="AssemblyLoadContext"/> without static pinning and registers them.</summary>
-    public static int RegisterCompanionAotModules(IReStationHost host, AotRecipeSpec? recipe = null)
+    public static int RegisterCompanionAotModules(IReStationHost host, AotRecipeSpec? recipe = null, ICollection<int>? registeredExeIdsOut = null)
     {
         ArgumentNullException.ThrowIfNull(host);
         Assembly entryAsm = typeof(Slus01115MediaAndAotHelper).Assembly;
@@ -62,7 +62,12 @@ public static class Slus01115MediaAndAotHelper
             .OrderBy(m => m is IOverlayRecompModule ? 1 : 0).ThenBy(m => m.ExeId).ThenBy(m => m.TextStart).ToList();
 
         int overlayCount = 0;
-        foreach (IRecompModule module in ordered) { if (module is IOverlayRecompModule) overlayCount++; host.RegisterModule(module); }
+        foreach (IRecompModule module in ordered)
+        {
+            if (module is IOverlayRecompModule) overlayCount++;
+            registeredExeIdsOut?.Add(module.ExeId);
+            host.RegisterModule(module);
+        }
         (host.Cpu as PsxCpu)?.Logger?.Info("AOT", $"Registered {ordered.Count} compiled module(s) ({overlayCount} overlay(s)) from '{companion.GetName().Name}'.");
         return ordered.Count;
     }

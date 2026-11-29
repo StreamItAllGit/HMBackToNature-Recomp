@@ -259,8 +259,10 @@ public sealed class InputProfileAndControlsTests
         Slus01115InputProfile profile = Slus01115InputProfile.Instance;
         using var module = new HMBackToNatureGameModule();
 
-        Assert.Equal(5, profile.ControlOptions.Count);
+        Assert.Equal(7, profile.ControlOptions.Count);
         Assert.Equal(profile.ControlOptions.Count, module.ControlOptions.Count);
+        Assert.Contains(profile.ControlOptions, o => o.OptionId == "stickDeadzoneInnerPercent" && o.DefaultValue == "15");
+        Assert.Contains(profile.ControlOptions, o => o.OptionId == "stickDeadzoneOuterPercent" && o.DefaultValue == "95");
 
         GameControlOptionDescriptor dpadOpt = module.ControlOptions[0];
         Assert.Equal("controllerDpadMode", dpadOpt.OptionId);

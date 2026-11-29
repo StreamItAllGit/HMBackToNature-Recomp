@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Launcher.LauncherHelpText
-// @purpose: Help and version text for the slim MeadowValley BackToEarth (SlateOne) 04 Recomp v0.4.0 launcher.
+// @purpose: Help and version text for the slim MeadowValley BackToEarth (SlateOne) 04 Recomp v0.5.0 launcher.
 // @depends-on: none
 // @exports: LauncherHelpText
 
@@ -8,11 +8,11 @@ namespace HMBackToNatureRecomp.Launcher;
 internal static class LauncherHelpText
 {
     internal const string Usage = """
-        MeadowValley BackToEarth (SlateOne) 04 Recomp v0.4.0 (SLUS-01115 clean-room launcher for reSlate 0.3.x)
+        MeadowValley BackToEarth (SlateOne) 04 Recomp v0.5.0 (SLUS-01115 clean-room launcher for reSlate 0.4.x)
         Usage: MeadowValley-BackToEarth-SlateOne-04.exe [options]
 
         Suite & Engine Routing:
-          --engine-dir <dir>                 Explicit reSlate v0.3.x player directory
+          --engine-dir <dir>                 Explicit reSlate v0.4.x player directory
           --engines-root <dir>               Explicit engines root directory
           --reengine-dir <dir>               Explicit reEngine suite core directory
           --suite-dir <dir>                  Explicit StreamItAll\reEngine suite umbrella directory
@@ -22,15 +22,16 @@ internal static class LauncherHelpText
           --confirm-legacy-cleanup           Allow removing non-user files from migrated legacy folders
 
         Execution & Media:
-          --disc <image>                     Explicit PS1 .cue/.bin/.chd/.iso disc image
+          --disc <image> | --open <image>    Explicit PS1/SlateOne .m3u/.cue/.bin/.chd/.iso disc image
           --preload-media <path>             Explicit preload media file fallback
           --execution-tier <mode>            staticAotOnly | aotWithJitFallback | aotWithThreadedIr | jitBringup | interpreterOracle
-          --jit-bringup                      Enable optional JIT bringup fallback
-          --force-zero-rwx                   Enforce strict zero-RWX execution
-          --backend opengl|vulkan|parallelCpu|software  --require-backend <id>
-          --aspect-mode <nativePar|fourByThree|squareInteger|nativeFit|horPlus16By9|horPlus21By9>
+          --jit-bringup  --force-zero-rwx    Enable JIT fallback / strict zero-RWX execution
+          --promote-profile <json> --require-pure-static  Promote static overlays / fail if fallbacks occur
+          --backend opengl|vulkan|parallelCpu|software  --require-backend <id>  --audio-driver auto|sdl3|null
+          --aspect-mode <nativePar|fourByThree|squareInteger|nativeFit|horPlus16By9|horPlus21By9>  --overscan <l,t,r,b>
           --scale 1|2|4|8  --fps-mode original|enhanced|lockedCap|unlocked  --target-fps <n|unlocked>
-          --vsync [on|off]  --no-vsync  --fast-forward [on|off]  --hd-packs [on|off]  --frames <n>
+          --vsync [on|off]  --no-vsync  --fullscreen  --window  --fast-forward [on|off]  --hd-packs [on|off]
+          --rumble [on|off]  --no-rumble  --cdda-volume <0..1>  --pad1-type <type>  --pad2-type <type>  --frames <n>
 
         Testing, Isolation & Diagnostics (APP_ISOLATED_TEST=1 requires explicit --data-dir):
           --data-dir <dir>  --config <path>  --log-dir <dir>  --save-dir <dir>  --fixture <path>

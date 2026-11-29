@@ -213,7 +213,7 @@ public sealed class ModuleCatalogAndOverlayTests : IDisposable
         Assert.Same(module.SubTickHook, host.ActivePatch);
         Assert.Equal("Harvest Moon Modern PC", module.ProfileDisplayName);
         Assert.Equal(21, module.ModernActions.Count);
-        Assert.Equal(5, module.ControlOptions.Count);
+        Assert.Equal(7, module.ControlOptions.Count);
         Assert.IsAssignableFrom<INativeGameActionHook>(module);
         Assert.IsAssignableFrom<IRecompWidescreenProvider>(module);
         Assert.False(module.IsActiveTrueWidescreenSupported(cpu));

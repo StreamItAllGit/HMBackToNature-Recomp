@@ -217,7 +217,7 @@
   "downstreamProjects": [],
   "upstreamResearchPath": "HarvestMoonBackToNature-PlayStation",
   "$schema": "https://schemas.local/manifest.v2.json",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "researchId": "harvest-moon-back-to-nature-play-station",
   "graduatedFromPath": "R&D/decomps/ps1/harvest-moon-btn",
   "corpusRoot": "Corpus"

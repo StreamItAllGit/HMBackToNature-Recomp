@@ -13,7 +13,7 @@ namespace HMBackToNatureRecomp.Launcher;
 
 internal static partial class LauncherContainmentAndModule
 {
-    private static readonly string[] MediaExtensions = [".cue", ".bin", ".chd", ".iso", ".img", ".pbp", ".zip", ".7z"];
+    private static readonly string[] MediaExtensions = [".m3u", ".cue", ".bin", ".chd", ".iso", ".img", ".pbp", ".zip", ".7z"];
 
     internal static string ResolveModulePackagePath(string baseDir, string? explicitModulePath)
     {

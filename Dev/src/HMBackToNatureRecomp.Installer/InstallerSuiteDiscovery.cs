@@ -133,7 +133,7 @@ internal static class InstallerSuiteDiscovery
         return SemVer.TryParse(fvi.ProductVersion ?? fvi.FileVersion, out version);
     }
 
-    internal static (string? ExePath, SemVer? Version) FindBestInstalledReSlate(IEnumerable<string> roots)
+    internal static (string? ExePath, SemVer? Version) FindBestInstalledReSlate(IEnumerable<string> roots, bool includePriorTracks = false)
     {
         string? bestExe = null;
         SemVer? bestVer = null;
@@ -155,7 +155,9 @@ internal static class InstallerSuiteDiscovery
                     if (leafName.StartsWith(".staging-", StringComparison.OrdinalIgnoreCase)) continue;
                     if (!SemVer.TryParse(leafName, out SemVer v) && !TryReadVersionFromManifest(Path.Combine(sub, "engine.manifest.json"), out v))
                         continue;
-                    if (!EngineTrackMatcher.IsTrackCompatible(InstallerBootstrapHelper.RequiredTrack, v) || !IsReadyEngineDir(sub, v))
+                    bool trackOk = EngineTrackMatcher.IsTrackCompatible(InstallerBootstrapHelper.RequiredTrack, v)
+                        || (includePriorTracks && v.Major == 0 && v.Minor >= 3);
+                    if (!trackOk || !IsReadyEngineDir(sub, v))
                         continue;
                     string? exe = FindPlayerExeInLeaf(sub);
                     if (exe is null) continue;

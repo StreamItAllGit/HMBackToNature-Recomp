@@ -1,13 +1,11 @@
 // @module: HMBackToNatureRecomp.Installer.Program
-// @purpose: 4-pillar Windows Setup/Upgrade/Uninstall host loading declarative installer.manifest.json, optional bundled reEngine v0.5.0 + reSlate v0.3.3, .ready markers, and Debug-only automation hook.
-// @depends-on: System.Drawing, System.Reflection, System.Text, System.Text.Json, System.Windows.Forms, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap
+// @purpose: 4-pillar Windows pure Win32 Setup/Upgrade/Uninstall host loading installer.manifest.json, bundled reEngine v0.7.0 + reSlate v0.4.0, .ready markers, and Debug-only automation hook.
+// @depends-on: System.Reflection, System.Text, System.Text.Json, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap
 // @exports: Program
 
-using System.Drawing;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
-using System.Windows.Forms;
 using Foundation.Core;
 using Foundation.Installer;
 using reEngine.Core.Bootstrap;
@@ -88,7 +86,6 @@ internal static class Program
         int exitCode;
         if (interactiveGui)
         {
-            InitializeWinForms();
             using InstallerWizardForm wizard = CreateConfiguredWizard(descriptor, ctx, effectiveInstallDir, cli.PayloadPath,
                 selectedProfile, secondaryDir, host.MigrateLegacy, host, initialPaths.DetectedMisnestedInstallDir);
 #if DEBUG || HMBTN_TEST_AUTOMATION
@@ -96,7 +93,7 @@ internal static class Program
                 ? InstallerAutomationHook.Attach(wizard, autoPort, host.AutomationToken, ctx)
                 : null;
 #endif
-            Application.Run(wizard);
+            wizard.RunDialog();
             exitCode = wizard.ExitCode;
         }
         else
@@ -149,7 +146,7 @@ internal static class Program
             Publisher: ReEnginePackagingConstants.StudioName,
             Version: InstallerArgsAndContainment.ProductVersion,
             MainExecutableRelativePath: $"{InstallerArgsAndContainment.ProductName}.exe",
-            Subtitle: "Clean-Room PS1 Recomp Module — Optional reEngine v0.5.0 + reSlate v0.3.3",
+            Subtitle: "Clean-Room SlateOne Recomp Module — Optional reEngine v0.7.0 + reSlate v0.4.0",
             EmbeddedPayloadResourceName: PayloadResourceName,
             BrandAccentHex: "#5CB85C",
             AllowAutoStart: false,
@@ -196,11 +193,11 @@ internal static class Program
         IReadOnlyList<InstallerProfileOption> profiles =
         [
             new("lightweight", InstallerProfileKind.Lightweight, "Lightweight", "Clean-room module + launcher only.", true),
-            new("full", InstallerProfileKind.Full, "Full", "Installs/upgrades bundled reEngine v0.5.0 + reSlate v0.3.3 + module.", false)
+            new("full", InstallerProfileKind.Full, "Full", "Installs/upgrades bundled reEngine v0.7.0 + reSlate v0.4.0 + module.", false)
         ];
         SecondaryPathPickerOptions? picker = string.IsNullOrWhiteSpace(effectiveSec)
             ? null
-            : new SecondaryPathPickerOptions("--reengine-dir", "Companion reEngine Directory:", effectiveSec, "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine", "Path to reEngine v0.5.0 root.");
+            : new SecondaryPathPickerOptions("--reengine-dir", "Companion reEngine Directory:", effectiveSec, "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine", "Path to reEngine v0.7.0 root.");
 
         InstallerMarkupManifest? manifest = LoadManifest();
         if (manifest is not null)
@@ -295,11 +292,12 @@ internal static class Program
         wizardRef = new InstallerWizardForm(coreEngine, false, initialInstallDir, customAction,
             effectiveProfile, initialSecondaryDir, initialMigrateLegacy, theme.AllowLegacyMigration, typeof(Program).Assembly);
         InstallerWizardAutoSort.WireHandlers(wizardRef);
-        ApplyBrandAssets(wizardRef, typeof(Program).Assembly);
         wizardRef.LightweightProfileRadioButton.Text = "Lightweight (Module Only)";
+        wizardRef.LightweightProfileRadioButton.Width = 205;
         wizardRef.FullProfileRadioButton.Text = "Full (Bundle reEngine + reSlate)";
-        wizardRef.OptionsPanel.PerformLayout();
-        wizardRef.FullProfileRadioButton.Left = wizardRef.LightweightProfileRadioButton.Right + 16;
+        wizardRef.FullProfileRadioButton.Left = wizardRef.LightweightProfileRadioButton.Left + wizardRef.LightweightProfileRadioButton.Width + 12;
+        wizardRef.FullProfileRadioButton.Width = 245;
+        wizardRef.UpdateLayoutBounds();
         return wizardRef;
     }
 
@@ -337,48 +335,5 @@ internal static class Program
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { if (attempt < 4) Thread.Sleep(100); }
         }
-    }
-
-    private static void ApplyBrandAssets(InstallerWizardForm wizard, Assembly assembly)
-    {
-        try
-        {
-            using Stream? iconStream = assembly.GetManifestResourceStream(WindowIconResource);
-            if (iconStream is not null) wizard.Icon = new Icon(iconStream);
-            using Stream? logoStream = assembly.GetManifestResourceStream(HeaderLogoResource);
-            if (logoStream is not null && wizard.HeaderPanel.Controls.OfType<PictureBox>().FirstOrDefault() is { } pic) { pic.Image = Image.FromStream(logoStream); pic.Visible = true; }
-        }
-        catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException) { Console.Error.WriteLine($"[WARN] [INSTALLER] Brand asset skipped: {ex.Message}"); }
-
-        Label? titleLbl = null;
-        foreach (Label lbl in wizard.HeaderPanel.Controls.OfType<Label>())
-        {
-            if (ReferenceEquals(lbl, wizard.ModeBadgeLabel)) continue;
-            if (lbl.Left < 68) lbl.Left = 68;
-            if (lbl.Top < 30 && titleLbl is null) titleLbl = lbl;
-        }
-        if (titleLbl is null) return;
-
-        titleLbl.Font = new Font("Segoe UI Semibold", 10.0f, FontStyle.Bold);
-        titleLbl.AutoSize = false;
-        titleLbl.AutoEllipsis = true;
-        titleLbl.TextAlign = ContentAlignment.MiddleLeft;
-        void ClampHeaderTitle()
-        {
-            int badgeLeft = wizard.ModeBadgeLabel.Left > 0 ? wizard.ModeBadgeLabel.Left : Math.Max(300, wizard.HeaderPanel.ClientSize.Width - 150);
-            int maxWidth = Math.Max(160, badgeLeft - titleLbl.Left - 12);
-            titleLbl.Bounds = new Rectangle(titleLbl.Left, 14, maxWidth, 24);
-        }
-        wizard.UpdateLayoutBounds();
-        ClampHeaderTitle();
-        wizard.HeaderPanel.Resize += (_, _) => ClampHeaderTitle();
-        wizard.ModeBadgeLabel.LocationChanged += (_, _) => ClampHeaderTitle();
-        wizard.Shown += (_, _) => ClampHeaderTitle();
-    }
-
-    private static void InitializeWinForms()
-    {
-        try { Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); }
-        catch (InvalidOperationException ex) { _ = ex; }
     }
 }

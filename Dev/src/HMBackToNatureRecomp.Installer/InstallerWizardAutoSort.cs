@@ -1,9 +1,8 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerWizardAutoSort
-// @purpose: Live Setup Wizard folder auto-sorting and two-way synchronization between primary game path and companion reEngine path.
-// @depends-on: System.Windows.Forms, Foundation.Installer
+// @purpose: Live Setup Wizard folder auto-sorting and two-way synchronization between primary game path and companion reEngine path using pure Win32 WizardControl APIs.
+// @depends-on: Foundation.Installer
 // @exports: InstallerWizardAutoSort
 
-using System.Windows.Forms;
 using Foundation.Installer;
 
 namespace HMBackToNatureRecomp.Installer;
@@ -18,17 +17,14 @@ internal static class InstallerWizardAutoSort
 
         void SyncPrimary()
         {
-            if (updating || !wizard.InstallDirTextBox.Enabled) return;
+            if (updating) return;
             string sorted = InstallerPathResolver.NormalizeWizardGameInstallDir(wizard.InstallDirTextBox.Text);
             if (string.IsNullOrWhiteSpace(sorted)) return;
             updating = true;
             try
             {
                 if (!string.Equals(wizard.InstallDirTextBox.Text.Trim(), sorted, StringComparison.Ordinal))
-                {
                     wizard.InstallDirTextBox.Text = sorted;
-                    wizard.InstallDirTextBox.SelectionStart = sorted.Length;
-                }
                 bool priChanged = !InstallerPathResolver.PathsEqual(sorted, lastPrimary);
                 if (priChanged) { customPrimary = true; lastPrimary = sorted; }
                 string? reRoot = InstallerPathResolver.TryExtractReEngineRootFromGameDir(sorted);
@@ -36,7 +32,6 @@ internal static class InstallerWizardAutoSort
                     !InstallerPathResolver.PathsEqual(wizard.SecondaryDirTextBox.Text, reRoot))
                 {
                     wizard.SecondaryDirTextBox.Text = reRoot;
-                    wizard.SecondaryDirTextBox.SelectionStart = reRoot.Length;
                     lastSecondary = reRoot;
                 }
             }
@@ -45,17 +40,14 @@ internal static class InstallerWizardAutoSort
 
         void SyncSecondary()
         {
-            if (updating || !wizard.SecondaryDirTextBox.Visible || !wizard.SecondaryDirTextBox.Enabled) return;
+            if (updating || !wizard.SecondaryDirTextBox.Visible) return;
             string sortedRe = InstallerPathResolver.NormalizeReEngineDir(wizard.SecondaryDirTextBox.Text);
             if (string.IsNullOrWhiteSpace(sortedRe)) return;
             updating = true;
             try
             {
                 if (!string.Equals(wizard.SecondaryDirTextBox.Text.Trim(), sortedRe, StringComparison.Ordinal))
-                {
                     wizard.SecondaryDirTextBox.Text = sortedRe;
-                    wizard.SecondaryDirTextBox.SelectionStart = sortedRe.Length;
-                }
                 bool secChanged = !InstallerPathResolver.PathsEqual(sortedRe, lastSecondary);
                 if (secChanged) { customSecondary = true; lastSecondary = sortedRe; }
                 string curPri = InstallerPathResolver.SafeFullTrim(wizard.InstallDirTextBox.Text);
@@ -63,37 +55,56 @@ internal static class InstallerWizardAutoSort
                 {
                     string syncedGame = Path.Combine(sortedRe, "games", InstallerArgsAndContainment.ProductName);
                     if (!InstallerPathResolver.PathsEqual(curPri, syncedGame))
-                    {
                         wizard.InstallDirTextBox.Text = syncedGame;
-                        wizard.InstallDirTextBox.SelectionStart = syncedGame.Length;
-                    }
                     lastPrimary = syncedGame;
                 }
             }
             finally { updating = false; }
         }
 
-        wizard.BrowseButton.Click += (_, _) => SyncPrimary();
-        wizard.InstallDirTextBox.Leave += (_, _) => SyncPrimary();
-        wizard.InstallDirTextBox.Validating += (_, _) => SyncPrimary();
-        wizard.InstallDirTextBox.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) SyncPrimary(); };
+        wizard.InstallDirTextBox.TextChanged += (_, _) =>
+        {
+            if (updating) return;
+            string? reRoot = InstallerPathResolver.TryExtractReEngineRootFromGameDir(wizard.InstallDirTextBox.Text);
+            if (!customSecondary && !string.IsNullOrWhiteSpace(reRoot) && !InstallerPathResolver.PathsEqual(wizard.SecondaryDirTextBox.Text, reRoot))
+            {
+                updating = true;
+                try { wizard.SecondaryDirTextBox.Text = reRoot; lastSecondary = reRoot; }
+                finally { updating = false; }
+            }
+        };
 
-        Button? secBrowse = EnumerateButtons(wizard).FirstOrDefault(b => b != wizard.BrowseButton &&
+        wizard.SecondaryDirTextBox.TextChanged += (_, _) =>
+        {
+            if (updating) return;
+            string? inferredRe = InstallerPathResolver.NormalizeReEngineDir(wizard.SecondaryDirTextBox.Text);
+            if (!string.IsNullOrWhiteSpace(inferredRe) && !customPrimary)
+            {
+                string syncedGame = Path.Combine(inferredRe, "games", InstallerArgsAndContainment.ProductName);
+                if (!InstallerPathResolver.PathsEqual(wizard.InstallDirTextBox.Text, syncedGame))
+                {
+                    updating = true;
+                    try { wizard.InstallDirTextBox.Text = syncedGame; lastPrimary = syncedGame; }
+                    finally { updating = false; }
+                }
+            }
+        };
+
+        wizard.BrowseButton.Click += (_, _) => SyncPrimary();
+        WizardButton? secBrowse = EnumerateButtons(wizard).FirstOrDefault(b => !ReferenceEquals(b, wizard.BrowseButton) &&
             (b.Text.StartsWith("Browse", StringComparison.OrdinalIgnoreCase) || b.Text.StartsWith("Change", StringComparison.OrdinalIgnoreCase)));
         if (secBrowse is not null) secBrowse.Click += (_, _) => SyncSecondary();
-        wizard.SecondaryDirTextBox.Leave += (_, _) => SyncSecondary();
-        wizard.SecondaryDirTextBox.Validating += (_, _) => SyncSecondary();
-        wizard.SecondaryDirTextBox.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) SyncSecondary(); };
-        wizard.PrimaryButton.MouseDown += (_, _) => { SyncSecondary(); SyncPrimary(); };
-        wizard.PrimaryButton.Enter += (_, _) => { SyncSecondary(); SyncPrimary(); };
+        wizard.PrimaryButton.Click += (_, _) => { SyncSecondary(); SyncPrimary(); };
     }
 
-    private static IEnumerable<Button> EnumerateButtons(Control root)
+    private static IEnumerable<WizardButton> EnumerateButtons(InstallerWizardForm root)
     {
-        foreach (Control c in root.Controls)
+        foreach (WizardControl c in root.Controls)
         {
-            if (c is Button b) yield return b;
-            foreach (Button nested in EnumerateButtons(c)) yield return nested;
+            if (c is WizardButton b) yield return b;
+            if (c is WizardPanel p)
+                foreach (WizardControl nested in p.Controls)
+                    if (nested is WizardButton nb) yield return nb;
         }
     }
 }

@@ -4,10 +4,11 @@
 
 | Version | Supported | Notes |
 | :--- | :--- | :--- |
-| `0.4.x` | Yes | Current `v0.4.0` Public Beta mainline |
-| `0.3.x` | No | Upgrade to `0.4.x` |
-| `0.2.x` | No | Upgrade to `0.4.x` |
-| `0.1.x` | No | Upgrade to `0.4.x` |
+| `0.5.x` | Yes | Current `v0.5.0` Enhanced RC mainline |
+| `0.4.x` | No | Upgrade to `0.5.x` |
+| `0.3.x` | No | Upgrade to `0.5.x` |
+| `0.2.x` | No | Upgrade to `0.5.x` |
+| `0.1.x` | No | Upgrade to `0.5.x` |
 
 ## Security Boundaries
 

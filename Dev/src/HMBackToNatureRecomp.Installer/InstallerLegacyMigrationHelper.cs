@@ -1,13 +1,13 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerLegacyMigrationHelper
 // @purpose: Canonical data\config\settings.json profile persistence and opt-in legacy HMBackToNatureRecomp rescue preserving ROMs, saves, memcards, and configs.
-// @depends-on: System.Globalization, System.Text, System.Text.Json, System.Text.Json.Nodes, System.Windows.Forms, Foundation.Core, Foundation.Installer
+// @depends-on: System.Globalization, System.Runtime.InteropServices, System.Text, System.Text.Json, System.Text.Json.Nodes, Foundation.Core, Foundation.Installer
 // @exports: InstallerLegacyMigrationHelper
 
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Windows.Forms;
 using Foundation.Core;
 using Foundation.Installer;
 
@@ -174,17 +174,23 @@ internal static class InstallerLegacyMigrationHelper
         return sandbox is { IsSandboxActive: true } && !SandboxEnvironmentSeam.IsPathWithinSandbox(full, sandbox) ? null : full;
     }
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
+
     private static bool ShouldCleanupLegacyInstall(string legacyRoot, HostCliOptions host, InstallerRuntimeContext ctx)
     {
         bool suppressModals = ctx.ShouldSuppressLiveHostMutations ||
                               !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FOUNDATION_SUPPRESS_MODALS"));
         if (!host.Silent && !suppressModals && Environment.UserInteractive && OperatingSystem.IsWindows())
         {
-            return MessageBox.Show(
+            const uint mbYesNo = 0x00000004;
+            const uint mbIconQuestion = 0x00000020;
+            const int idYes = 6;
+            return MessageBoxW(
+                IntPtr.Zero,
                 $"Migrated your ROMs, saves, configs, and memory cards from '{legacyRoot}'.\n\nRemove legacy non-user application binaries from that old folder? (Your data\\rom\\, saves\\, memcards\\, and config\\ will not be deleted.)",
                 $"{InstallerArgsAndContainment.DisplayName} — Confirm Legacy Cleanup",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question) == DialogResult.Yes;
+                mbYesNo | mbIconQuestion) == idYes;
         }
         return host.ConfirmLegacyCleanup;
     }

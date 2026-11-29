@@ -11,7 +11,7 @@ namespace HMBackToNatureRecomp.Launcher;
 internal static partial class LauncherCliAndContainment
 {
     internal const string AppId = "meadowvalley-backtoearth-slateone-04";
-    internal const string ProductVersion = "0.4.0";
+    internal const string ProductVersion = "0.5.0";
     internal const bool AllowAutoStart = false;
     internal const string UmbrellaSubpath = @"StreamItAll\reEngine\games\MeadowValley-BackToEarth-SlateOne-04";
 
@@ -22,9 +22,11 @@ internal static partial class LauncherCliAndContainment
         string? dataDir = null, configPath = null, logDir = null, saveDir = null, modulePath = null, discPath = null;
         string? preloadMedia = null, engineDir = null, enginesRootDir = null, reEngineDir = null, suiteDir = null;
         string? dumpPath = null, dumpAudio = null, fixture = null, reqBackend = null, installProfile = null, profileJson = null, tierMode = null, autoToken = null, aspectMode = null;
+        string? pad1Type = null, pad2Type = null, overscan = null, audioDriver = null, promoteProfile = null;
         int? autoPort = null;
-        bool? fastForward = null, hdPacks = null;
-        bool trayOnly = false, dryRun = false, verify = false, openSettings = false, doctor = false;
+        double? cddaVolume = null;
+        bool? fastForward = null, hdPacks = null, rumble = null, fullscreen = null;
+        bool trayOnly = false, dryRun = false, verify = false, openSettings = false, doctor = false, requirePureStatic = false;
         bool migrate = false, confirmCleanup = false, wait = false, logs = false, jitBringup = false, zeroRwx = false, help = false, version = false, autoStartIgnored = false;
         var forwarded = new List<string>(args.Count);
 
@@ -74,7 +76,7 @@ internal static partial class LauncherCliAndContainment
 #endif
                     break;
                 case "--module": modulePath = RequirePath(args, ref i, arg); break;
-                case "--disc": discPath = AddPathFlag(forwarded, args, ref i, arg); break;
+                case "--disc": case "--open": discPath = AddPathFlag(forwarded, args, ref i, "--disc"); break;
                 case "--preload-media": preloadMedia = AddPathFlag(forwarded, args, ref i, arg); break;
                 case "--dump-screenshot": dumpPath = AddPathFlag(forwarded, args, ref i, arg); break;
                 case "--dump-audio": dumpAudio = AddPathFlag(forwarded, args, ref i, arg); break;
@@ -108,16 +110,42 @@ internal static partial class LauncherCliAndContainment
                 case "--jit-bringup": jitBringup = true; forwarded.Add(arg); break;
                 case "--force-zero-rwx": zeroRwx = true; forwarded.Add(arg); break;
                 case "--wait": wait = true; forwarded.Add(arg); break;
+                case "--rumble": rumble = ForwardOptionalBool(forwarded, args, ref i, arg); break;
+                case "--no-rumble": rumble = false; forwarded.Add(arg); break;
+                case "--cdda-volume": cddaVolume = double.Parse(ValidateFloatRange(RequireValue(args, ref i, arg), arg, 0.0, 1.0), CultureInfo.InvariantCulture); forwarded.Add(arg); forwarded.Add(cddaVolume.Value.ToString("0.###", CultureInfo.InvariantCulture)); break;
+                case "--pad1-type": pad1Type = ForwardAllowed(forwarded, args, ref i, arg, "none", "digital", "analogDualStick"); break;
+                case "--pad2-type": pad2Type = ForwardAllowed(forwarded, args, ref i, arg, "none", "digital", "analogDualStick"); break;
+                case "--fullscreen": fullscreen = true; forwarded.Add(arg); break;
+                case "--window": fullscreen = false; forwarded.Add(arg); break;
+                case "--overscan": overscan = RequireValue(args, ref i, arg); forwarded.Add(arg); forwarded.Add(overscan); break;
+                case "--audio-driver": audioDriver = ForwardAllowed(forwarded, args, ref i, arg, "auto", "sdl3", "null"); break;
+                case "--promote-profile":
+                    promoteProfile = RequirePath(args, ref i, arg);
+                    forwarded.Add("--profile");
+                    forwarded.Add(promoteProfile);
+                    break;
+                case "--require-pure-static": requirePureStatic = true; break;
                 default: throw new ArgumentException($"Unknown option '{arg}'. Pass --help for usage.");
             }
         }
 
+        if (requirePureStatic)
+        {
+            if (jitBringup || (tierMode is not null && !string.Equals(tierMode, ReStationExecutionTierModes.StaticAotOnly, StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException("--require-pure-static conflicts with non-static execution tier or --jit-bringup.");
+            if (tierMode is null)
+            {
+                tierMode = ReStationExecutionTierModes.StaticAotOnly;
+                forwarded.Add("--execution-tier");
+                forwarded.Add(tierMode);
+            }
+        }
         if (jitBringup && !forwarded.Contains("--jit-bringup", StringComparer.OrdinalIgnoreCase)) forwarded.Add("--jit-bringup");
         return new LauncherCliOptions(
             rawArgs.ToArray(), forwarded.ToArray(), dataDir, configPath, logDir, saveDir, modulePath, discPath,
             preloadMedia, engineDir, enginesRootDir, reEngineDir, suiteDir, dumpPath, dumpAudio, fixture, reqBackend,
             installProfile, profileJson, tierMode, autoPort, autoToken, trayOnly, dryRun, verify, openSettings,
             doctor, migrate, confirmCleanup, wait, logs, jitBringup, zeroRwx, help, version, autoStartIgnored,
-            aspectMode, fastForward, hdPacks);
+            aspectMode, fastForward, hdPacks, rumble, cddaVolume, pad1Type, pad2Type, fullscreen, overscan, audioDriver, promoteProfile, requirePureStatic);
     }
 }

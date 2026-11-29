@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Installer.InstallerBootstrapHelper
-// @purpose: Suite version inspection for reEngine v0.5.0 + reSlate v0.3.3, smart profile auto-default (Full when missing/older, Lightweight when up-to-date), and preload directory creation.
+// @purpose: Suite version inspection for reEngine v0.7.0 + reSlate v0.4.0, smart profile auto-default (Full when missing/older, Lightweight when up-to-date), and preload directory creation.
 // @depends-on: System.Globalization, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap, reEngine.Core.Resolution, reStation.Contracts
 // @exports: PrerequisiteCheckResult, SuiteBootstrapPlan, InstallerBootstrapHelper
 
@@ -79,7 +79,7 @@ internal static class InstallerBootstrapHelper
             IEnumerable<string> roots = explicitReTarget is not null
                 ? [targetEnginesRoot]
                 : InstallerSuiteDiscovery.EnumerateEnginesRoots(effectiveInstallDir, targetEnginesRoot, ctx.IsIsolatedTestProcess, isolatedBoundary, activeSandbox);
-            (resolvedExe, foundSlateVer) = InstallerSuiteDiscovery.FindBestInstalledReSlate(roots);
+            (resolvedExe, foundSlateVer) = InstallerSuiteDiscovery.FindBestInstalledReSlate(roots, includePriorTracks: true);
         }
 
         SemVer.TryParse(BundledReEngineVersion, out SemVer targetReVer);

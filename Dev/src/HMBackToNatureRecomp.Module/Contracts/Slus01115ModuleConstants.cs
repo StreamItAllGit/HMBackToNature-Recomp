@@ -33,11 +33,11 @@ public static class Slus01115ModuleConstants
     public const string Title = "MeadowValley BackToEarth (SlateOne) 04";
     public const string DisplayName = "MeadowValley BackToEarth (SlateOne) 04 (SLUS-01115)";
     public const string PlatformId = "ps1";
-    public const string Version = "0.4.0";
+    public const string Version = "0.5.0";
     public const string EngineId = "reSlate";
-    public const string EngineVersion = "0.3.3";
-    public const string CompatibleEngineTrack = "0.3.x";
-    public static readonly string[] SupportedEngineTracks = ["0.3.x"];
+    public const string EngineVersion = "0.4.0";
+    public const string CompatibleEngineTrack = "0.4.x";
+    public static readonly string[] SupportedEngineTracks = ["0.4.x", "0.3.x"];
     public const string ExecutionTierMode = "aotWithJitFallback";
     public const string AotRecipeFileName = "aot-recipe.json";
     public const string PreloadRomDir = "data/rom";

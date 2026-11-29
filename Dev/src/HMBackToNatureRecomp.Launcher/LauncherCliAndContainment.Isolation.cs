@@ -22,7 +22,7 @@ internal static partial class LauncherCliAndContainment
         [
             env.DataDirectory, env.ConfigFilePath, env.LogDirectory, options.SaveDir, options.ModulePath, options.DiscPath,
             options.PreloadMediaPath, options.EngineDir, options.EnginesRootDir, options.ReEngineDir, options.SuiteDir,
-            options.DumpScreenshotPath, options.DumpAudioPath, options.FixturePath, options.ProfileJsonPath
+            options.DumpScreenshotPath, options.DumpAudioPath, options.FixturePath, options.ProfileJsonPath, options.PromoteProfilePath
         ];
         if (env.Sandbox.IsSandboxActive && !IsIsolatedTestEnabled())
         {
@@ -128,4 +128,6 @@ internal static partial class LauncherCliAndContainment
     private static string ValidateEnum(string val, string flag, params string[] allowed) => allowed.FirstOrDefault(a => a.Equals(val, StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException($"Unsupported value '{val}' for {flag}.");
     private static string ValidateTargetFps(string val) => val.Equals("unlocked", StringComparison.OrdinalIgnoreCase) ? "unlocked" : ValidateIntRange(val, "--target-fps", 1, int.MaxValue);
     private static string ValidateIntRange(string val, string flag, int min, int max) => int.TryParse(val, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= min && n <= max ? val : throw new ArgumentException($"Option '{flag}' requires {min}..{max}, got '{val}'.");
+    private static string ValidateFloatRange(string val, string flag, double min, double max) => double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) && double.IsFinite(d) && d >= min && d <= max ? val : throw new ArgumentException($"Option '{flag}' requires {min}..{max}, got '{val}'.");
+    private static string ForwardAllowed(List<string> fwd, IReadOnlyList<string> args, ref int i, string flag, params string[] allowed) { string v = ValidateEnum(RequireValue(args, ref i, flag), flag, allowed); fwd.Add(flag); fwd.Add(v); return v; }
 }

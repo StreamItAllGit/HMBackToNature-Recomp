@@ -114,7 +114,29 @@ public sealed class Slus01115InputProfile : IModuleInputProfileProvider
                 new GameControlOptionChoice("true", "Suppress 480i"),
                 new GameControlOptionChoice("false", "Allow 480i")
             ],
-            "Video")
+            "Video"),
+        new(
+            "stickDeadzoneInnerPercent",
+            "Stick Deadzone",
+            "15",
+            [
+                new GameControlOptionChoice("10", "10% Inner"),
+                new GameControlOptionChoice("15", "15% Inner"),
+                new GameControlOptionChoice("20", "20% Inner"),
+                new GameControlOptionChoice("25", "25% Inner")
+            ],
+            "Controls"),
+        new(
+            "stickDeadzoneOuterPercent",
+            "Stick Outer Cap",
+            "95",
+            [
+                new GameControlOptionChoice("85", "85% Outer"),
+                new GameControlOptionChoice("90", "90% Outer"),
+                new GameControlOptionChoice("95", "95% Outer"),
+                new GameControlOptionChoice("100", "100% Outer")
+            ],
+            "Controls")
     ];
 
     /// <inheritdoc />

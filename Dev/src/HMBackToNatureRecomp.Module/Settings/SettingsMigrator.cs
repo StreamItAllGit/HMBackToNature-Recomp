@@ -44,6 +44,7 @@ static partial class SettingsMigrator
     internal static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
     private static readonly string[] LegacyAliases = ["widescreen16By9", "pgxpEnabled", "fullscreen", "fastLoadEnabled", "isRuntimeLoggingEnabled"];
+    private static readonly HashSet<string> LegacyAliasSet = new(LegacyAliases, StringComparer.OrdinalIgnoreCase);
     private static readonly (string LegacyKey, string TargetAction)[] FlatKeyMap = [
         ("moveForward", "DPadUp"), ("up", "DPadUp"), ("moveBackward", "DPadDown"), ("down", "DPadDown"), ("turnLeft", "DPadLeft"), ("left", "DPadLeft"),
         ("turnRight", "DPadRight"), ("right", "DPadRight"), ("interact", "Cross"), ("confirm", "Cross"), ("run", "Circle"), ("cancel", "Circle"),
@@ -67,6 +68,7 @@ static partial class SettingsMigrator
         "isWidescreen16By9", "isHdTexturePackEnabled", "isFastForwardEnabled", "fastForwardMultiplier", "isPgxpEnabled", "isFullscreen",
         "controlMode", "mouseSensitivity", "shouldFastLoadData", "masterVolume", "lastDiscPath", "lastModulePath", "isFpsOverlayEnabled",
         "shouldEnableRuntimeLogs", "frameRateMode", "targetFps", "isVsyncEnabled", "controllerDpadMode", "isometricMoveMode",
+        "isRumbleEnabled", "cddaVolume", "padPort1Type", "padPort2Type",
         "keyBindings", "inputProfileMode", "modernActionBindings", "modernControllerBindings", "metadataJson"
     };
 
@@ -82,51 +84,41 @@ static partial class SettingsMigrator
         if (pathMig.Migrated) logInfo?.Invoke($"[SETTINGS_MIGRATED] Copied legacy settings '{pathMig.LegacyPath}' -> '{pathMig.CanonicalPath}'.");
 
         if (!File.Exists(resolvedConfig)) return new SettingsMigrationReport(false, resolvedConfig, null, Array.Empty<string>());
-        List<string> warnings = [];
         byte[] rawBytes = File.ReadAllBytes(resolvedConfig);
         int bomOffset = rawBytes.AsSpan().StartsWith("\xEF\xBB\xBF"u8) ? 3 : 0;
         if (!TryCheckNeedsMigrationUtf8(rawBytes, bomOffset, out bool needsMigration, out string? parseWarn))
         {
-            if (parseWarn is not null) { warnings.Add(parseWarn); logWarn?.Invoke(parseWarn); }
-            return new SettingsMigrationReport(false, resolvedConfig, null, warnings);
+            if (parseWarn is not null) { logWarn?.Invoke(parseWarn); return new SettingsMigrationReport(false, resolvedConfig, null, [parseWarn]); }
+            return new SettingsMigrationReport(false, resolvedConfig, null, Array.Empty<string>());
         }
         if (!needsMigration) return new SettingsMigrationReport(pathMig.Migrated, resolvedConfig, null, Array.Empty<string>());
 
         string rawJson = Encoding.UTF8.GetString(rawBytes.AsSpan(bomOffset));
         if (!TryParseObject(rawJson, "settings.json", out JsonObject? root, out string? domWarn))
         {
-            if (domWarn is not null) { warnings.Add(domWarn); logWarn?.Invoke(domWarn); }
-            return new SettingsMigrationReport(false, resolvedConfig, null, warnings);
+            if (domWarn is not null) { logWarn?.Invoke(domWarn); return new SettingsMigrationReport(false, resolvedConfig, null, [domWarn]); }
+            return new SettingsMigrationReport(false, resolvedConfig, null, Array.Empty<string>());
         }
 
         string backupPath = WriteHistoryBackup(resolvedDataDir, "settings.v1", rawJson);
         WriteFileAtomically(resolvedConfig, BuildCanonical(root!).ToJsonString(WriteOptions));
         logInfo?.Invoke($"[SETTINGS_MIGRATED] Migrated '{resolvedConfig}' -> v{CurrentSchemaVersion} (backup: '{backupPath}').");
-        return new SettingsMigrationReport(true, resolvedConfig, backupPath, warnings);
+        return new SettingsMigrationReport(true, resolvedConfig, backupPath, Array.Empty<string>());
     }
 
     private static bool TryCheckNeedsMigrationUtf8(byte[] rawBytes, int bomOffset, out bool needsMigration, out string? warning)
     {
         needsMigration = false;
-        ReadOnlySpan<byte> utf8 = rawBytes.AsSpan(bomOffset);
-        if (IsUtf8WhitespaceOnly(utf8)) { warning = "[SETTINGS_CORRUPT] settings.json is empty."; return false; }
+        if (IsUtf8WhitespaceOnly(rawBytes.AsSpan(bomOffset))) { warning = "[SETTINGS_CORRUPT] settings.json is empty."; return false; }
         try
         {
             using JsonDocument doc = JsonDocument.Parse(rawBytes.AsMemory(bomOffset));
-            if (doc.RootElement.ValueKind != JsonValueKind.Object)
-            {
-                warning = "[SETTINGS_CORRUPT] settings.json root is not a JSON object.";
-                return false;
-            }
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) { warning = "[SETTINGS_CORRUPT] settings.json root is not a JSON object."; return false; }
             needsMigration = NeedsMigrationElement(doc.RootElement);
             warning = null;
             return true;
         }
-        catch (JsonException ex)
-        {
-            warning = $"[SETTINGS_CORRUPT] Failed to parse settings.json: {ex.Message}";
-            return false;
-        }
+        catch (JsonException ex) { warning = $"[SETTINGS_CORRUPT] Failed to parse settings.json: {ex.Message}"; return false; }
     }
 
     private static bool IsUtf8WhitespaceOnly(ReadOnlySpan<byte> utf8)
@@ -148,47 +140,6 @@ static partial class SettingsMigrator
             return false;
         }
         catch (JsonException ex) { warning = $"[{tag}] Failed to parse {fileLabel}: {ex.Message}"; return false; }
-    }
-
-    private static bool NeedsMigrationElement(JsonElement root)
-    {
-        foreach (string alias in LegacyAliases)
-            if (TryFindElement(root, alias, out _)) return true;
-        int schemaVer = TryFindElement(root, "schemaVersion", out JsonElement sv) && sv.ValueKind == JsonValueKind.Number && sv.TryGetInt32(out int svi) ? svi : 0;
-        if (schemaVer < CurrentSchemaVersion) return true;
-        string? appId = GetTrimmedString(root, "appId");
-        if (string.IsNullOrWhiteSpace(appId) || string.Equals(appId, "restation", StringComparison.OrdinalIgnoreCase)) return true;
-        if (!TryFindElement(root, "useGlobalFormatRules", out JsonElement ug) || ug.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return true;
-        if (TryFindElement(root, "backendId", out _) && !IsExactElementString(root, "backendId", NormalizeBackendId)) return true;
-        if (TryFindElement(root, "aspectRatioMode", out _) && !IsExactElementString(root, "aspectRatioMode", s => NormalizeAspectRatioMode(s))) return true;
-        if (TryFindElement(root, "isWidescreen16By9", out JsonElement ws) && ws.ValueKind == JsonValueKind.True &&
-            !string.Equals(GetTrimmedString(root, "aspectRatioMode"), "horPlus16By9", StringComparison.Ordinal)) return true;
-        if (TryFindElement(root, "fastForwardMultiplier", out JsonElement ffEl) && ffEl.ValueKind == JsonValueKind.Number &&
-            ffEl.TryGetDouble(out double ff) && double.IsFinite(ff) && (ff < 2.0 || ff > 4.0)) return true;
-        if (ElementOverscanNeedsNormalization(root)) return true;
-        if (!TryFindElement(root, "inputProfileMode", out _) || !IsExactElementString(root, "frameRateMode", s => NormalizeFrameRateMode(s))) return true;
-        if (!IsExactElementString(root, "controllerDpadMode", NativeInputModeIds.NormalizeControllerDpadMode) ||
-            !IsExactElementString(root, "isometricMoveMode", NativeInputModeIds.NormalizeIsometricMoveMode)) return true;
-        if (ElementMetadataNeedsNormalization(root) ||
-            !TryFindElement(root, "keyBindings", out JsonElement kb) ||
-            kb.ValueKind != JsonValueKind.Object ||
-            !TryFindElement(kb, "bindings", out _)) return true;
-        return ElementBindingsMapNeedsMigration(root, "modernActionBindings", false) ||
-               ElementBindingsMapNeedsMigration(root, "modernControllerBindings", true);
-    }
-
-    private static bool ElementBindingsMapNeedsMigration(JsonElement root, string prop, bool isCtrl)
-    {
-        if (!TryFindElement(root, prop, out JsonElement map) || map.ValueKind != JsonValueKind.Object) return false;
-        foreach (JsonProperty kv in map.EnumerateObject())
-        {
-            if (ResolveModernActionKey(kv.Name) != kv.Name || kv.Value.ValueKind != JsonValueKind.Array || kv.Value.GetArrayLength() > MaxBindingsPerDevice)
-                return true;
-            foreach (JsonElement item in kv.Value.EnumerateArray())
-                if (item.ValueKind != JsonValueKind.Number || !item.TryGetInt32(out int code) || !IsValidSlotCode(code, isCtrl))
-                    return true;
-        }
-        return false;
     }
 
     private static JsonObject BuildCanonical(JsonObject root)
@@ -220,6 +171,10 @@ static partial class SettingsMigrator
             ["mouseSensitivity"] = Math.Clamp(GetDouble(root, "mouseSensitivity") ?? 1.0, 0.1, 10.0),
             ["shouldFastLoadData"] = GetBool(root, "shouldFastLoadData") ?? GetBool(root, "fastLoadEnabled") ?? true,
             ["masterVolume"] = Math.Clamp(GetDouble(root, "masterVolume") ?? 0.85, 0.0, 1.0),
+            ["isRumbleEnabled"] = GetBool(root, "isRumbleEnabled") ?? true,
+            ["cddaVolume"] = Math.Clamp(GetDouble(root, "cddaVolume") ?? 1.0, 0.0, 1.0),
+            ["padPort1Type"] = NormalizePadPortType(GetString(root, "padPort1Type"), PsxPadTypes.AnalogDualStick),
+            ["padPort2Type"] = NormalizePadPortType(GetString(root, "padPort2Type"), PsxPadTypes.None),
             ["isFpsOverlayEnabled"] = GetBool(root, "isFpsOverlayEnabled") ?? false,
             ["shouldEnableRuntimeLogs"] = GetBool(root, "shouldEnableRuntimeLogs") ?? GetBool(root, "isRuntimeLoggingEnabled") ?? false,
             ["frameRateMode"] = NormalizeFrameRateMode(mode, modeNum),
@@ -236,12 +191,20 @@ static partial class SettingsMigrator
         if (MigrateModernBindings(root, "modernControllerBindings", true) is { } pad) output["modernControllerBindings"] = pad;
         output["metadataJson"] = metadata;
         foreach ((string k, JsonNode? v) in root)
-            if (!KnownCanonicalKeys.Contains(k) && !LegacyAliases.Contains(k, StringComparer.OrdinalIgnoreCase)) output[k] = v?.DeepClone();
+            if (!KnownCanonicalKeys.Contains(k) && !LegacyAliasSet.Contains(k)) output[k] = v?.DeepClone();
         return output;
     }
 
-    private static string NormalizeFrameRateMode(string? raw, int? numeric = null) =>
-        string.Equals(raw?.Trim(), "enhanced", StringComparison.OrdinalIgnoreCase) || string.Equals(raw?.Trim(), "unlocked", StringComparison.OrdinalIgnoreCase) || raw?.Trim() == "1" || numeric == 1 ? "enhanced" : "original";
+    private static string NormalizeFrameRateMode(string? raw, int? numeric = null)
+    {
+        if (raw is not null)
+        {
+            ReadOnlySpan<char> s = raw.AsSpan().Trim();
+            if (s.Equals("enhanced", StringComparison.OrdinalIgnoreCase) || s.Equals("unlocked", StringComparison.OrdinalIgnoreCase) || s.Equals("1", StringComparison.Ordinal))
+                return "enhanced";
+        }
+        return numeric == 1 ? "enhanced" : "original";
+    }
 
     private static JsonObject BuildMetadataJson(JsonObject root)
     {
@@ -255,7 +218,9 @@ static partial class SettingsMigrator
                 string k = key.Trim();
                 if (k.Equals("indoorWidthClampPx", StringComparison.OrdinalIgnoreCase) ||
                     k.Equals("isHudPinned4By3", StringComparison.OrdinalIgnoreCase) ||
-                    k.Equals("shouldSuppress480iSmoothing", StringComparison.OrdinalIgnoreCase))
+                    k.Equals("shouldSuppress480iSmoothing", StringComparison.OrdinalIgnoreCase) ||
+                    k.Equals("stickDeadzoneInnerPercent", StringComparison.OrdinalIgnoreCase) ||
+                    k.Equals("stickDeadzoneOuterPercent", StringComparison.OrdinalIgnoreCase))
                     continue;
                 preserved[k] = k.Equals("controllerDpadMode", StringComparison.OrdinalIgnoreCase)
                     ? NativeInputModeIds.NormalizeControllerDpadMode(GetString(meta, key))
@@ -264,18 +229,25 @@ static partial class SettingsMigrator
                         : val.DeepClone();
             }
         }
-        JsonObject sourceMeta = meta ?? new JsonObject();
-        preserved["indoorWidthClampPx"] = NormalizeIndoorWidthClampPx(sourceMeta);
-        preserved["isHudPinned4By3"] = NormalizeBoolString(sourceMeta, "isHudPinned4By3", true);
-        preserved["shouldSuppress480iSmoothing"] = NormalizeBoolString(sourceMeta, "shouldSuppress480iSmoothing", true);
+        preserved["indoorWidthClampPx"] = NormalizeIndoorWidthClampPx(meta);
+        preserved["isHudPinned4By3"] = NormalizeBoolString(meta, "isHudPinned4By3", true);
+        preserved["shouldSuppress480iSmoothing"] = NormalizeBoolString(meta, "shouldSuppress480iSmoothing", true);
+        preserved["stickDeadzoneInnerPercent"] = NormalizePercentString(meta, "stickDeadzoneInnerPercent", 5, 50, 15);
+        preserved["stickDeadzoneOuterPercent"] = NormalizePercentString(meta, "stickDeadzoneOuterPercent", 60, 100, 95);
         return preserved;
     }
 
-    private static string NormalizeInputProfileMode(string? raw, int? numeric) => raw?.ToLowerInvariant() switch
+    private static string NormalizeInputProfileMode(string? raw, int? numeric)
     {
-        "globalcontroller" or "0" => "globalController", "pergamecontroller" or "1" => "perGameController", "pergamemodern" or "2" => "perGameModern",
-        _ => numeric switch { 0 => "globalController", 1 => "perGameController", _ => "perGameModern" }
-    };
+        if (raw is not null)
+        {
+            ReadOnlySpan<char> s = raw.AsSpan();
+            if (s.Equals("globalController", StringComparison.OrdinalIgnoreCase) || s.Equals("0", StringComparison.Ordinal)) return "globalController";
+            if (s.Equals("perGameController", StringComparison.OrdinalIgnoreCase) || s.Equals("1", StringComparison.Ordinal)) return "perGameController";
+            if (s.Equals("perGameModern", StringComparison.OrdinalIgnoreCase) || s.Equals("2", StringComparison.Ordinal)) return "perGameModern";
+        }
+        return numeric switch { 0 => "globalController", 1 => "perGameController", _ => "perGameModern" };
+    }
 
     private static JsonObject MigrateKeyBindingsObject(JsonObject root, bool classic)
     {
@@ -315,23 +287,39 @@ static partial class SettingsMigrator
         {
             if (string.IsNullOrWhiteSpace(rawKey)) continue;
             string key = ResolveModernActionKey(rawKey);
-            bool hasExisting = migrated.TryGetPropertyValue(key, out JsonNode? existingNode) && existingNode is JsonArray;
-            if (!hasExisting && rawVal is not JsonArray && !TryGetInt(rawVal, out _) && rawVal is not null) continue;
-            List<int> slots = new(MaxBindingsPerDevice);
-            if (hasExisting) CollectValidCodes(existingNode, slots, isCtrl);
-            CollectValidCodes(rawVal, slots, isCtrl);
-            JsonArray arr = new();
-            foreach (int code in slots) arr.Add(JsonValue.Create(code));
-            migrated[key] = arr;
+            JsonArray? existingArr = migrated.TryGetPropertyValue(key, out JsonNode? existingNode) ? existingNode as JsonArray : null;
+            if (existingArr is null && rawVal is not JsonArray && !TryGetInt(rawVal, out _) && rawVal is not null) continue;
+            if (existingArr is null)
+            {
+                existingArr = new JsonArray();
+                migrated[key] = existingArr;
+            }
+            CollectValidCodes(rawVal, existingArr, isCtrl);
         }
         return migrated;
     }
 
-    private static void CollectValidCodes(JsonNode? source, List<int> dest, bool isCtrl)
+    private static void CollectValidCodes(JsonNode? source, JsonArray dest, bool isCtrl)
     {
-        if (TryGetInt(source, out int scalar)) { if (IsValidSlotCode(scalar, isCtrl) && !dest.Contains(scalar) && dest.Count < MaxBindingsPerDevice) dest.Add(scalar); return; }
+        if (dest.Count >= MaxBindingsPerDevice) return;
+        if (TryGetInt(source, out int scalar))
+        {
+            if (IsValidSlotCode(scalar, isCtrl) && !ArrayContainsInt(dest, scalar)) dest.Add(JsonValue.Create(scalar));
+            return;
+        }
         if (source is not JsonArray arr) return;
-        foreach (JsonNode? entry in arr) if (TryGetInt(entry, out int code) && IsValidSlotCode(code, isCtrl) && !dest.Contains(code) && dest.Count < MaxBindingsPerDevice) dest.Add(code);
+        foreach (JsonNode? entry in arr)
+        {
+            if (dest.Count >= MaxBindingsPerDevice) break;
+            if (TryGetInt(entry, out int code) && IsValidSlotCode(code, isCtrl) && !ArrayContainsInt(dest, code)) dest.Add(JsonValue.Create(code));
+        }
+    }
+
+    private static bool ArrayContainsInt(JsonArray arr, int target)
+    {
+        for (int i = 0; i < arr.Count; i++)
+            if (TryGetInt(arr[i], out int val) && val == target) return true;
+        return false;
     }
 
     private static string ResolveModernActionKey(string key)
@@ -368,6 +356,7 @@ static partial class SettingsMigrator
 
     internal static bool TryFindProperty(JsonObject obj, string name, out JsonNode? value)
     {
+        if (obj.TryGetPropertyValue(name, out value)) return true;
         foreach ((string key, JsonNode? val) in obj) if (string.Equals(key, name, StringComparison.OrdinalIgnoreCase)) { value = val; return true; }
         value = null;
         return false;

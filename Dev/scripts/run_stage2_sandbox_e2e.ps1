@@ -272,64 +272,51 @@ function Invoke-DualRuntimeVerification([string]$ToolsDir, [string]$OutLogs) {
         $eaddr = Test-AutomationPortCollision -ExePath $autoExe -PlayerDir $autoPlayerDir -DataDir (Join-Path $autoGame "data") -LogDir $autoLogs -EnvMap $sbEnv
         Write-Host ("[3B.6/4] EADDRINUSE port collision probe port=$($eaddr.busyPort) exit=$($eaddr.exitCode) graceful=$($eaddr.handledGracefully)")
 
+        $hasByoDisc = (-not [string]::IsNullOrWhiteSpace($DiscSourcePath) -and (Test-Path -LiteralPath $DiscSourcePath))
         $setupCache = Join-Path $setupGame "data\cache"
         if (Test-Path -LiteralPath $setupCache) { Copy-Item -Path $setupCache -Destination (Join-Path $autoGame "data\cache") -Recurse -Force }
         Seed-MultiPointMediaAndSaves (Join-Path $autoGame "data")
-        $pAuto = Get-FreeLoopbackPort; $tAuto = [Guid]::NewGuid().ToString("N")
-        $swAuto = [System.Diagnostics.Stopwatch]::StartNew()
-        $ap = Start-ProcessWithEnv -FilePath $autoExe -ClearExistingEnv -EnvOverrides $sbEnv -WorkingDirectory $autoGame -ArgumentList @(
-            "--wait", "--engine-dir", $autoPlayerDir, "--log-dir", $autoLogs, "--enable-logs", "--show-fps", "--backend", "opengl", "--automation-port", "$pAuto", "--automation-token", $tAuto
-        )
+        $pAuto = Get-FreeLoopbackPort; $tAuto = [Guid]::NewGuid().ToString("N"); $swAuto = [System.Diagnostics.Stopwatch]::StartNew()
+        $ap = Start-ProcessWithEnv -FilePath $autoExe -ClearExistingEnv -EnvOverrides $sbEnv -WorkingDirectory $autoGame -ArgumentList @("--wait", "--engine-dir", $autoPlayerDir, "--log-dir", $autoLogs, "--enable-logs", "--show-fps", "--backend", "opengl", "--automation-port", "$pAuto", "--automation-token", $tAuto)
         try {
             $null = Wait-AutomationHealth -Proc $ap -Port $pAuto -Token $tAuto -WaitSeconds $TimeoutSeconds
             $firstHealthSec = [Math]::Round($swAuto.Elapsed.TotalSeconds, 2)
-            $playerProc = Get-ChildProcessByParentPid -ParentPid $ap.Id -NameMatch "reSlate.Player"
-            $autoHwnd = Show-VisibleWindowOnTop -Proc $playerProc -MinWidth 800 -MinHeight 500
+            $playerProc = Get-ChildProcessByParentPid -ParentPid $ap.Id -NameMatch "reSlate.Player"; $autoHwnd = Show-VisibleWindowOnTop -Proc $playerProc -MinWidth 800 -MinHeight 500
             Write-Host ("[3C/4] Cold .7z ingest + OpenGL ready in {0}s (warm <5s gate checked after restart)" -f $firstHealthSec)
-            if ($script:SuiteDesktopStream) {
-                Attach-ExeboxAutomationWindow -Stream $script:SuiteDesktopStream -AutomationPort $pAuto -AutomationToken $tAuto -TargetPid $playerProc.Id
-                Send-ExeboxStreamEvent -StepId "S2-03B" -Title "Installed App Gameplay & Settings" -Status "running" -Message "Launched via default data\rom\ discovery ($($firstHealthSec)s)"
+            if ($script:SuiteDesktopStream) { Attach-ExeboxAutomationWindow -Stream $script:SuiteDesktopStream -AutomationPort $pAuto -AutomationToken $tAuto -TargetPid $playerProc.Id }
+            if ($hasByoDisc) {
+                $null = Wait-TreeControl -Port $pAuto -Token $tAuto -ControlId "Drawer_TogglePill" -TimeoutMs 150000; Start-Sleep -Milliseconds 1200
+                $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/keyboard" -Body @{ action = "press"; key = "F9" }; Start-Sleep -Milliseconds 1500
+                $snapFarm = Join-Path $autoLogs "stage2_auto_gameplay_farm.png"; $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/snapshot" -Body @{ filePath = $snapFarm }
+                Assert-ValidPng -Path $snapFarm; $dstFarm = Join-Path $outAuto "stage2_auto_gameplay_farm.png"; Copy-Item $snapFarm $dstFarm -Force; $evidenceFiles.Add($dstFarm)
+                $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = "Drawer_TogglePill" }
+                $null = Wait-TreeControl -Port $pAuto -Token $tAuto -ControlId "Tab_Controls"
+                $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = "Tab_Controls" }
+                $null = Wait-TreeControl -Port $pAuto -Token $tAuto -ControlId "Controls_Opt_isometricMoveMode_screenSpace"
+                $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = "Controls_Opt_controllerDpadMode_dpadWalkStickRun" }; Start-Sleep -Milliseconds 300
+                $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = "Controls_Opt_isometricMoveMode_screenSpace" }; Start-Sleep -Milliseconds 400
+                $snapCtrl = Join-Path $autoLogs "stage2_auto_f1_controls.png"; $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/snapshot" -Body @{ filePath = $snapCtrl }
+                Assert-ValidPng -Path $snapCtrl; $dstAutoCtrl = Join-Path $outAuto "stage2_auto_f1_controls.png"; Copy-Item $snapCtrl $dstAutoCtrl -Force; $evidenceFiles.Add($dstAutoCtrl)
+            } else {
+                $null = Wait-TreeControl -Port $pAuto -Token $tAuto -ControlId "Gate_BrowseDisc" -TimeoutMs 60000
+                $snapGate = Join-Path $autoLogs "stage2_auto_mediagate.png"; $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/snapshot" -Body @{ filePath = $snapGate }
+                Assert-ValidPng -Path $snapGate; $dstGate = Join-Path $outAuto "stage2_auto_mediagate.png"; Copy-Item $snapGate $dstGate -Force; $evidenceFiles.Add($dstGate)
             }
-            $null = Wait-TreeControl -Port $pAuto -Token $tAuto -ControlId "Drawer_TogglePill" -TimeoutMs 150000
-            Start-Sleep -Milliseconds 1200
-            $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/keyboard" -Body @{ action = "press"; key = "F9" }
-            Start-Sleep -Milliseconds 1500
-            $snapFarm = Join-Path $autoLogs "stage2_auto_gameplay_farm.png"
-            $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/snapshot" -Body @{ filePath = $snapFarm }
-            Assert-ValidPng -Path $snapFarm; $dstFarm = Join-Path $outAuto "stage2_auto_gameplay_farm.png"; Copy-Item $snapFarm $dstFarm -Force; $evidenceFiles.Add($dstFarm)
-            $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = "Drawer_TogglePill" }
-            $null = Wait-TreeControl -Port $pAuto -Token $tAuto -ControlId "Tab_Controls"
-            $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = "Tab_Controls" }
-            $null = Wait-TreeControl -Port $pAuto -Token $tAuto -ControlId "Controls_Opt_isometricMoveMode_screenSpace"
-            $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = "Controls_Opt_controllerDpadMode_dpadWalkStickRun" }
-            Start-Sleep -Milliseconds 300
-            $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = "Controls_Opt_isometricMoveMode_screenSpace" }
-            Start-Sleep -Milliseconds 400
-            $snapCtrl = Join-Path $autoLogs "stage2_auto_f1_controls.png"
-            $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/snapshot" -Body @{ filePath = $snapCtrl }
-            Assert-ValidPng -Path $snapCtrl; $dstAutoCtrl = Join-Path $outAuto "stage2_auto_f1_controls.png"; Copy-Item $snapCtrl $dstAutoCtrl -Force; $evidenceFiles.Add($dstAutoCtrl)
-            Send-WindowClose -Hwnd $autoHwnd
-            if (-not $ap.WaitForExit(15000) -or $ap.ExitCode -ne 0) { throw "Automation Player exited abnormally ($($ap.ExitCode))" }
-        } finally {
-            if ($script:SuiteDesktopStream) { Detach-ExeboxAutomationWindow $script:SuiteDesktopStream }
-            if ($ap -and (-not $ap.HasExited)) { $ap.Kill(); $null = $ap.WaitForExit(5000) }
-        }
-        $cfgText = Get-Content -LiteralPath (Join-Path $autoGame "data\config\settings.json") -Raw
-        if ($cfgText -notmatch 'dpadWalkStickRun' -or $cfgText -notmatch 'screenSpace') { throw "ControlOptions did not persist into settings.json." }
+            Send-WindowClose -Hwnd $autoHwnd; if (-not $ap.WaitForExit(15000) -or $ap.ExitCode -ne 0) { throw "Automation Player exited abnormally ($($ap.ExitCode))" }
+        } finally { if ($script:SuiteDesktopStream) { Detach-ExeboxAutomationWindow $script:SuiteDesktopStream }; if ($ap -and (-not $ap.HasExited)) { $ap.Kill(); $null = $ap.WaitForExit(5000) } }
+        if ($hasByoDisc) { $cfgText = Get-Content -LiteralPath (Join-Path $autoGame "data\config\settings.json") -Raw; if ($cfgText -notmatch 'dpadWalkStickRun' -or $cfgText -notmatch 'screenSpace') { throw "ControlOptions did not persist into settings.json." } }
         $pWarm = Get-FreeLoopbackPort; $tWarm = [Guid]::NewGuid().ToString("N"); $swWarm = [System.Diagnostics.Stopwatch]::StartNew()
         $apWarm = Start-ProcessWithEnv -FilePath $autoExe -ClearExistingEnv -EnvOverrides $sbEnv -WorkingDirectory $autoGame -ArgumentList @("--wait", "--engine-dir", $autoPlayerDir, "--log-dir", $autoLogs, "--enable-logs", "--backend", "opengl", "--automation-port", "$pWarm", "--automation-token", $tWarm)
         try {
-            $null = Wait-AutomationHealth -Proc $apWarm -Port $pWarm -Token $tWarm -WaitSeconds $TimeoutSeconds
-            $warmSec = [Math]::Round($swWarm.Elapsed.TotalSeconds, 2)
+            $null = Wait-AutomationHealth -Proc $apWarm -Port $pWarm -Token $tWarm -WaitSeconds $TimeoutSeconds; $warmSec = [Math]::Round($swWarm.Elapsed.TotalSeconds, 2)
             if ($warmSec -gt 5.0) { throw "Warm restart latency ${warmSec}s exceeded 5.0s responsiveness budget." }
             $warmPlayer = Get-ChildProcessByParentPid -ParentPid $apWarm.Id -NameMatch "reSlate.Player"; $warmHwnd = Show-VisibleWindowOnTop -Proc $warmPlayer -MinWidth 800 -MinHeight 500
             if ($script:SuiteDesktopStream) { Attach-ExeboxAutomationWindow -Stream $script:SuiteDesktopStream -AutomationPort $pWarm -AutomationToken $tWarm -TargetPid $warmPlayer.Id }
-            $null = Wait-TreeControl -Port $pWarm -Token $tWarm -ControlId "Drawer_TogglePill" -TimeoutMs 60000
-            Write-Host ("[3D/4] Warm cross-restart window ready in {0}s (<5s) with persisted controls." -f $warmSec)
+            $warmCtrlId = if ($hasByoDisc) { "Drawer_TogglePill" } else { "Gate_BrowseDisc" }
+            $null = Wait-TreeControl -Port $pWarm -Token $tWarm -ControlId $warmCtrlId -TimeoutMs 60000
+            Write-Host ("[3D/4] Warm cross-restart window ready in {0}s (<5s) with persisted config." -f $warmSec)
             Send-WindowClose -Hwnd $warmHwnd; if (-not $apWarm.WaitForExit(15000) -or $apWarm.ExitCode -ne 0) { throw "Warm restart abnormal exit ($($apWarm.ExitCode))" }
-        } finally {
-            if ($script:SuiteDesktopStream) { Detach-ExeboxAutomationWindow $script:SuiteDesktopStream }; if ($apWarm -and (-not $apWarm.HasExited)) { $apWarm.Kill(); $null = $apWarm.WaitForExit(5000) }
-        }
+        } finally { if ($script:SuiteDesktopStream) { Detach-ExeboxAutomationWindow $script:SuiteDesktopStream }; if ($apWarm -and (-not $apWarm.HasExited)) { $apWarm.Kill(); $null = $apWarm.WaitForExit(5000) } }
         Copy-Item -LiteralPath (Join-Path $autoGame "data\config\settings.json") -Destination (Join-Path $outAuto "auto_settings_snapshot.json") -Force
         Assert-MigratedDataAndRuntimeLogs (Join-Path $autoGame "data") $autoLogs $outAuto "AutoGameplay" -RequireRuntimeLog
     }

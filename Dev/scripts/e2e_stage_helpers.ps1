@@ -14,7 +14,7 @@ function Get-ReSlateSdkVersion([string]$DevDir) {
             return ([string]$sdk.sdkVersion).Trim()
         }
     }
-    return "0.3.3"
+    return "0.4.0"
 }
 
 function Resolve-OrCreateTempBuildsStage([string]$RepoRoot, [string]$DevDir, [string]$Version, [string]$WorkDir) {
@@ -72,7 +72,7 @@ function Resolve-OrCreateTempReleaseBundle([string]$RepoRoot, [string]$DevDir, [
     $projectsRoot = Split-Path -Parent (Split-Path -Parent $RepoRoot)
     $sharedRoot = Join-Path $projectsRoot "SharedLibs"
     if (-not (Test-Path -LiteralPath $sharedRoot)) { $sharedRoot = Join-Path ([string][char]'D' + ':\') (Join-Path 'Projects' 'SharedLibs') }
-    $reEngineSetup = Join-Path $sharedRoot "reEngine\v0.5.0\reEngine-Setup-v0.5.0-win-x64.exe"
+    $reEngineSetup = Join-Path $sharedRoot "reEngine\v0.7.0\reEngine-Setup-v0.7.0-win-x64.exe"
     $reSlateVer = Get-ReSlateSdkVersion $DevDir
     $reSlateSetup = Join-Path $sharedRoot "reSlate\v$reSlateVer\reSlate-Setup-v$reSlateVer-win-x64.exe"
     if (-not (Test-Path -LiteralPath $reEngineSetup) -or -not (Test-Path -LiteralPath $reSlateSetup)) {
