@@ -105,7 +105,8 @@ internal static partial class LauncherContainmentAndModule
         {
             "--module", resolvedModulePath, "--data-dir", env.DataDirectory, "--config", env.ConfigFilePath, "--log-dir", env.LogDirectory
         };
-        if (string.IsNullOrWhiteSpace(options.DiscPath) && string.IsNullOrWhiteSpace(options.PreloadMediaPath) && !string.IsNullOrWhiteSpace(preloadMediaPath))
+        bool hasExistingManifest = File.Exists(Path.Combine(env.DataDirectory, "gamedata", "disc_manifest.json"));
+        if (string.IsNullOrWhiteSpace(options.DiscPath) && string.IsNullOrWhiteSpace(options.PreloadMediaPath) && !hasExistingManifest && !string.IsNullOrWhiteSpace(preloadMediaPath))
         {
             args.Add("--preload-media");
             args.Add(preloadMediaPath);
@@ -124,9 +125,15 @@ internal static partial class LauncherContainmentAndModule
         if (File.Exists(modulePath) && Path.GetExtension(modulePath).Equals(".recomp", StringComparison.OrdinalIgnoreCase))
         {
             using ZipArchive zip = ZipFile.OpenRead(modulePath);
-            if (zip.Entries.Any(e => e.FullName.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidDataException($"Clean-room package check failed: unexpected generated C# inside '{modulePath}'.");
-            if (zip.Entries.Any(e => string.Equals(e.FullName.Replace('\\', '/'), relRecipe, StringComparison.OrdinalIgnoreCase))) return;
+            bool foundRecipe = false;
+            foreach (ZipArchiveEntry entry in zip.Entries)
+            {
+                if (entry.FullName.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException($"Clean-room package check failed: unexpected generated C# inside '{modulePath}'.");
+                if (!foundRecipe && string.Equals(entry.FullName.Replace('\\', '/'), relRecipe, StringComparison.OrdinalIgnoreCase))
+                    foundRecipe = true;
+            }
+            if (foundRecipe) return;
             throw new InvalidDataException($"Clean-room package '{modulePath}' is missing required '{relRecipe}'.");
         }
         string fullRecipe = Path.Combine(Path.GetDirectoryName(modulePath) ?? ".", relRecipe);

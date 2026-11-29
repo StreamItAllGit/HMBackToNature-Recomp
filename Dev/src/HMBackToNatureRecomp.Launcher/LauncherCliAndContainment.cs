@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Launcher.LauncherCliAndContainment
-// @purpose: Fail-closed launcher CLI parser, execution-tier & backend normalization, and Stage 1/Stage 2 sandbox containment checks.
+// @purpose: Fail-closed launcher CLI parser, execution-tier/backend/aspect/QoL normalization, and Stage 1/Stage 2 sandbox containment checks.
 // @depends-on: System.Globalization, reStation.Contracts
 // @exports: LauncherCliAndContainment
 
@@ -11,7 +11,7 @@ namespace HMBackToNatureRecomp.Launcher;
 internal static partial class LauncherCliAndContainment
 {
     internal const string AppId = "meadowvalley-backtoearth-slateone-04";
-    internal const string ProductVersion = "0.3.4";
+    internal const string ProductVersion = "0.4.0";
     internal const bool AllowAutoStart = false;
     internal const string UmbrellaSubpath = @"StreamItAll\reEngine\games\MeadowValley-BackToEarth-SlateOne-04";
 
@@ -21,8 +21,9 @@ internal static partial class LauncherCliAndContainment
         List<string> args = ExpandEqualsTokens(rawArgs);
         string? dataDir = null, configPath = null, logDir = null, saveDir = null, modulePath = null, discPath = null;
         string? preloadMedia = null, engineDir = null, enginesRootDir = null, reEngineDir = null, suiteDir = null;
-        string? dumpPath = null, dumpAudio = null, fixture = null, reqBackend = null, installProfile = null, profileJson = null, tierMode = null, autoToken = null;
+        string? dumpPath = null, dumpAudio = null, fixture = null, reqBackend = null, installProfile = null, profileJson = null, tierMode = null, autoToken = null, aspectMode = null;
         int? autoPort = null;
+        bool? fastForward = null, hdPacks = null;
         bool trayOnly = false, dryRun = false, verify = false, openSettings = false, doctor = false;
         bool migrate = false, confirmCleanup = false, wait = false, logs = false, jitBringup = false, zeroRwx = false, help = false, version = false, autoStartIgnored = false;
         var forwarded = new List<string>(args.Count);
@@ -84,6 +85,11 @@ internal static partial class LauncherCliAndContainment
                 case "--require-backend":
                     reqBackend = NormalizeRequireBackend(RequireValue(args, ref i, arg)); forwarded.Add(arg); forwarded.Add(reqBackend);
                     break;
+                case "--aspect-mode":
+                    aspectMode = NormalizeAspectMode(RequireValue(args, ref i, arg)); forwarded.Add(arg); forwarded.Add(aspectMode);
+                    break;
+                case "--fast-forward": fastForward = ForwardOptionalBool(forwarded, args, ref i, arg); break;
+                case "--hd-packs": hdPacks = ForwardOptionalBool(forwarded, args, ref i, arg); break;
                 case "--scale": forwarded.Add(arg); forwarded.Add(ValidateEnum(RequireValue(args, ref i, arg), arg, "1", "2", "4", "8")); break;
                 case "--fps-mode": forwarded.Add(arg); forwarded.Add(ValidateEnum(RequireValue(args, ref i, arg), arg, "original", "enhanced", "lockedCap", "unlocked")); break;
                 case "--target-fps": forwarded.Add(arg); forwarded.Add(ValidateTargetFps(RequireValue(args, ref i, arg))); break;
@@ -111,40 +117,7 @@ internal static partial class LauncherCliAndContainment
             rawArgs.ToArray(), forwarded.ToArray(), dataDir, configPath, logDir, saveDir, modulePath, discPath,
             preloadMedia, engineDir, enginesRootDir, reEngineDir, suiteDir, dumpPath, dumpAudio, fixture, reqBackend,
             installProfile, profileJson, tierMode, autoPort, autoToken, trayOnly, dryRun, verify, openSettings,
-            doctor, migrate, confirmCleanup, wait, logs, jitBringup, zeroRwx, help, version, autoStartIgnored);
+            doctor, migrate, confirmCleanup, wait, logs, jitBringup, zeroRwx, help, version, autoStartIgnored,
+            aspectMode, fastForward, hdPacks);
     }
-
-    private static List<string> ExpandEqualsTokens(IReadOnlyList<string> rawArgs)
-    {
-        var list = new List<string>(rawArgs.Count);
-        foreach (string raw in rawArgs)
-        {
-            if (string.IsNullOrWhiteSpace(raw)) continue;
-            string t = raw.Trim();
-            int eq = t.IndexOf('=');
-            if (eq > 0 && t.StartsWith("--", StringComparison.Ordinal))
-            {
-                string key = t[..eq].Trim(), val = t[(eq + 1)..].Trim().Trim('"');
-                if (string.IsNullOrWhiteSpace(val)) throw new ArgumentException($"Option '{key}' requires a value.");
-                list.Add(key); list.Add(val);
-            }
-            else list.Add(t);
-        }
-        return list;
-    }
-
-    private static string NormalizeRequireBackend(string raw) => raw.Trim().ToLowerInvariant() switch
-    {
-        "gl" or "opengl" => PsxRenderBackendIds.OpenGl, "software" => PsxRenderBackendIds.Software, "vulkan" => PsxRenderBackendIds.Vulkan,
-        "parallelcpu" or "parallel-cpu" or "parallel_cpu" => PsxRenderBackendIds.ParallelCpu,
-        _ => throw new ArgumentException($"Unsupported value '{raw}' for --require-backend.")
-    };
-
-    private static string AddPathFlag(List<string> fwd, IReadOnlyList<string> args, ref int i, string flag) { string v = RequirePath(args, ref i, flag); fwd.Add(flag); fwd.Add(v); return v; }
-    private static string RequirePath(IReadOnlyList<string> args, ref int i, string flag) { string v = RequireValue(args, ref i, flag); ValidatePathValue(v, flag); return v; }
-    private static void ValidatePathValue(string v, string flag) { if (v.StartsWith("--", StringComparison.Ordinal) || v is "-h" or "/?" || v.IndexOfAny(Path.GetInvalidPathChars()) >= 0) throw new ArgumentException($"Option '{flag}' requires a valid path, got '{v}'."); }
-    private static string RequireValue(IReadOnlyList<string> args, ref int i, string flag) => (i + 1 >= args.Count || string.IsNullOrWhiteSpace(args[i + 1])) ? throw new ArgumentException($"Option '{flag}' requires a value.") : args[++i].Trim().Trim('"');
-    private static string ValidateEnum(string val, string flag, params string[] allowed) => allowed.FirstOrDefault(a => a.Equals(val, StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException($"Unsupported value '{val}' for {flag}.");
-    private static string ValidateTargetFps(string val) => val.Equals("unlocked", StringComparison.OrdinalIgnoreCase) ? "unlocked" : ValidateIntRange(val, "--target-fps", 1, int.MaxValue);
-    private static string ValidateIntRange(string val, string flag, int min, int max) => int.TryParse(val, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= min && n <= max ? val : throw new ArgumentException($"Option '{flag}' requires {min}..{max}, got '{val}'.");
 }

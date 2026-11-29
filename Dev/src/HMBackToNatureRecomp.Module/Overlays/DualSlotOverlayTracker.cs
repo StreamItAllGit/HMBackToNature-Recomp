@@ -50,6 +50,10 @@ public sealed class DualSlotOverlayTracker
     public const int ChunkSizeBytes = DualSlotOverlayChunkCodec.ChunkSizeBytes;
 
     private const uint PsxRamMask = 0x001F_FFFFU;
+    private const uint ResidentPhysStart = Slus01115ModuleConstants.ResidentTextStart & PsxRamMask;
+    private const uint ResidentPhysEnd = Slus01115ModuleConstants.ResidentTextEnd & PsxRamMask;
+    private const uint MinOverlayPhysStart = Slus01115ModuleConstants.SlotARamBase & PsxRamMask;
+    private const uint MaxProtectedPhysEnd = 0x0013_8000U;
 
     /// <summary>Gets the active Slot A overlay specification, or null if Slot A is unloaded.</summary>
     public Slus01115BinarySpec? ActiveSlotASpec { get; private set; }
@@ -164,28 +168,37 @@ public sealed class DualSlotOverlayTracker
     /// explicitly ignoring writes inside the 56-byte Part 11 <c>.bss</c> / Slot B boundary window.
     /// </summary>
     public OverlayRamWriteImpact RecordGuestRamWrite(uint guestAddress, int length)
+        => length <= 0 ? OverlayRamWriteImpact.None : RecordPhysicalRamWrite(guestAddress & PsxRamMask, (uint)length);
+
+    /// <summary>Fast-path physical RAM write classifier avoiding redundant checks outside protected code segments.</summary>
+    public OverlayRamWriteImpact RecordPhysicalRamWrite(uint physAddr, uint length)
     {
-        if (length <= 0)
+        if (length == 0U || physAddr >= MaxProtectedPhysEnd)
+            return OverlayRamWriteImpact.None;
+        uint physEnd = physAddr + length;
+        if (physEnd <= ResidentPhysStart || (physAddr >= ResidentPhysEnd && physEnd <= MinOverlayPhysStart))
             return OverlayRamWriteImpact.None;
 
-        if (ActiveSlotASpec is { } slotA && RangesOverlap(guestAddress, length, slotA.TextStartAddress, slotA.TextSizeBytes))
+        int len = unchecked((int)length);
+        if (physAddr < ResidentPhysEnd)
+            return OverlayRamWriteImpact.ResidentTextOverwritten;
+
+        uint guestAddress = 0x8000_0000U | physAddr;
+        if (ActiveSlotASpec is { } slotA && RangesOverlap(guestAddress, len, slotA.TextStartAddress, slotA.TextSizeBytes))
         {
             IsSlotATextDirty = true;
             return OverlayRamWriteImpact.SlotATextOverwritten;
         }
-        if (ActiveSlotBSpec is { } slotB && RangesOverlap(guestAddress, length, slotB.TextStartAddress, slotB.TextSizeBytes))
+        if (ActiveSlotBSpec is { } slotB && RangesOverlap(guestAddress, len, slotB.TextStartAddress, slotB.TextSizeBytes))
         {
             IsSlotBTextDirty = true;
             return OverlayRamWriteImpact.SlotBTextOverwritten;
         }
-        if (IsInSlotBBssOverlapWindow(guestAddress, length))
+        if (IsInSlotBBssOverlapWindow(guestAddress, len))
         {
             ProtectedOverlapWritesIgnored++;
             return OverlayRamWriteImpact.ProtectedSlotBBssOverlap;
         }
-        uint residentTextLen = Slus01115ModuleConstants.ResidentTextEnd - Slus01115ModuleConstants.ResidentTextStart;
-        if (RangesOverlap(guestAddress, length, Slus01115ModuleConstants.ResidentTextStart, (int)residentTextLen))
-            return OverlayRamWriteImpact.ResidentTextOverwritten;
 
         return OverlayRamWriteImpact.None;
     }

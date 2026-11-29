@@ -2,7 +2,7 @@
 
 - **Parent Document:** [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - **Contract Reference:** [`INTERFACES.md`](INTERFACES.md)
-- **Version:** `0.3.3` (`2026-11-19`)
+- **Version:** `0.4.0` (`2026-11-28`)
 
 ---
 

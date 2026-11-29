@@ -22,7 +22,7 @@ namespace HMBackToNatureRecomp.Module;
 /// and <see cref="IRecompWidescreenProvider"/> entrypoint wiring clean-room <c>aot-recipe.json</c> runtime AOT discovery,
 /// A_FILE partition validation, dual-slot overlay tracking, VRAM/SPU guards, sub-tick camera smoothing, and Schema B controls.
 /// </summary>
-public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputProfileProvider, INativeGameActionHook, IRecompWidescreenProvider, IRecompQuickSaveProvider, IDisposable
+public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputProfileProvider, INativeGameActionHook, IRecompWidescreenProvider, IRecompQuickSaveProvider, ISkipCutsceneHook, IDisposable
 {
     private static readonly IReadOnlyList<RecompPatchDescriptor> s_timingPatches =
     [
@@ -45,6 +45,7 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
     private readonly ReStationModuleManifest _manifest;
     private readonly Action<uint, uint> _overlayRamWriteHandler;
     private readonly Slus01115NativeActionHook _nativeActionHook = new();
+    private readonly Slus01115CutsceneSkipHook _cutsceneSkipHook = new();
     private IReStationHost? _host;
     private PsxCpu? _attachedBusCpu;
 
@@ -61,7 +62,7 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
         VramGuard = new IsometricVramGuard();
         SoundbankInspector = new Part9SoundbankInspector();
         _overlayRamWriteHandler = (physAddr, length) =>
-            OverlayTracker.RecordGuestRamWrite(0x8000_0000U | physAddr, unchecked((int)length));
+            OverlayTracker.RecordPhysicalRamWrite(physAddr, length);
     }
 
     /// <inheritdoc />
@@ -88,6 +89,9 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
     /// <summary>Gets the isometric VRAM and 480i interlace guard.</summary>
     public IsometricVramGuard VramGuard { get; }
 
+    /// <summary>Gets the Smart Isometric <c>16:9</c>/<c>21:9</c> framing and <c>4:3</c> HUD pinning policy.</summary>
+    public SmartIsometricViewportPolicy ViewportPolicy => VramGuard.ViewportPolicy;
+
     /// <summary>Gets the Part 9 soundbank and SPU XA fade inspector.</summary>
     public Part9SoundbankInspector SoundbankInspector { get; }
 
@@ -96,6 +100,12 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
 
     /// <summary>Gets the active sub-tick frame smoothing hook once initialized.</summary>
     public Slus01115SubTickHook? SubTickHook { get; private set; }
+
+    /// <summary>Gets the clean-room cutscene skip hook wired onto both this module and <see cref="SubTickHook"/>.</summary>
+    public Slus01115CutsceneSkipHook CutsceneSkipHook => _cutsceneSkipHook;
+
+    /// <summary>Gets the path-contained <c>&lt;dataDir&gt;\hdpacks\</c> resolver with <c>p11_animl</c> VRAM shielding.</summary>
+    public HdTexturePackShield? HdPackShield { get; private set; }
 
     /// <summary>Gets the Schema B context-aware native input action hook.</summary>
     public Slus01115NativeActionHook NativeActionHook => _nativeActionHook;
@@ -108,6 +118,21 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
     public bool IsActiveTrueWidescreenSupported(IReStationCpu cpu)
         => VramGuard.IsActiveTrueWidescreenSupported(cpu);
 
+    /// <summary>Computes the centered <c>4:3</c> HUD safe rectangle for the given host viewport dimensions.</summary>
+    public HudSafeRect ComputeHudSafeRect4By3(int viewportWidth, int viewportHeight)
+        => ViewportPolicy.ComputeHudSafeRect4By3(viewportWidth, viewportHeight);
+
+    /// <inheritdoc />
+    public bool TrySkipCutscene(IReStationCpu cpu, IReStationHost host)
+        => _cutsceneSkipHook.TrySkipCutscene(cpu, host);
+
+    /// <summary>Configures <see cref="HdPackShield"/> strictly inside <paramref name="dataDirectory"/>.</summary>
+    public HdTexturePackShield ConfigureHdPackShield(string dataDirectory, bool isEnabled)
+    {
+        HdPackShield = HdTexturePackShield.FromDataDirectory(dataDirectory, isEnabled);
+        return HdPackShield;
+    }
+
     /// <inheritdoc />
     public void ApplyNativeActions(
         IReStationCpuEx cpu, ReadOnlySpan<string> activeActions, ReadOnlySpan<string> pressedActions,
@@ -118,7 +143,11 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
     public void ApplyNativeActions(
         IReStationCpuEx cpu, ReadOnlySpan<string> activeActions, ReadOnlySpan<string> pressedActions,
         in NativeGameActionContext context, bool gameplayActive, out bool releaseMouseCapture)
-        => _nativeActionHook.ApplyNativeActions(cpu, activeActions, pressedActions, in context, gameplayActive, out releaseMouseCapture);
+    {
+        if (context.ModuleOptions is not null)
+            ViewportPolicy.ApplyControlOptions(context.ModuleOptions);
+        _nativeActionHook.ApplyNativeActions(cpu, activeActions, pressedActions, in context, gameplayActive, out releaseMouseCapture);
+    }
 
     /// <inheritdoc />
     public async Task InitializeAsync(IRecompHost host, CancellationToken ct = default)
@@ -128,9 +157,16 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
 
         DetachOverlayBusHook();
         _nativeActionHook.Reset();
+        _cutsceneSkipHook.Reset();
 
         _host = host as IReStationHost
             ?? throw new ArgumentException($"{nameof(HMBackToNatureGameModule)} requires an {nameof(IReStationHost)} implementation.", nameof(host));
+
+        string? resolvedDataDir = ResolveHostDataDirectory(_host);
+        if (!string.IsNullOrWhiteSpace(resolvedDataDir))
+        {
+            _ = ConfigureHdPackShield(resolvedDataDir, Directory.Exists(Path.Combine(resolvedDataDir, "hdpacks")));
+        }
 
         AotRecipeSpec? effectiveRecipe = Slus01115MediaAndAotHelper.TryLoadAdjacentAotRecipe(_manifest);
         _ = Slus01115MediaAndAotHelper.RegisterCompanionAotModules(_host, effectiveRecipe);
@@ -150,7 +186,9 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
             _host as IReStationHostEx,
             VramGuard,
             OverlayTracker,
-            pendingPadOverrideProvider: _nativeActionHook.ConsumePendingPadOverride);
+            pendingPadOverrideProvider: _nativeActionHook.ConsumePendingPadOverride,
+            enableLiveSubTickExecution: true,
+            cutsceneSkipHook: _cutsceneSkipHook);
         SubTickHook.AttachCpu(_host.Cpu);
         _host.SetFramePatch(SubTickHook);
 
@@ -257,8 +295,19 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
     {
         DetachOverlayBusHook();
         _nativeActionHook.Reset();
+        _cutsceneSkipHook.Reset();
+        HdPackShield?.Reset();
         SubTickHook?.Dispose();
         SubTickHook = null;
+    }
+
+    private static string? ResolveHostDataDirectory(IReStationHost host)
+    {
+        if (!string.IsNullOrWhiteSpace(host.SaveDirectory))
+            return Path.GetDirectoryName(Path.GetFullPath(host.SaveDirectory));
+        if (!string.IsNullOrWhiteSpace(host.GameDataDirectory))
+            return Path.GetDirectoryName(Path.GetFullPath(host.GameDataDirectory));
+        return null;
     }
 
     private void LoadPartitionTableIfPresent(string gameDataDir)

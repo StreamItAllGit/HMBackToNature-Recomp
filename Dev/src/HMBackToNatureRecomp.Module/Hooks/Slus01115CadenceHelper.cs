@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Module.Hooks.Slus01115CadenceHelper
-// @purpose: Extracted VSync stride, overlay/interlace/host sub-tick eligibility, and target-FPS sub-frame calculation helpers for Slus01115SubTickHook.
+// @purpose: Extracted VSync stride, overlay/interlace/Fast-Forward/host sub-tick eligibility, and target-FPS sub-frame calculation helpers for Slus01115SubTickHook.
 // @depends-on: HMBackToNatureRecomp.Module.Contracts, HMBackToNatureRecomp.Module.Overlays, HMBackToNatureRecomp.Module.Video, reStation.Contracts
 // @exports: Slus01115CadenceHelper
 
@@ -25,17 +25,17 @@ internal static class Slus01115CadenceHelper
         subFrames = 1;
         observedStride = ReadVSyncStride(cpu);
 
+        if (!IsHostEligible(host, out disableReason))
+            return false;
+
         vramGuard.UpdateFromCpu(cpu);
-        if (vramGuard.Is480i)
+        if (vramGuard.ViewportPolicy.ShouldSuppress480iSmoothing && vramGuard.Is480i)
         {
             disableReason = "480i-interlace";
             return false;
         }
 
         if (IsNonGameplayOrTransition(cpu, overlayTracker, out disableReason))
-            return false;
-
-        if (!IsHostEligible(host, out disableReason))
             return false;
 
         double nativeFps = 60.0 / Math.Clamp((int)observedStride, 1, 6);
@@ -66,6 +66,7 @@ internal static class Slus01115CadenceHelper
     internal static bool IsHostEligible(IReStationHostEx? host, out string reason)
     {
         reason = host is null ? "no-host"
+            : host.IsFastForwardEnabled ? "fast-forward"
             : !host.IsEnhancedFrameRateEnabled ? "enhanced-fps-disabled"
             : host.HasPendingCapture ? "capture-pending"
             : string.Empty;

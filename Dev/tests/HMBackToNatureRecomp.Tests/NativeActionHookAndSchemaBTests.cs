@@ -199,9 +199,9 @@ public sealed class NativeActionHookAndSchemaBTests
         (orMask, _) = hook.ConsumePendingPadOverride();
         Assert.Equal((ushort)(PadR2 | PadRight), orMask);
 
-        // Legacy 4-tuple overload + GameModule IRecompWidescreenProvider check (4:3 locked in v0.2.0)
+        // Legacy 4-tuple overload + GameModule IRecompWidescreenProvider check (v0.4.0 outdoor gameplay allows widescreen; 480i clamps to 4:3)
         using var module = new HMBackToNatureGameModule();
-        Assert.False(module.IsActiveTrueWidescreenSupported(cpu));
+        Assert.True(module.IsActiveTrueWidescreenSupported(cpu));
         module.ApplyNativeActions(cpu, ["inventory"], ["inventory"], (0f, 0f, 0f, 0f), true, out _);
         Assert.Equal(0, hook.ConsumePendingPadOverride().OrMask);
     }

@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Launcher.LauncherHelpText
-// @purpose: Help and version text for the slim MeadowValley BackToEarth (SlateOne) 04 Recomp v0.3.4 launcher.
+// @purpose: Help and version text for the slim MeadowValley BackToEarth (SlateOne) 04 Recomp v0.4.0 launcher.
 // @depends-on: none
 // @exports: LauncherHelpText
 
@@ -8,7 +8,7 @@ namespace HMBackToNatureRecomp.Launcher;
 internal static class LauncherHelpText
 {
     internal const string Usage = """
-        MeadowValley BackToEarth (SlateOne) 04 Recomp v0.3.4 (SLUS-01115 clean-room launcher for reSlate 0.3.x)
+        MeadowValley BackToEarth (SlateOne) 04 Recomp v0.4.0 (SLUS-01115 clean-room launcher for reSlate 0.3.x)
         Usage: MeadowValley-BackToEarth-SlateOne-04.exe [options]
 
         Suite & Engine Routing:
@@ -28,8 +28,9 @@ internal static class LauncherHelpText
           --jit-bringup                      Enable optional JIT bringup fallback
           --force-zero-rwx                   Enforce strict zero-RWX execution
           --backend opengl|vulkan|parallelCpu|software  --require-backend <id>
+          --aspect-mode <nativePar|fourByThree|squareInteger|nativeFit|horPlus16By9|horPlus21By9>
           --scale 1|2|4|8  --fps-mode original|enhanced|lockedCap|unlocked  --target-fps <n|unlocked>
-          --vsync [on|off]  --no-vsync  --frames <n>
+          --vsync [on|off]  --no-vsync  --fast-forward [on|off]  --hd-packs [on|off]  --frames <n>
 
         Testing, Isolation & Diagnostics (APP_ISOLATED_TEST=1 requires explicit --data-dir):
           --data-dir <dir>  --config <path>  --log-dir <dir>  --save-dir <dir>  --fixture <path>

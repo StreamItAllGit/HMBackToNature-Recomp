@@ -84,7 +84,37 @@ public sealed class Slus01115InputProfile : IModuleInputProfileProvider
                 new GameControlOptionChoice(NativeInputModeIds.IsometricMoveCropGrid, "Crop Grid"),
                 new GameControlOptionChoice(NativeInputModeIds.IsometricMoveScreenSpace, "Screen Space")
             ],
-            "Controls")
+            "Controls"),
+        new(
+            "indoorWidthClampPx",
+            "Indoor Room Clamp",
+            "320",
+            [
+                new GameControlOptionChoice("256", "256 px"),
+                new GameControlOptionChoice("320", "320 px"),
+                new GameControlOptionChoice("384", "384 px"),
+                new GameControlOptionChoice("480", "480 px"),
+                new GameControlOptionChoice("640", "640 px")
+            ],
+            "Video"),
+        new(
+            "isHudPinned4By3",
+            "Pin HUD to 4:3",
+            "true",
+            [
+                new GameControlOptionChoice("true", "4:3 Safe"),
+                new GameControlOptionChoice("false", "Full Width")
+            ],
+            "Video"),
+        new(
+            "shouldSuppress480iSmoothing",
+            "480i Smooth Guard",
+            "true",
+            [
+                new GameControlOptionChoice("true", "Suppress 480i"),
+                new GameControlOptionChoice("false", "Allow 480i")
+            ],
+            "Video")
     ];
 
     /// <inheritdoc />

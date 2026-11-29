@@ -1,5 +1,5 @@
 // @module: HMBackToNatureRecomp.Launcher.Program
-// @purpose: Slim offline MeadowValley BackToEarth (SlateOne) 04 Recomp v0.3.0 launcher resolving .recomp cartridge, canonical config/settings.json, save migration, and reSlate 0.3.x runtime.
+// @purpose: Slim offline MeadowValley BackToEarth (SlateOne) 04 Recomp v0.4.0 launcher resolving .recomp cartridge, canonical config/settings.json, save migration, and reSlate 0.3.x runtime.
 // @depends-on: System.Reflection, System.Runtime.InteropServices, Foundation.Core, reStation.Contracts, reStation.Core
 // @exports: Program
 
@@ -102,7 +102,12 @@ internal static class Program
             string modulePath = LauncherContainmentAndModule.ResolveModulePackagePath(baseDir, options.ModulePath);
             ReStationModuleManifest manifest = LauncherContainmentAndModule.ValidateCleanRoomAndLoadManifest(modulePath, baseDir, env, options, log);
 
-            string? preloadMedia = LauncherContainmentAndModule.SelectPrimaryPreloadMediaFile(env.DataDirectory, baseDir, modulePath);
+            bool hasExistingDisc = File.Exists(Path.Combine(env.DataDirectory, "gamedata", "disc_manifest.json"));
+            string? preloadMedia = (!hasExistingDisc || options.VerifyOnly) &&
+                                   string.IsNullOrWhiteSpace(options.DiscPath) &&
+                                   string.IsNullOrWhiteSpace(options.PreloadMediaPath)
+                ? LauncherContainmentAndModule.SelectPrimaryPreloadMediaFile(env.DataDirectory, baseDir, modulePath)
+                : null;
             LauncherContainmentAndModule.ValidateByoMediaAvailability(options, env, preloadMedia);
 
             string? playerExe = LauncherLoggerAndRunner.ResolvePlayerExecutable(baseDir, options, manifest, out string engineDiag, env.ConfigFilePath);

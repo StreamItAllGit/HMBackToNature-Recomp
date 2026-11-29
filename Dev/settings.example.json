@@ -1,6 +1,7 @@
 {
   "schemaVersion": 2,
   "appId": "meadowvalley-backtoearth-slateone-04",
+  "activeMilestone": "0.4.0",
   "installProfile": "lightweight",
   "reEngineInstallDir": "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine\\reEngine",
   "suiteInstallDir": "%LOCALAPPDATA%\\Programs\\StreamItAll\\reEngine",
@@ -9,10 +10,20 @@
   "goalDecompTier": "D4",
   "executionTierMode": "aotWithJitFallback",
   "backendId": "opengl",
+  "aspectRatioMode": "nativePar",
+  "overscanCropPx": {
+    "top": 0,
+    "bottom": 0,
+    "left": 0,
+    "right": 0
+  },
   "frameRateMode": "original",
   "targetFps": 60,
   "isVsyncEnabled": true,
   "isWidescreen16By9": false,
+  "isHdTexturePackEnabled": false,
+  "isFastForwardEnabled": false,
+  "fastForwardMultiplier": 2.0,
   "isFpsOverlayEnabled": false,
   "controllerDpadMode": "quickActions",
   "isometricMoveMode": "cropGrid"

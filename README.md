@@ -4,34 +4,35 @@
 
 # MeadowValley BackToEarth (SlateOne) 04 Recomp
 
-Clean-room static `SlateOne` (`MIPS32 R3000A` + `GTE`) recompilation module for North American retail release `SLUS-01115`, built on `reSlate` and `reEngine`.
+Clean-room static `SlateOne` (`MIPS32 R3000A` + `GTE`) recompilation module for North American retail release `SLUS-01115`, built on [`reSlate`](https://github.com/StreamItAllGit/reSlate) and [`reEngine`](https://github.com/StreamItAllGit/reEngine).
 
-![Version](https://img.shields.io/badge/version-0.3.4--beta-blue?style=flat) ![Next](https://img.shields.io/badge/next-v0.4.0-teal?style=flat) ![License](https://img.shields.io/badge/license-MIT-green?style=flat) ![Runtime](https://img.shields.io/badge/.NET-8.0-512BD4?style=flat) ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey?style=flat)
+![Version](https://img.shields.io/badge/version-0.4.0--beta-blue?style=flat) ![Next](https://img.shields.io/badge/next-v0.5.0-teal?style=flat) ![License](https://img.shields.io/badge/license-MIT-green?style=flat) ![Runtime](https://img.shields.io/badge/.NET-8.0-512BD4?style=flat) ![Platform](https://img.shields.io/badge/platform-Windows-lightgrey?style=flat)
 
-**Active Milestone (v0.4.0 -> v1.0.0):** `▓▓▓▓▓░░░░░` **54% toward v1.0.0** — Shipped `v0.3.4` Public Beta runs on `reSlate v0.3.2` + `reEngine v0.5.0` (`MeadowValley-BackToEarth-SlateOne-04.recomp`) fixing in-game diary memory card saves (`BIOS A0:0x1A` `strncpy` for `BASLUS-01115-FARM0..3`), inheriting `Vulkan` / `ParallelCpu` rendering, and passing `106/106` unit tests alongside `v0.3.3` QuickSave/QuickLoad & XA rollover fixes; next milestone `v0.4.0` adds module-level smart isometric widescreen, `60–240+ Hz` smoothing, Cutscene Skip, and `hdpacks\`.
+**Active Milestone (v0.4.0 -> v1.0.0):** `▓▓▓▓▓▓░░░░` **62% toward v1.0.0** — `v0.4.0` Public Beta runs on [`reSlate`](https://github.com/StreamItAllGit/reSlate) `v0.3.3` + [`reEngine`](https://github.com/StreamItAllGit/reEngine) `v0.5.0` (`MeadowValley-BackToEarth-SlateOne-04.recomp`), enabling shared `Vulkan` & deterministic `ParallelCpu` rendering, Smart Isometric `16:9`/`21:9` framing with `<= 320 px` indoor clamping and `4:3` HUD pinning, `60–240+ Hz` camera and actor smoothing, audio-safe `Fast-Forward` (`F6`), `Cutscene Skip` (`F7`), and clean-room `<dataDir>\hdpacks\` texture overrides with dynamic `p11_animl` shielding alongside `v0.3.4` BIOS `A0:0x1A` diary saves.
 
 </div>
 
 > [!NOTE]
-> **Beta (Pre-1.0) & Pure Simulation Policy:** Releases in the `0.x` line are pre-1.0 Betas (staged for GitHub `--prerelease` publication pending final maintainer push review). Stamina, clock cadence, rucksack limits, shipping prices, RNG, and unshipped co-op stay completely authentic to retail `SLUS-01115`. Zero copyrighted disc files, assets, textures, system ROMs, or third-party achievement clients are ever bundled.
+> **Beta (Pre-1.0) & Pure Simulation Policy:** Releases in the `0.x` line are pre-1.0 Public Betas. Stamina, clock cadence, rucksack limits, shipping prices, RNG, and unshipped co-op stay completely authentic to retail `SLUS-01115`. Zero copyrighted disc files, assets, textures, system ROMs, or third-party achievement clients are ever bundled.
 
 ---
 
 ## About
 
-`MeadowValley BackToEarth (SlateOne) 04 Recomp` pairs a slim `.NET 8.0` clean-room module with `reSlate` and `reEngine` so owners of North American `SLUS-01115` retail media can run the title natively on desktop PCs. Instead of shipping generated guest machine translations or vendor assets, the packaged `.recomp` module carries cryptographic verification rules, disc container indexers, input profiles, and timing/video/audio guards while compiling optimized native assemblies locally into your own user cache on first boot.
+`MeadowValley BackToEarth (SlateOne) 04 Recomp` pairs a slim `.NET 8.0` clean-room module with [`reSlate`](https://github.com/StreamItAllGit/reSlate) and [`reEngine`](https://github.com/StreamItAllGit/reEngine) so owners of North American `SLUS-01115` retail media can run the title natively on desktop PCs. Instead of shipping generated guest machine translations or vendor assets, the packaged `.recomp` module carries cryptographic verification rules, disc container indexers, input profiles, and timing/video/audio guards while compiling optimized native assemblies locally into your own user cache on first boot.
 
 ## Public Dev-Log & Clean-Room Lineage
 
 - **Clean-Room Research Upstream:** Consumes clean binary specifications, typed C headers, and lift metadata produced by the standalone sister research repository `MeadowValley-BackToEarth-SlateOne-04-Decomp` (`v0.2.1` — `52` warning-free C modules, `3,828` indexed functions, and `12` deterministic fixed-point math and simulation checks). Its exported clean-room `MeadowValley-BackToEarth-SlateOne-04.decomp` bundle feeds the local AOT recipe directly.
-- **Static Recompilation Engine Stack:** Powered by `reSlate` (static `MIPS32 R3000A` + `GTE` ahead-of-time compiler and live runtime translator, integrated cleanly via `reEngine`'s zero-daemon launcher). Never a generic compatibility emulator — guest functions compile natively ahead of time or through `reSlate`'s guarded runtime translator, with interpreter execution isolated strictly to explicit developer verification mode.
-- **Playable Today vs. Upcoming Releases:** Current Public Beta `v0.3.4` (`reSlate v0.3.2` + `reEngine v0.5.0`) verifies your own retail `SLUS-01115` disc, fixes in-game diary saves (`A0:0x1A` `strncpy` for `BASLUS-01115-FARM0..3`), compiles native local AOT code with zero boot fallbacks (`0x8002C5B8` explicitly seeded across `4,334` recipe entries), protects `Part 11`/`Part 27` overlays via `ITextScopedOverlayRecompModule` `.text`-only SHA-256 verification + `MipsLifter` loop/call `MidEntries` for fast AOT QuickLoad recovery, splits `CdlGetlocP` (`0x11`) vs `CdlGetlocL` (`0x10`) for smooth XA audio, preserves live OpenGL framebuffers on `F5`/`F9` QuickSave/QuickLoad, inherits engine `Vulkan` / `ParallelCpu` backends, enforces `30 FPS` decimation and inter-VBlank `120–240+/Max` presentation alongside locked `60 Hz` audio, supports full KB/M + controller rebinding across `Global 1:1`, `Game 1:1`, and `Modern PC`, migrates legacy `.mcr`/`.rst`/settings safely into `data\memcards\`, `data\saves\`, and `data\config\settings.json`, and ships both a signed Setup executable and standalone `Portable.zip`. Upcoming `v0.4.0` adds smart isometric `16:9` / `21:9` framing, `60-240+ Hz` camera/entity smoothing, Cutscene Skip hooks, and `<dataDir>\hdpacks\`.
+- **Static Recompilation Engine Stack:** Powered by [`reSlate`](https://github.com/StreamItAllGit/reSlate) (static `MIPS32 R3000A` + `GTE` ahead-of-time compiler and live runtime translator, integrated cleanly via [`reEngine`](https://github.com/StreamItAllGit/reEngine)'s zero-daemon launcher). Never a generic compatibility emulator — guest functions compile natively ahead of time or through `reSlate`'s guarded runtime translator, with interpreter execution isolated strictly to explicit developer verification mode.
+- **Playable Today (`v0.4.0`):** Verifies your own retail `SLUS-01115` disc, persists in-game diary `.mcr` saves (`A0:0x1A` `strncpy` for `BASLUS-01115-FARM0..3`), compiles native local AOT code with zero boot fallbacks (`0x8002C5B8` seeded across `4,334` recipe entries), protects `Part 11`/`Part 27` overlays via `ITextScopedOverlayRecompModule` `.text`-only SHA-256 verification + `MidEntries`, renders across `OpenGL 3.3`, `Vulkan`, `ParallelCpu`, and `Software` backends, adds Smart Isometric `16:9`/`21:9` framing (`<= 320 px` indoor clamp + `4:3` HUD pin), drives `60–240+ Hz` camera/farmer/animal/NPC smoothing with `480i` + Fast-Forward suppression and `4KB` dirty-page rollback alongside locked `60 Hz` SPU audio, supports audio-safe `Fast-Forward` (`F6`), `Cutscene Skip` (`F7`), and `<dataDir>\hdpacks\` (`p11_animl` shielded), passes `113/113` synthetic unit tests (`0` warnings) and `42/42` end-to-end verification surfaces, migrates legacy `.mcr`/`.rst`/settings into `data\memcards\`, `data\saves\`, and `data\config\settings.json`, and packages both a signed Setup executable and standalone `Portable.zip`.
 
 ## Key Features
 
 - **Clean-Room Local AOT Compilation:** Ships zero generated C# files or compiled retail libraries; compiles native `.NET 8.0` code for `SLUS_011.15` and `13` overlays on first launch inside gitignored `<dataDir>\cache\`.
-- **Dual-Slot Container & Hardware Guards:** Parses the `32`-partition `A_FILE.HDT` / `A_FILE.BIN` archive, tracks co-resident `Slot A` (`0x800B7E20`) and `Slot B` (`0x8012DDE8`) overlays cleanly without `.bss` overlap tamper alerts, and validates `0x0E` sprite banks, `Part 9` audio soundbanks, and `STR/01..04.XA` streams.
-- **Modern PC Input & Slide-Over Drawer:** Provides `21` atomic actions (`Schema B`), crop-grid or screen-space isometric movement toggles, contextual mouse/keyboard confirm vs. tool use, and live in-game remapping via `F1 -> Keybinds`.
+- **Smart Isometric Framing & High-Refresh Smoothing:** Widens outdoor isometric gameplay scenes to `16:9` or `21:9`, clamps compact `<= 320 px` interiors and `480i` screens to `4:3`, pins HUD/dialogue boxes inside the `4:3` safe zone, and interpolates camera, farmer, coop, and barn/NPC positions up to `240+ Hz` with zero guest RAM mutations.
+- **Dual-Slot Container & Hardware Guards:** Parses the `32`-partition `A_FILE.HDT` / `A_FILE.BIN` archive, tracks co-resident `Slot A` (`0x800B7E20`) and `Slot B` (`0x8012DDE8`) overlays cleanly without `.bss` overlap tamper alerts, shields dynamic `p11_animl` (`x >= 0x140`) VRAM uploads in `<dataDir>\hdpacks\`, and validates `0x0E` sprite banks, `Part 9` audio soundbanks, and `STR/01..04.XA` streams.
+- **Modern PC Input & Slide-Over Drawer:** Provides `21` atomic actions (`Schema B`), crop-grid or screen-space isometric movement toggles, contextual mouse/keyboard confirm vs. tool use, `Fast-Forward` (`F6`), `Cutscene Skip` (`F7`), and live in-game remapping via `F1 -> Keybinds`.
 - **Bring-Your-Own-Disc Containment:** Auto-discovers nested disc images inside `data\rom\`, validates `8` required ISO-9660 entries plus optional `license_data.dat` via SHA-256, and preserves user media and saves across upgrades and standard uninstalls.
 
 ## Getting Started
@@ -44,31 +45,29 @@ Clean-room static `SlateOne` (`MIPS32 R3000A` + `GTE`) recompilation module for 
 
 ### Quick Try
 
-1. Install using `MeadowValley-BackToEarth-SlateOne-04-Setup-v0.3.4-win-x64.exe` (or unpack standalone `MeadowValley-BackToEarth-SlateOne-04-v0.3.4-win-x64-Portable.zip`), supplying your own `SLUS-01115` image inside `data\rom\`.
+1. Install using `MeadowValley-BackToEarth-SlateOne-04-Setup-v0.4.0-win-x64.exe` (or unpack standalone `MeadowValley-BackToEarth-SlateOne-04-v0.4.0-win-x64-Portable.zip`), supplying your own `SLUS-01115` image inside `data\rom\`.
 2. Verify media checksums and launch:
    ```powershell
    .\MeadowValley-BackToEarth-SlateOne-04.exe --verify
    .\MeadowValley-BackToEarth-SlateOne-04.exe
    ```
 
-### Release Channels (`v0.3.4` Public Beta Rollout)
+### Release Channels (`v0.4.0` Public Beta)
 
-`v0.3.4` release bundles are built and verified locally; public repository visibility flips and uploads remain gated behind final maintainer review:
-1. **GitHub Releases (`--prerelease` while `0.x`):** 7-file Windows bundle attaching `Setup.exe`, standalone `Portable.zip`, end-user guides, release notes, changelog, and `SHA256SUMS.txt`.
-2. **Discord Devlog:** Concise release announcements synchronized with shipped changelogs.
-3. **Notion Project Page *(Optional / Private)*:** Kept private unless explicitly published by the maintainer.
+1. **GitHub Releases (`--prerelease` while `0.x`, staged for maintainer push review):** 7-file Windows bundle attaching `Setup.exe`, standalone `Portable.zip`, end-user guides, release notes, changelog, and `SHA256SUMS.txt`.
+2. **Community Devlog:** Concise release announcements synchronized with shipped changelogs.
 
 <details>
 <summary>Developer verification, CLI overrides, and exit codes</summary>
 
 ```powershell
-# Run the full synthetic test suite with warnings treated as errors (106/106 passing in Release and Debug, zero retail media required)
+# Run the full synthetic test suite with warnings treated as errors (zero retail media required)
 $env:APP_ISOLATED_TEST = "1"
 dotnet test Dev\HMBackToNatureRecomp.slnx -c Release /p:TreatWarningsAsErrors=true
 dotnet test Dev\HMBackToNatureRecomp.slnx -c Debug /p:TreatWarningsAsErrors=true
 ```
 
-- **CLI Flags (Launcher):** `--disc`, `--preload-media`, `--verify`, `--doctor`, `--module`, `--engine-dir`, `--engines-root`, `--reengine-dir`, `--suite-dir`, `--profile`, `--execution-tier`, `--jit-bringup`, `--force-zero-rwx`, `--migrate-legacy`, `--confirm-legacy-cleanup`, `--data-dir`, `--config`, `--log-dir`, `--save-dir`, `--port`, `--backend`, `--require-backend`, `--scale`, `--fps-mode`, `--target-fps`, `--vsync`, `--no-vsync`, `--frames`, `--fixture`, `--dump-screenshot`, `--dump-audio`, `--wait`, `--tray-only`, `--dry-run`, `--open-settings`, `--enable-logs`, `--show-fps`, `-h|--help`, `-v|--version` (`--automation-port` and `--automation-token` fail closed with Exit `2` in `Release` builds).
+- **CLI Flags (Launcher):** `--disc`, `--preload-media`, `--verify`, `--doctor`, `--module`, `--engine-dir`, `--engines-root`, `--reengine-dir`, `--suite-dir`, `--profile`, `--execution-tier`, `--jit-bringup`, `--force-zero-rwx`, `--migrate-legacy`, `--confirm-legacy-cleanup`, `--data-dir`, `--config`, `--log-dir`, `--save-dir`, `--port`, `--backend`, `--require-backend`, `--aspect-mode`, `--fast-forward`, `--hd-packs`, `--scale`, `--fps-mode`, `--target-fps`, `--vsync`, `--no-vsync`, `--frames`, `--fixture`, `--dump-screenshot`, `--dump-audio`, `--wait`, `--tray-only`, `--dry-run`, `--open-settings`, `--enable-logs`, `--show-fps`, `-h|--help`, `-v|--version` (`--automation-port` and `--automation-token` fail closed with Exit `2` in `Release` builds).
 - **Exit Codes:** `0` Success / Help / Version · `1` Runtime fault · `2` Bad CLI usage / disallowed `Release` automation flag · `3` Containment violation · `4` Missing engine, module, or BYO disc mismatch · `5` `--jit-bringup` assert/watchdog exit · `6` Unavailable `--require-backend` · `130` Cancelled (`SIGINT`).
 
 </details>
@@ -82,8 +81,9 @@ dotnet test Dev\HMBackToNatureRecomp.slnx -c Debug /p:TreatWarningsAsErrors=true
 
 ## Documentation
 
+- [Project Charter](Dev/docs/CHARTER.md) — Core identity, clean-room boundaries, and engineering trade-off rules
 - [Features](FEATURES.md) — Current capabilities, planned feature matrix, and source locations
-- [Roadmap](ROADMAP.md) — Strategic goals, active `v0.4.0` milestone, and `v0.5.0`–`v2.0.0` horizon
+- [Roadmap](ROADMAP.md) — Strategic goals, `v0.4.0` completion status, and `v0.5.0`–`v2.0.0` horizon
 - [Changelog](CHANGELOG.md) — Version history ledger
 - [Security Policy](SECURITY.md) — Supported versions, clean-room boundaries, and vulnerability reporting
 - [Contributing](CONTRIBUTING.md) — Development setup, test workflow, and clean-room PR checklist
@@ -91,6 +91,15 @@ dotnet test Dev\HMBackToNatureRecomp.slnx -c Debug /p:TreatWarningsAsErrors=true
 - [Architecture](Dev/docs/ARCHITECTURE.md) — Runtime architecture, overlay memory map, and tracked failure modes
 - [Interfaces](Dev/docs/INTERFACES.md) — Module manifests, input bindings, configuration keys, and test fixtures
 - [Operations](Dev/docs/OPERATIONS.md) — Build, test, packaging, sandbox verification, and pre-public checklists
+
+## Code Signing Policy
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- **Authors:** Repository contributors and maintainers ([`@StreamItAllGit`](https://github.com/StreamItAllGit))
+- **Reviewers:** Repository maintainers ([`@StreamItAllGit`](https://github.com/StreamItAllGit))
+- **Approvers:** Repository owners ([`@StreamItAllGit`](https://github.com/StreamItAllGit))
+- **Privacy Policy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
 ## License & Legal
 

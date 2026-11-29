@@ -11,8 +11,8 @@ Contributions are welcome, including bug reports, clean-room tooling fixes, synt
 ## Dev Setup & Running Tests
 
 ```powershell
-git clone <repo-url>
-cd <repo-dir>
+git clone https://github.com/StreamItAllGit/HMBackToNature-Recomp.git
+cd HMBackToNature-Recomp
 $env:APP_ISOLATED_TEST = "1"
 dotnet test Dev\HMBackToNatureRecomp.slnx -c Release /p:TreatWarningsAsErrors=true
 ```

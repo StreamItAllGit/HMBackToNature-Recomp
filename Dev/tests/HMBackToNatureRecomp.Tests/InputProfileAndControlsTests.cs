@@ -259,7 +259,7 @@ public sealed class InputProfileAndControlsTests
         Slus01115InputProfile profile = Slus01115InputProfile.Instance;
         using var module = new HMBackToNatureGameModule();
 
-        Assert.Equal(2, profile.ControlOptions.Count);
+        Assert.Equal(5, profile.ControlOptions.Count);
         Assert.Equal(profile.ControlOptions.Count, module.ControlOptions.Count);
 
         GameControlOptionDescriptor dpadOpt = module.ControlOptions[0];

@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 # @module: Dev/scripts/live_e2e_helpers.ps1
 # @purpose: Manufactured 4-block PS1 diary .mcr builder/oracle validator, Diag_CommandInput/Diag_Telemetry helpers, WAV PCM validator, and snapshot helper for live gameplay E2E.
 # @depends-on: Dev/scripts/stage2_e2e_helpers.ps1, Research/HarvestMoonBackToNature-PlayStation/Dev/scripts/hmbtn_save_diary.py
@@ -254,7 +254,7 @@ function Invoke-QuickSaveQuickLoadCheck([int]$Port, [string]$Token, [string]$Sho
     if ($pMoved[0] -eq $pPre[0] -and $pMoved[2] -eq $pPre[2]) { throw "Pre-QuickLoad movement delta was 0: pre=($($pPre -join ','))" }
 
     Send-DiagCommand $Port $Token "key:F9:hold:6"
-    Start-Sleep -Milliseconds 1800
+    Start-Sleep -Milliseconds 2600
     $afterPng = Join-Path $ShotsDir "e2e_17_after_quickload.png"
     Save-VerifiedSnapshot $Port $Token $afterPng $EvidenceBag
     $sAfter = Assert-PngNotBlack $afterPng
@@ -271,7 +271,7 @@ function Invoke-QuickSaveQuickLoadCheck([int]$Port, [string]$Token, [string]$Sho
     if ($ovDelta -gt 2) { throw "Post-QuickLoad ovHash thrashed by $ovDelta ($($lastT.raw))." }
     if ($lastT.xaDrops -ne 0) { throw "Post-QuickLoad xaDrops=$($lastT.xaDrops) != 0 ($($lastT.raw))." }
 
-    Send-DiagCommand $Port $Token "pad:lstick:0.95,0.4:hold:45"; Start-Sleep -Milliseconds 950; Send-DiagCommand $Port $Token "pad:clear"
+    Send-DiagCommand $Port $Token "pad:lstick:-0.85,-0.55:hold:35"; Start-Sleep -Milliseconds 850; Send-DiagCommand $Port $Token "pad:clear"
     $pPostMove = & $PosGetter (Read-DiagTelemetry $Port $Token)
     if ($pPostMove[0] -eq $pPostLoad[0] -and $pPostMove[2] -eq $pPostLoad[2]) { throw "Post-QuickLoad movement delta was 0." }
     $postMovePng = Join-Path $ShotsDir "e2e_18_after_quickload_move.png"

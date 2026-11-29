@@ -1,11 +1,10 @@
 # MeadowValley BackToEarth (SlateOne) 04 Recomp — Strategic Roadmap
 
-Current baseline: **v0.3.4 (Public Beta)** | Active target: **v0.4.0** | North Star: **v1.0.0 Confirmed Gold -> v2.0.0 Summit** | See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
+Current baseline: **v0.4.0 (Public Beta)** | Active target: **v0.5.0** | North Star: **v1.0.0 Confirmed Gold -> v2.0.0 Summit** | See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
 
 ```mermaid
 flowchart LR
-    V032["v0.1.0 - v0.3.4 (Shipped)\nLocal AOT, Cutscene/QuickSave & Diary Save Fixes, 30/>60 FPS & Input"] --> V040["v0.4.0 (Active)\nVulkan/ParallelCpu, Smart Wide, 60-240+ Hz, QoL & hdpacks"]
-    V040 --> V050["v0.5.0 (Enhanced RC)\n100% Pure Static, Trace Parity, Rumble, Slot 1/2 Saves & 10-Fixture Suite"]
+    V032["v0.1.0 - v0.4.0 (Shipped)\nLocal AOT, Diary Saves, Vulkan/ParallelCpu, Smart Wide, 60-240+ Hz & hdpacks"] --> V050["v0.5.0 (Enhanced RC)\n100% Pure Static, Trace Parity, Rumble, Slot 1/2 Saves & 10-Fixture Suite"]
     V050 --> V100["v1.0.0 (Confirmed Gold)\nFull Playthrough Sign-Off (SLUS-01115)"]
     V100 --> V200["v2.0.0 (Summit)\n10-Platform Save Portability & First-Party Achievements"]
 ```
@@ -20,27 +19,21 @@ Deliver a **100% Pure Simulation + Presentation Modernization** clean-room `Slat
 
 ---
 
-## 2. Active In-Dev Milestone (`v0.4.0` — Shared Host GPU, Smart Isometric `16:9`/`21:9`, `60–240+ Hz`, Fast-Forward / Cutscene Skip & `hdpacks\`)
+## 2. Active In-Dev Milestone (`v0.5.0` — 100% Pure Static Execution, Trace Parity, Rumble & Isolated `.mcr` Saves)
 
-**Cornerstone Theme:** Adopt `reSlate v0.3.1` (`reEngine.Host` shared render/audio/enhancement stack) once released, unlocking multi-backend GPU presentation, widened outdoor isometric framing, high-refresh visual smoothing, Fast-Forward, Cutscene Skip, and optional clean-room HD texture overrides while keeping simulation timing and game rules 100% authentic:
+**Cornerstone Theme:** Reach 100% pure static overlay execution and full-campaign Enhanced Release Candidate readiness on `reSlate v0.4.0` + `reEngine v0.4.0+`:
 
-- [ ] **Shared `Vulkan` & `ParallelCpu` Render Backends:** Enable `"vulkan"` (`ExitCode = 6` when unavailable via `--require-backend`) and deterministic `"parallelCpu"` (`1x` framebuffer SHA-256 bit-exact to `"software"`), verifying visual parity across `opengl`, `vulkan`, and `parallelCpu`.
-- [ ] **Smart Isometric `16:9` / `21:9` Framing & `4:3` HUD Lock:** Register widescreen viewport configuration keys (`aspectRatioMode`, `indoorWidthClampPx`, `isHudPinned4By3`), widen outdoor isometric camera bounds cleanly to `16:9` and `21:9`, edge-clamp compact `<= 320 px` indoor rooms with zero void bleed, and lock HUD, dialogue boxes, and character portraits inside the `4:3` safe zone.
-- [ ] **`60–240+ Hz` Visual Smoothing & `60 Hz` Audio Lock:** Enable camera, farmer, NPC, and animal interpolation up to `240+ Hz` while suppressing smoothing on `480i` menu screens (`shouldSuppress480iSmoothing`), preserving the `60 Hz` SPU lock and `0x180..0x1AA` XA fade attenuation, and guaranteeing zero guest RAM mutations during sub-tick passes.
-- [ ] **Fast-Forward & Cutscene Skip:** Integrate audio-safe Fast-Forward pacing multiplier and clean-room Cutscene Skip hooks (`reEngine.Host` / `reSlate v0.3.1`) with custom keyboard and controller bindings.
-- [ ] **Clean-Room `<dataDir>\hdpacks\` Texture Pack Hook:** Register HD pack configuration keys (`isHdTexturePackEnabled`, `clutSha256Hex`, `rectSha256Hex`, `texPage`) and integrate user-supplied `<dataDir>\hdpacks\` overrides while shielding dynamic `p11_animl` (`x >= 0x140`) sprite writes.
+- [ ] **Standard 18 `/define` Gate & Config Hygiene (`MV-501`):** Register `isRumbleEnabled`, `rumbleIntensityPercent`, and `analogDeadzonePercent` (plus optional save/memcard keys) before coding, splitting cohesive config domains cleanly when total `settings.json` keys exceed `30`.
+- [ ] **100% Pure Static Execution & `D4b` Trace Parity (`MV-502`):** Eliminate every remaining runtime JIT/threaded-IR/interpreter dispatch across `SLUS_011.15` and all `13` overlays (`isPureStaticReady = true`, `jit=0, threadedIr=0, interp=0`) and cross-check multi-scene execution traces against upstream `MeadowValley-BackToEarth-SlateOne-04-Decomp`.
+- [ ] **`360°` Analog Deadzone, Haptic Rumble & Isolated Dual-Slot `.mcr` + `uStation` (`MV-503`):** Add `0x5C..0xA4` analog deadzone and `0x42–0x4D` haptic rumble (zero guest RAM writes), wire `--save-dir` + `uStation --open --wait` bounded teardown, and certify isolated Slot 1 (`bu00:`) / Slot 2 (`bu10:`) `BASLUS-01115` `.mcr` save/reload alongside `4` core oracle scenes and Year-3 evaluation/credits.
+- [ ] **10-Fixture Tri-Backend RC Certification & Stage 2 E2E (`MV-504`):** Clear all `10/10` automated certification fixtures across `opengl`, `vulkan`, and `parallelCpu` alongside 4-drive Stage 2 Sandbox E2E (`hostDiffCount = 0`).
 
 > [!NOTE]
-> `v0.3.3` Public Beta builds incorporate `reSlate v0.3.0-hf.3`, opening-cutscene `CdlGetlocP` minute-rollover stability, non-black `F5`/`F9` QuickSave/QuickLoad GL VRAM readback + `Pc` alignment, `.text`-scoped overlay AOT recovery, and full Stage 2 Sandbox + Live Gameplay E2E verification; flipping public repository visibility and publishing `--prerelease` assets await explicit maintainer sign-off. Major and minor version bumps (`0.3.3 -> 0.4.0 -> ... -> 1.0.0`) require explicit maintainer approval.
+> `v0.4.0` is finalized locally (`113/113` unit tests, `42/42` E2E surfaces verified) and staged for maintainer review (`requireHumanReviewBeforePush: true`). Major and minor version bumps (`0.4.0 -> 0.5.0 -> 1.0.0`) require explicit maintainer approval.
 
 ---
 
-## 3. Upcoming Milestones (`v0.5.0` -> `v2.0.0`)
-
-### `v0.5.0` — 100% Pure Static Execution (`Enhanced RC`), Trace Parity, Rumble & Isolated `.mcr` Saves
-- **Cornerstone Theme:** Reach 100% pure static overlay execution and full-campaign Enhanced Release Candidate readiness on `reSlate v0.4.0` + `reEngine v0.4.0`.
-- **Deliverables:** Register analog/rumble and memory-card configuration keys before coding; eliminate every remaining runtime JIT/threaded-IR/interpreter dispatch across `SLUS_011.15` and all `13` overlays (`isPureStaticReady = true`, deprecating legacy promotion flags); cross-check multi-scene execution traces against upstream `MeadowValley-BackToEarth-SlateOne-04-Decomp` `v0.3.0`; add `360°` analog stick deadzone (`0x5C..0xA4`) and haptic rumble (`0x42–0x4D`, zero guest RAM writes); wire `--save-dir` + `uStation --open --wait` bounded teardown + isolated Slot 1 (`bu00:`) / Slot 2 (`bu10:`) `BASLUS-01115` `.mcr` verification; certify `4` core oracle scenes + Year-3 evaluation/credits; and clear the automated `10`-fixture tri-backend certification suite + 4-drive Sandbox E2E.
-- **Verification Gate:** Zero runtime fallback dispatches under `staticAotOnly`, zero trace divergence against upstream reference captures, `10/10` fixtures passing across `opengl`, `vulkan`, and `parallelCpu`, and zero host leakage.
+## 3. Upcoming Milestones (`v1.0.0` -> `v2.0.0`)
 
 ### `v1.0.0` — Confirmed Gold (`win-x64`)
 - **Cornerstone Theme:** Final human-verified Gold certification on `reSlate v1.0.0` + `reEngine v1.0.0`.
@@ -53,6 +46,9 @@ Deliver a **100% Pure Simulation + Presentation Modernization** clean-room `Slat
 ---
 
 ## 4. Completed Milestones
+
+- [x] **`v0.4.0` (2026-11-28 — Shared Host GPU, Smart Isometric `16:9`/`21:9`, `60–240+ Hz`, Fast-Forward / Cutscene Skip & `hdpacks\`):** Upgraded onto `reSlate v0.3.3` + `reEngine v0.5.0` + `Foundation v0.5.5`, enabling shared `Vulkan` & bit-exact `ParallelCpu` rendering, `SmartIsometricViewportPolicy` (`<= 320 px` indoor clamp, `4:3` HUD pin, `480i`/fade/modal fallback), live `60–240+ Hz` camera/farmer/coop/barn sub-tick smoothing with `4KB` dirty-page bitmask rollback (`0` RAM violations), audio-safe `Fast-Forward` (`F6`) & `ISkipCutsceneHook` (`F7`), `<dataDir>\hdpacks\` (`HdTexturePackShield` + `p11_animl` protection), `CHARTER.md` + `.github/` templates, `113/113` Release + Debug `/warnaserror` unit tests (`0` warnings), Stage 2 4-drive Sandbox (`12/12` in `9.994s`), and `42/42 VERIFIED` Live Tri-Backend E2E surfaces (`OpenGL`, `ParallelCpu`, `Vulkan`, `Test Q`, `Test G` `2.72s`). ([Notes](CHANGELOG.md#040---2026-11-28))
+- [x] **`v0.3.4` (2026-11-23 — Diary Save Fix `A0:0x1A` & Warm Launch `< 3s`):** Upgraded onto `reSlate v0.3.2` + `reEngine v0.5.0` + `Foundation v0.5.5`, fixed BIOS `A0:0x1A` `strncpy` for `BASLUS-01115-FARM0..3` diary saves, skipped redundant warm `.7z` extraction (`2.72–2.74s`), and certified real bedside `Diary 2` save/reload (`106/106` Release & Debug tests). ([Notes](CHANGELOG.md#034---2026-11-23))
 
 - [x] **`v0.3.3` (2026-11-19 — Opening Cutscene XA Rollover, QuickSave/QuickLoad VRAM & `Pc` Sync, and `.text`-Scoped AOT Recovery):** Bundled `reSlate v0.3.0-hf.3` fixing `CdlGetlocP` (`0x11`) vs `CdlGetlocL` (`0x10`) minute-rollover subchannel layout, owner-thread OpenGL `_vramFbo` readback + `PsxGpu.SyncBackendToVramMirror()` before QuickSave capture and live backend hot-swaps (non-black VRAM restore), `Call()`/`ResumeMidStack()`/`Slus01115VSyncHelper` `Pc` alignment, `TextScopedOverlayModuleAdapter` (`ITextScopedOverlayRecompModule`) + `MipsLifter` loop/call `MidEntries` preventing post-QuickLoad `483 KB` SHA thrash (`644 ms -> <20 ms`), `104/104` Release + Debug `/warnaserror` tests (`0` warnings), Stage 2 4-drive Sandbox E2E, and extended Live OpenGL Gameplay E2E (incl. `F5` QuickSave -> `F9` QuickLoad VRAM & AOT recovery). ([Notes](CHANGELOG.md#033---2026-11-19))
 - [x] **`v0.3.2` (2026-11-19 — All-Tier Controller Rebinding, Menu/Gameplay Isolation, Accurate `30`/`>60`/`Max` Presentation & VBlank Crash Fix):** Bundled `reSlate v0.3.0-hf.2` with `< 64`-cycle VBlank clamp protection, `Original` `30 FPS` decimation & inter-VBlank `120–240+/Max` OpenGL presentation at locked `60 Hz` SPU audio, async `libmcrd` + `ToT[10]` snapshot parity, all-tier controller rebinding (`Global 1:1`, `Game 1:1`, `Modern PC`, `LT`/`RT` triggers, `0` clearability), clean Menu D-Pad + Left Stick navigation, isolated `KbmMoveMask`/`ControllerDpadClaimedByNonMoveMask` Free-Roam routing, verified gameplay context predicates (`0x8006C904`, `0x8006C844 & 0x18000000`, `0x02..0x14` overlays), `100/100` Release + Debug `/warnaserror` unit tests (`0` warnings), Stage 2 4-drive Sandbox E2E (`12/12`), and Live OpenGL Gameplay E2E (`Tests A–F`, `15/15` inspected screenshots, `4,267` CPU frames, `0` crashes/fallbacks). ([Notes](CHANGELOG.md#032---2026-11-19))

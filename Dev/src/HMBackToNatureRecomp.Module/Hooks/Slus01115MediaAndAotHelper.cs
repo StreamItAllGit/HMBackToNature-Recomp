@@ -146,10 +146,29 @@ public static class Slus01115MediaAndAotHelper
     {
         if (alc is null) return null;
         IReadOnlyList<string> candidates = BuildCompanionCandidateNames(recipe);
+        Assembly?[] candidateHits = new Assembly?[candidates.Count];
+        Assembly? suffixHit = null;
 
-        foreach (string name in candidates)
-            if (alc.Assemblies.FirstOrDefault(a => string.Equals(a.GetName().Name, name, StringComparison.OrdinalIgnoreCase) && DefinesModules(a)) is { } hit) return hit;
-        if (alc.Assemblies.FirstOrDefault(a => a.GetName().Name?.EndsWith(".Generated", StringComparison.OrdinalIgnoreCase) == true && DefinesModules(a)) is { } gen) return gen;
+        foreach (Assembly asm in alc.Assemblies)
+        {
+            string? asmName = asm.GetName().Name;
+            if (string.IsNullOrWhiteSpace(asmName)) continue;
+            bool matched = false;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                if (candidateHits[i] is null && string.Equals(asmName, candidates[i], StringComparison.OrdinalIgnoreCase))
+                {
+                    if (DefinesModules(asm)) candidateHits[i] = asm;
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched && suffixHit is null && asmName.EndsWith(".Generated", StringComparison.OrdinalIgnoreCase) && DefinesModules(asm))
+                suffixHit = asm;
+        }
+        for (int i = 0; i < candidateHits.Length; i++)
+            if (candidateHits[i] is { } found) return found;
+        if (suffixHit is not null) return suffixHit;
 
         foreach (string name in candidates)
         {
@@ -178,7 +197,9 @@ public static class Slus01115MediaAndAotHelper
 
     private static List<IRecompModule> InstantiateModulesFromAssembly(Assembly asm)
     {
-        foreach (Type t in GetLoadableTypes(asm))
+        IEnumerable<Type> types = GetLoadableTypes(asm);
+        Type[] typeArr = types as Type[] ?? types.ToArray();
+        foreach (Type t in typeArr)
         {
             MethodInfo? factory = t.GetMethod("CreateAllModules", BindingFlags.Public | BindingFlags.Static, Type.EmptyTypes);
             if (factory?.Invoke(null, null) is IEnumerable<IRecompModule> produced)
@@ -187,7 +208,7 @@ public static class Slus01115MediaAndAotHelper
                 if (fromFactory.Count > 0) return fromFactory;
             }
         }
-        return GetLoadableTypes(asm).Where(IsConcreteModuleType).Select(t => Activator.CreateInstance(t) as IRecompModule).Where(m => m is not null).Cast<IRecompModule>().ToList();
+        return typeArr.Where(IsConcreteModuleType).Select(t => Activator.CreateInstance(t) as IRecompModule).Where(m => m is not null).Cast<IRecompModule>().ToList();
     }
 
     private static async Task<bool> TryIngestContainerAsync(string candidateDir, string dataDir, ReStationModuleManifest manifest, PsxCpu? psxCpu, string targetBoot, CancellationToken ct)

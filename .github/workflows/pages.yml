@@ -1,0 +1,411 @@
+name: Documentation Site (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Markdown renderer
+        run: python -m pip install --no-cache-dir markdown
+
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Build static documentation site into runner temp
+        env:
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+          REPO_HTML_URL: ${{ github.event.repository.html_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python -B - <<'PY'
+          import html
+          import os
+          import posixpath
+          import re
+          import shutil
+          import urllib.parse
+          from pathlib import Path, PurePosixPath
+          import markdown
+
+          SITE_TITLE = "MeadowValley BackToEarth (SlateOne) 04 Recomp"
+          DEFAULT_REPO = "StreamItAllGit/HMBackToNature-Recomp"
+          DEFAULT_PAGES = "https://streamitallgit.github.io/HMBackToNature-Recomp/"
+          EXCLUDED_PARTS = {"plans", "reports", "tests", "archive", "corpus", "data", "logs", ".git"}
+
+          repo_html_url = (os.environ.get("REPO_HTML_URL") or "").strip().rstrip("/")
+          gh_repo = (os.environ.get("GITHUB_REPOSITORY") or "").strip() or DEFAULT_REPO
+          if not repo_html_url:
+              repo_html_url = f"https://github.com/{gh_repo}"
+
+          base_url = (os.environ.get("PAGES_BASE_URL") or "").strip()
+          if not base_url:
+              if "/" in gh_repo and os.environ.get("GITHUB_REPOSITORY"):
+                  owner, repo_name = gh_repo.split("/", 1)
+                  base_url = f"https://{owner.lower()}.github.io/{repo_name}/"
+              else:
+                  base_url = DEFAULT_PAGES
+          if not base_url.endswith("/"):
+              base_url += "/"
+
+          parsed_base = urllib.parse.urlparse(base_url)
+          base_path = parsed_base.path or "/"
+          if not base_path.endswith("/"):
+              base_path += "/"
+
+          site_dir = Path(os.environ["RUNNER_TEMP"]) / "site"
+          if site_dir.exists():
+              shutil.rmtree(site_dir)
+          site_dir.mkdir(parents=True, exist_ok=True)
+
+          assets_src = Path("Dev/assets")
+          assets_dst = site_dir / "Dev" / "assets"
+          assets_dst.mkdir(parents=True, exist_ok=True)
+          for ext in ("svg", "png", "ico"):
+              src_asset = assets_src / f"HMBackToNature-Recomp.{ext}"
+              if src_asset.is_file():
+                  shutil.copy2(src_asset, assets_dst / src_asset.name)
+
+          overview_srcs = [
+              Path("README.md"),
+              Path("FEATURES.md"),
+              Path("ROADMAP.md"),
+              Path("CHANGELOG.md"),
+              Path("CONTRIBUTING.md"),
+              Path("SECURITY.md"),
+          ]
+          manual_order = [
+              Path("Dev/docs/USER_GUIDE.md"),
+              Path("Dev/docs/ARCHITECTURE.md"),
+              Path("Dev/docs/INTERFACES.md"),
+              Path("Dev/docs/OPERATIONS.md"),
+              Path("Dev/docs/CHARTER.md"),
+          ]
+          extra_manuals = [
+              p for p in sorted(Path("Dev/docs").glob("*.md"))
+              if p not in manual_order and p.name.upper() != "AGENTS.MD"
+          ]
+          manual_srcs = [p for p in (*manual_order, *extra_manuals) if p.is_file()]
+
+          def is_public_doc(p: Path) -> bool:
+              if not p.is_file() or p.name.upper() == "AGENTS.MD":
+                  return False
+              return not any(part.lower() in EXCLUDED_PARTS for part in p.parts)
+
+          overview_srcs = [p for p in overview_srcs if is_public_doc(p)]
+          manual_srcs = [p for p in manual_srcs if is_public_doc(p)]
+          all_docs = [*overview_srcs, *manual_srcs]
+
+          def out_rel(src: Path) -> Path:
+              return Path("index.html") if src.as_posix() == "README.md" else src.with_suffix(".html")
+
+          published_map = {p.as_posix(): out_rel(p).as_posix() for p in all_docs}
+
+          NAV_LABELS = {
+              "README.md": "Home",
+              "FEATURES.md": "Features",
+              "ROADMAP.md": "Roadmap",
+              "CHANGELOG.md": "Changelog",
+              "CONTRIBUTING.md": "Contributing",
+              "SECURITY.md": "Security",
+              "Dev/docs/USER_GUIDE.md": "User Guide",
+              "Dev/docs/ARCHITECTURE.md": "Architecture",
+              "Dev/docs/INTERFACES.md": "Interfaces",
+              "Dev/docs/OPERATIONS.md": "Operations",
+              "Dev/docs/CHARTER.md": "Charter",
+          }
+
+          def doc_title_and_desc(src: Path, raw_text: str) -> tuple[str, str]:
+              h1 = ""
+              desc_lines: list[str] = []
+              in_code = False
+              for ln in raw_text.splitlines():
+                  s = ln.strip()
+                  if s.startswith("```"):
+                      in_code = not in_code
+                      continue
+                  if in_code:
+                      continue
+                  if not h1 and s.startswith("# "):
+                      h1 = re.sub(r"[`*_]", "", s[2:]).strip()
+                      continue
+                  if not s or s.startswith(("#", "|", "![", "---", "<div", "</div", "<img", "<details", "</details", "<summary")):
+                      if desc_lines:
+                          break
+                      continue
+                  clean = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
+                  clean = re.sub(r"[`*_>#]", "", clean).strip()
+                  if clean:
+                      desc_lines.append(clean)
+                      if len(" ".join(desc_lines)) >= 155:
+                          break
+              title = NAV_LABELS.get(src.as_posix()) or h1 or src.stem.replace("-", " ").title()
+              desc = " ".join(desc_lines)[:160].strip() or (
+                  "Clean-room SlateOne (SLUS-01115) static recompilation module for reSlate and reEngine."
+              )
+              return title, desc
+
+          def count_toc_items(tokens: list[dict]) -> int:
+              return sum(1 + count_toc_items(tok.get("children") or []) for tok in tokens)
+
+          def preprocess_markdown(raw_md: str) -> str:
+              cleaned = re.sub(
+                  r'<div\s+align=["\']center["\']\s*>([\s\S]*?)</div>',
+                  lambda m: "\n" + m.group(1).strip() + "\n",
+                  raw_md,
+              )
+              return cleaned.replace("<details>", '<details markdown="1">')
+
+          def rewrite_html_links(body_html: str, src: Path) -> str:
+              src_dir = src.parent.as_posix()
+              def _repl(match: re.Match[str]) -> str:
+                  quote = match.group(1)
+                  href = match.group(2).strip()
+                  if not href or href.startswith(("#", "http://", "https://", "mailto:", "tel:", "javascript:")):
+                      return match.group(0)
+                  path_part, sep, frag = href.partition("#")
+                  frag_str = f"#{frag}" if sep else ""
+                  if not path_part:
+                      return match.group(0)
+                  joined = path_part if src_dir in ("", ".") else f"{src_dir}/{path_part}"
+                  norm = posixpath.normpath(joined)
+                  if path_part.lower().endswith(".md"):
+                      if norm in published_map:
+                          target_html = published_map[norm]
+                          cur_out_dir = out_rel(src).parent.as_posix()
+                          rel_href = posixpath.relpath(target_html, start="." if cur_out_dir in ("", ".") else cur_out_dir)
+                          return f'href={quote}{rel_href}{frag_str}{quote}'
+                      if PurePosixPath(path_part).name.lower() == "readme.md":
+                          prefix_part = path_part[:-len("README.md")]
+                          return f'href={quote}{prefix_part}index.html{frag_str}{quote}'
+                      return f'href={quote}{path_part[:-3]}.html{frag_str}{quote}'
+                  if path_part.lower().endswith((".html", ".svg", ".png", ".ico")):
+                      return match.group(0)
+                  clean_norm = norm[2:] if norm.startswith("./") else norm
+                  return f'href={quote}{repo_html_url}/blob/main/{clean_norm}{frag_str}{quote}'
+              return re.sub(r'href=(["\'])([^"\']+)\1', _repl, body_html)
+
+          def style_task_items_and_tables(body_html: str) -> str:
+              body_html = re.sub(
+                  r"<li>(\s*<p>)?\[x\]\s+",
+                  lambda m: f'<li class="task-item">{m.group(1) or ""}<input type="checkbox" checked disabled aria-label="Completed"> ',
+                  body_html,
+                  flags=re.IGNORECASE,
+              )
+              body_html = re.sub(
+                  r"<li>(\s*<p>)?\[ \]\s+",
+                  lambda m: f'<li class="task-item">{m.group(1) or ""}<input type="checkbox" disabled aria-label="Pending"> ',
+                  body_html,
+              )
+              return body_html.replace("<table>", '<div class="table-wrap"><table>').replace("</table>", "</table></div>")
+
+          CSS = """
+          :root {
+            color-scheme: light dark;
+            --bg: #ffffff; --bg-subtle: #f8fafc; --surface: #f4f4f5; --border: #e4e4e7;
+            --text: #18181b; --muted: #52525b; --accent: #15803d; --accent-soft: #f0fdf4;
+            --code-bg: #f4f4f5; --shadow: 0 1px 2px rgba(9, 9, 11, 0.06);
+          }
+          @media (prefers-color-scheme: dark) {
+            :root {
+              --bg: #0e0e10; --bg-subtle: #141418; --surface: #1b1b20; --border: #27272a;
+              --text: #f4f4f5; --muted: #a1a1aa; --accent: #5cb85c; --accent-soft: rgba(92, 184, 92, 0.14);
+              --code-bg: #18181b; --shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+            }
+          }
+          *, *::before, *::after { box-sizing: border-box; }
+          body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.65; }
+          a { color: var(--accent); text-decoration: none; }
+          a:hover { text-decoration: underline; }
+          .topbar { position: sticky; top: 0; z-index: 40; background: var(--bg); border-bottom: 1px solid var(--border); }
+          .topbar-inner { max-width: 1380px; margin: 0 auto; padding: 0.65rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+          .brand { display: inline-flex; align-items: center; gap: 0.65rem; color: var(--text); font-weight: 700; }
+          .topnav { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; font-size: 0.88rem; }
+          .topnav a { color: var(--muted); padding: 0.3rem 0.58rem; border-radius: 6px; font-weight: 500; }
+          .topnav a.active { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+          .layout { max-width: 1380px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; display: grid; grid-template-columns: 260px minmax(0, 1fr) 220px; gap: 2rem; align-items: start; }
+          .sidebar { position: sticky; top: 4.5rem; }
+          .sidebar-heading { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 0.4rem 0.6rem; }
+          .sidebar-list { list-style: none; margin: 0 0 1.25rem; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+          .sidebar-list a { display: block; padding: 0.35rem 0.65rem; border-radius: 6px; color: var(--muted); font-size: 0.9rem; }
+          .sidebar-list a.active { color: var(--accent); background: var(--accent-soft); font-weight: 600; border-left: 3px solid var(--accent); }
+          article { max-width: 820px; }
+          pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; }
+          code { background: var(--code-bg); padding: 0.14em 0.36em; border-radius: 4px; border: 1px solid var(--border); }
+          pre { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 0.95rem 1.05rem; overflow-x: auto; }
+          pre code { background: transparent; border: 0; padding: 0; }
+          .table-wrap { overflow-x: auto; margin: 1rem 0; border: 1px solid var(--border); border-radius: 8px; }
+          table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+          th, td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+          th { background: var(--surface); }
+          .task-item { list-style: none; margin-left: -1.25rem; }
+          .toc-aside { position: sticky; top: 4.5rem; font-size: 0.84rem; border-left: 1px solid var(--border); padding-left: 1rem; }
+          .toc-aside ul { list-style: none; margin: 0; padding-left: 0; }
+          .toc-aside a { display: block; padding: 0.2rem 0; color: var(--muted); }
+          .site-footer { border-top: 1px solid var(--border); background: var(--bg-subtle); padding: 1.5rem 1.25rem; font-size: 0.86rem; color: var(--muted); }
+          .footer-inner { max-width: 1380px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }
+          .footer-links { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+          @media (max-width: 1120px) { .layout { grid-template-columns: 240px minmax(0, 1fr); } .toc-aside { display: none; } }
+          @media (max-width: 820px) { .layout { grid-template-columns: minmax(0, 1fr); } .sidebar { display: none; } }
+          """.strip()
+
+          TOP_NAV_ITEMS = [
+              ("README.md", "Home"),
+              ("FEATURES.md", "Features"),
+              ("ROADMAP.md", "Roadmap"),
+              ("CHANGELOG.md", "Changelog"),
+              ("Dev/docs/USER_GUIDE.md", "User Guide"),
+              ("Dev/docs/ARCHITECTURE.md", "Architecture"),
+              ("Dev/docs/INTERFACES.md", "Interfaces"),
+              ("Dev/docs/OPERATIONS.md", "Operations"),
+              ("Dev/docs/CHARTER.md", "Charter"),
+          ]
+
+          def render_sidebar(current_rel: str, root_prefix: str) -> str:
+              parts = []
+              for heading, srcs in (("Overview", overview_srcs), ("Manuals & Reference", manual_srcs)):
+                  if not srcs:
+                      continue
+                  items = []
+                  for item in srcs:
+                      p_str = item.as_posix()
+                      label = NAV_LABELS.get(p_str) or item.stem.replace("-", " ").title()
+                      cls = ' class="active"' if p_str == current_rel else ""
+                      items.append(f'<li><a href="{html.escape(root_prefix + published_map[p_str])}"{cls}>{html.escape(label)}</a></li>')
+                  parts.append(f'<section><h2 class="sidebar-heading">{html.escape(heading)}</h2><ul class="sidebar-list">{"".join(items)}</ul></section>')
+              return "".join(parts)
+
+          def render_top_nav(current_rel: str, root_prefix: str) -> str:
+              links = []
+              for key, label in TOP_NAV_ITEMS:
+                  if key not in published_map:
+                      continue
+                  cls = ' class="active"' if key == current_rel else ""
+                  links.append(f'<a href="{html.escape(root_prefix + published_map[key])}"{cls}>{html.escape(label)}</a>')
+              links.append(f'<a href="{html.escape(repo_html_url)}/releases" target="_blank" rel="noopener">Releases</a>')
+              links.append(f'<a href="{html.escape(repo_html_url)}" target="_blank" rel="noopener">GitHub</a>')
+              return "".join(links)
+
+          md_parser = markdown.Markdown(
+              extensions=["tables", "fenced_code", "toc", "sane_lists", "md_in_html"],
+              extension_configs={"toc": {"toc_depth": "2-4", "permalink": False}},
+          )
+
+          generated_urls = []
+          for src in all_docs:
+              rel_out = out_rel(src)
+              target = site_dir / rel_out
+              target.parent.mkdir(parents=True, exist_ok=True)
+              prefix = "../" * (len(rel_out.parts) - 1)
+              raw_text = src.read_text(encoding="utf-8")
+              page_title, meta_desc = doc_title_and_desc(src, raw_text)
+              md_parser.reset()
+              body_html = style_task_items_and_tables(rewrite_html_links(md_parser.convert(preprocess_markdown(raw_text)), src))
+              heading_cnt = count_toc_items(getattr(md_parser, "toc_tokens", []))
+              toc_html = md_parser.toc if (heading_cnt >= 2 and getattr(md_parser, "toc", "").strip()) else ""
+              canonical = f"{base_url}{rel_out.as_posix()}"
+              generated_urls.append(canonical)
+              icon_svg = f"{prefix}Dev/assets/HMBackToNature-Recomp.svg"
+              toc_aside = f'<aside class="toc-aside"><p class="sidebar-heading">On This Page</p>{toc_html}</aside>' if toc_html else ""
+              page_html = (
+                  "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+                  "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+                  f"<title>{html.escape(page_title)} — {html.escape(SITE_TITLE)}</title>"
+                  f"<meta name=\"description\" content=\"{html.escape(meta_desc)}\">"
+                  f"<link rel=\"canonical\" href=\"{html.escape(canonical)}\">"
+                  f"<link rel=\"icon\" type=\"image/svg+xml\" href=\"{html.escape(icon_svg)}\">"
+                  f"<style>{CSS}</style></head><body>"
+                  "<header class=\"topbar\"><div class=\"topbar-inner\">"
+                  f'<a class="brand" href="{html.escape(prefix + "index.html")}"><img src="{html.escape(icon_svg)}" alt="" width="28" height="28"><span>{html.escape(SITE_TITLE)}</span></a>'
+                  f'<nav class="topnav">{render_top_nav(src.as_posix(), prefix)}</nav></div></header>'
+                  f'<div class="layout"><aside class="sidebar">{render_sidebar(src.as_posix(), prefix)}</aside>'
+                  f'<main><article>{body_html}</article></main>{toc_aside}</div>'
+                  "<footer class=\"site-footer\"><div class=\"footer-inner\">"
+                  "<span>Clean-room SLUS-01115 recompilation module for <code>reSlate</code> and <code>reEngine</code>.</span>"
+                  f'<nav class="footer-links"><a href="{html.escape(repo_html_url)}/blob/main/LICENSE">MIT License</a>'
+                  f'<a href="{html.escape(prefix + "CONTRIBUTING.html")}">Contributing</a>'
+                  f'<a href="{html.escape(prefix + "SECURITY.html")}">Security</a>'
+                  f'<a href="{html.escape(repo_html_url)}">GitHub</a></nav></div></footer></body></html>'
+              )
+              target.write_text(page_html, encoding="utf-8")
+
+          not_found_body = (
+              '<section class="not-found">'
+              '<h1>404 &mdash; Page Not Found</h1>'
+              '<p>The requested documentation page does not exist or moved.</p>'
+              '<p><a href="' + html.escape(base_path + "index.html") + '">Documentation Home</a> &middot; '
+              '<a href="' + html.escape(base_path + "Dev/docs/USER_GUIDE.html") + '">User Guide</a> &middot; '
+              '<a href="' + html.escape(base_path + "Dev/docs/ARCHITECTURE.html") + '">Architecture</a> &middot; '
+              '<a href="' + html.escape(base_path + "Dev/docs/CHARTER.html") + '">Charter</a></p>'
+              '</section>'
+          )
+          not_found_icon = f"{base_path}Dev/assets/HMBackToNature-Recomp.svg"
+          (site_dir / "404.html").write_text(
+              "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+              "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+              f"<title>Page Not Found (404) — {html.escape(SITE_TITLE)}</title>"
+              "<meta name=\"robots\" content=\"noindex\">"
+              f"<link rel=\"canonical\" href=\"{html.escape(base_url + '404.html')}\">"
+              f"<link rel=\"icon\" type=\"image/svg+xml\" href=\"{html.escape(not_found_icon)}\">"
+              f"<style>{CSS}</style></head><body>"
+              "<header class=\"topbar\"><div class=\"topbar-inner\">"
+              f'<a class="brand" href="{html.escape(base_path + "index.html")}"><img src="{html.escape(not_found_icon)}" alt="" width="28" height="28"><span>{html.escape(SITE_TITLE)}</span></a>'
+              f'<nav class="topnav">{render_top_nav("", base_path)}</nav></div></header>'
+              f'<main style="max-width:760px;margin:3rem auto;padding:0 1.25rem;"><article>{not_found_body}</article></main>'
+              "<footer class=\"site-footer\"><div class=\"footer-inner\">"
+              "<span>Clean-room SLUS-01115 recompilation module for <code>reSlate</code> and <code>reEngine</code>.</span>"
+              f'<nav class="footer-links"><a href="{html.escape(repo_html_url)}/blob/main/LICENSE">MIT License</a>'
+              f'<a href="{html.escape(base_path + "CONTRIBUTING.html")}">Contributing</a>'
+              f'<a href="{html.escape(base_path + "SECURITY.html")}">Security</a>'
+              f'<a href="{html.escape(repo_html_url)}">GitHub</a></nav></div></footer></body></html>',
+              encoding="utf-8",
+          )
+
+          (site_dir / ".nojekyll").write_text("", encoding="utf-8")
+          (site_dir / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base_url}sitemap.xml\n", encoding="utf-8")
+          url_entries = "\n".join(f"  <url><loc>{html.escape(u)}</loc></url>" for u in generated_urls)
+          (site_dir / "sitemap.xml").write_text(
+              '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+              f"{url_entries}\n</urlset>\n",
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    if: github.event.repository.visibility == 'public'
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

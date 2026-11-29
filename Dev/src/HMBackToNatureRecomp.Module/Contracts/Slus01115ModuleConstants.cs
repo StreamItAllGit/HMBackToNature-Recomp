@@ -33,9 +33,9 @@ public static class Slus01115ModuleConstants
     public const string Title = "MeadowValley BackToEarth (SlateOne) 04";
     public const string DisplayName = "MeadowValley BackToEarth (SlateOne) 04 (SLUS-01115)";
     public const string PlatformId = "ps1";
-    public const string Version = "0.3.4";
+    public const string Version = "0.4.0";
     public const string EngineId = "reSlate";
-    public const string EngineVersion = "0.3.2";
+    public const string EngineVersion = "0.3.3";
     public const string CompatibleEngineTrack = "0.3.x";
     public static readonly string[] SupportedEngineTracks = ["0.3.x"];
     public const string ExecutionTierMode = "aotWithJitFallback";
@@ -85,6 +85,11 @@ public static class Slus01115ModuleConstants
     public const uint Part11MapUiModalAddr = 0x80128420U; // u16
     public const uint HudInventoryStateAddr = 0x8012D52CU; // s32
     public const uint ShopMenuStateAddr = 0x8012D79CU; // s32
+    public const uint EventScriptCtxAddr = 0x800A0378U; // HmEventScriptCtx (+0x04 scene_flags, +0x118 script_state)
+    public const uint TitlePhaseAddr = 0x800C4A24U; // u16 Title menu phase (7 = Menu Select)
+    public const uint FarmerPosAddr = 0x80071B00U; // HmPlayerState.pos_x/y/z (0x80071A00 + 0x100)
+    public const uint CoopAnimalsAddr = 0x800742ECU; // HmAnimalRecord[10], stride 0xB4, flags u16 +0x00, pos +0x30
+    public const uint BarnNpcActorsAddr = 0x800749F4U; // HmNpcActor[20], stride 0xB8, flags u16 +0x02, pos +0x10
 
     public static readonly IReadOnlyList<Slus01115BinarySpec> Binaries =
     [

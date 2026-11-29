@@ -21,7 +21,7 @@ namespace HMBackToNatureRecomp.Module.Hooks;
 /// transitions, interpolates isometric camera state, and enforces read-only guest RAM protection while
 /// <see cref="IReStationCpu.InSubTickRender"/> is active.
 /// </summary>
-public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
+public sealed class Slus01115SubTickHook : ISubTickFrameHook, ISkipCutsceneHook, IDisposable
 {
     /// <summary>Resident GPU ordering-table flush and buffer-swap entrypoint (<c>hm_gpu_swap_buffers_and_draw_ot</c>).</summary>
     public const uint HmGpuSwapBuffersAndDrawOtPc = 0x8001B118U;
@@ -59,6 +59,7 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
     private readonly Func<(ushort OrMask, ushort ClearMask)>? _pendingPadOverrideProvider;
     private readonly bool _jitBringupFailFast;
     private readonly Slus01115SubTickRamGuard _ramGuard = new();
+    private readonly Slus01115CutsceneSkipHook _cutsceneSkipHook;
     private long _lastFrameTicks = -1;
 
     /// <summary>Initializes a new <see cref="Slus01115SubTickHook"/> instance.</summary>
@@ -71,7 +72,8 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         long? tickFrequency = null,
         Func<(ushort OrMask, ushort ClearMask)>? pendingPadOverrideProvider = null,
         bool? jitBringupFailFast = null,
-        bool enableLiveSubTickExecution = false)
+        bool enableLiveSubTickExecution = false,
+        Slus01115CutsceneSkipHook? cutsceneSkipHook = null)
     {
         _host = host;
         VramGuard = vramGuard ?? new IsometricVramGuard();
@@ -82,6 +84,7 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         _pendingPadOverrideProvider = pendingPadOverrideProvider;
         _jitBringupFailFast = jitBringupFailFast ?? IsJitBringupActive();
         EnableLiveSubTickExecution = enableLiveSubTickExecution;
+        _cutsceneSkipHook = cutsceneSkipHook ?? new Slus01115CutsceneSkipHook();
     }
 
     /// <inheritdoc />
@@ -96,8 +99,11 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
     /// <summary>Gets or sets whether sub-tick pacing runs deterministically for automated tests.</summary>
     public bool DeterministicPacing { get; set; }
 
-    /// <summary>Gets or sets whether live sub-tick guest re-execution is enabled (deferred to v0.4.0 for true 3D motion interpolation).</summary>
+    /// <summary>Gets or sets whether live sub-tick guest re-execution is enabled (gated cleanly behind <c>IsEnhancedFrameRateEnabled &amp;&amp; !IsFastForwardEnabled</c>).</summary>
     public bool EnableLiveSubTickExecution { get; set; }
+
+    /// <summary>Gets the wired clean-room <see cref="ISkipCutsceneHook"/> instance.</summary>
+    public Slus01115CutsceneSkipHook CutsceneSkipHook => _cutsceneSkipHook;
 
     /// <summary>Gets or sets the upper cap on synthesized sub-frames per emulated game tick.</summary>
     public int MaxSubFramesPerTick { get; set; } = 8;
@@ -166,7 +172,12 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         LastDisableReason = string.Empty;
         AssertHitCount = 0;
         LastAssertCallerPc = 0U;
+        _cutsceneSkipHook.Reset();
     }
+
+    /// <inheritdoc />
+    public bool TrySkipCutscene(IReStationCpu cpu, IReStationHost host)
+        => _cutsceneSkipHook.TrySkipCutscene(cpu, host);
 
     /// <inheritdoc />
     public bool ShouldRunSubTick(uint subFrameIndex, uint totalSubFrames) => false;
@@ -201,7 +212,6 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
             return false;
 
         ApplyPendingPadOverride(cpuEx);
-        _ramGuard.AttachCpu(cpuEx);
         LastSubFramesPresented = 0;
 
         if (!EnableLiveSubTickExecution ||
@@ -228,7 +238,7 @@ public sealed class Slus01115SubTickHook : ISubTickFrameHook, IDisposable
         {
             for (int i = 0; i < subFrames; i++)
             {
-                OnSubTickBegin(cpuEx, (uint)i, (uint)subFrames);
+                _ramGuard.ApplyInterpolatedCamera(cpuEx, (uint)i, (uint)subFrames);
                 bool unwindBefore = cpuEx.ShouldUnwind;
                 cpuEx.ShouldUnwind = false;
                 cpuEx.SubTickDeadlineCycle = cpuEx.TotalCycles + MaxSubTickCycles;

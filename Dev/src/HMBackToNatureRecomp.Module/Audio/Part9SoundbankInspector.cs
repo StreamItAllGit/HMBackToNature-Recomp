@@ -105,6 +105,7 @@ public sealed class Part9SoundbankInspector
     /// <summary>Number of 16-bit registers spanning 0x180..0x1AA inclusive.</summary>
     public const int SpuWindowRegisterCount = ((int)(SpuWindowEndOffset - SpuWindowStartOffset) / 2) + 1;
 
+    private readonly ushort[] _lastRegs = new ushort[SpuWindowRegisterCount];
     private int? _lastPeakVolume;
 
     /// <summary>Gets the most recently captured SPU/XA telemetry snapshot.</summary>
@@ -119,6 +120,7 @@ public sealed class Part9SoundbankInspector
         _lastPeakVolume = null;
         LastSnapshot = null;
         ObservedFadeTransitions = 0;
+        Array.Clear(_lastRegs);
     }
 
     /// <summary>Returns true if <paramref name="guestAddress"/> lies within SPU window <c>0x1F801D80..0x1F801DAB</c> (<c>0x180..0x1AA</c>).</summary>
@@ -278,14 +280,40 @@ public sealed class Part9SoundbankInspector
     public SpuStreamTelemetrySnapshot CaptureTelemetry(IReStationCpu cpu)
     {
         ArgumentNullException.ThrowIfNull(cpu);
-        var regs = new ushort[SpuWindowRegisterCount];
+        Span<ushort> regSpan = stackalloc ushort[SpuWindowRegisterCount];
         PsxCpu? psxCpu = cpu as PsxCpu;
-        for (int i = 0; i < regs.Length; i++)
+        for (int i = 0; i < regSpan.Length; i++)
         {
             uint offset = SpuWindowStartOffset + (uint)(i * 2);
-            regs[i] = psxCpu is not null ? psxCpu.Spu.Read16(offset) : cpu.Read16(SpuIoBaseAddress + offset);
+            regSpan[i] = psxCpu is not null ? psxCpu.Spu.Read16(offset) : cpu.Read16(SpuIoBaseAddress + offset);
         }
 
+        int activeVoices = psxCpu?.Spu.ActiveVoiceCount ?? 0;
+        int pendingXa = psxCpu?.Spu.PendingXaFrames ?? 0;
+        long xaDecoded = psxCpu?.Spu.XaFramesDecoded ?? 0;
+        long xaDrops = psxCpu?.Spu.XaDrops ?? 0;
+        long overflows = psxCpu?.Spu.OutputOverflows ?? 0;
+        double fillRatio = psxCpu?.Spu.AudioFillRatio ?? 0.0;
+        long underruns = psxCpu?.Spu.AudioUnderruns ?? 0;
+        long xaSectors = psxCpu?.CdRom.XaSectorsDelivered ?? 0;
+
+        if (LastSnapshot is { } prevSnap &&
+            prevSnap.FadeDirection is XaFadeDirection.Holding or XaFadeDirection.Muted &&
+            _lastRegs.AsSpan().SequenceEqual(regSpan) &&
+            prevSnap.ActiveVoiceCount == activeVoices &&
+            prevSnap.PendingXaFrames == pendingXa &&
+            prevSnap.XaFramesDecoded == xaDecoded &&
+            prevSnap.XaDrops == xaDrops &&
+            prevSnap.OutputOverflows == overflows &&
+            prevSnap.AudioFillRatio == fillRatio &&
+            prevSnap.AudioUnderruns == underruns &&
+            prevSnap.XaSectorsDelivered == xaSectors)
+        {
+            return prevSnap;
+        }
+
+        regSpan.CopyTo(_lastRegs);
+        ushort[] regs = regSpan.ToArray();
         ushort mvolL = regs[0];
         ushort mvolR = regs[1];
         ushort rvolL = regs[2];
@@ -332,14 +360,14 @@ public sealed class Part9SoundbankInspector
             IsSpuEnabled: spuEnabled,
             IsSpuUnmuted: spuUnmuted,
             IsCdAudioEnabled: cdAudioEnabled,
-            ActiveVoiceCount: psxCpu?.Spu.ActiveVoiceCount ?? 0,
-            PendingXaFrames: psxCpu?.Spu.PendingXaFrames ?? 0,
-            XaFramesDecoded: psxCpu?.Spu.XaFramesDecoded ?? 0,
-            XaDrops: psxCpu?.Spu.XaDrops ?? 0,
-            OutputOverflows: psxCpu?.Spu.OutputOverflows ?? 0,
-            AudioFillRatio: psxCpu?.Spu.AudioFillRatio ?? 0.0,
-            AudioUnderruns: psxCpu?.Spu.AudioUnderruns ?? 0,
-            XaSectorsDelivered: psxCpu?.CdRom.XaSectorsDelivered ?? 0,
+            ActiveVoiceCount: activeVoices,
+            PendingXaFrames: pendingXa,
+            XaFramesDecoded: xaDecoded,
+            XaDrops: xaDrops,
+            OutputOverflows: overflows,
+            AudioFillRatio: fillRatio,
+            AudioUnderruns: underruns,
+            XaSectorsDelivered: xaSectors,
             WindowRegisters: regs);
 
         LastSnapshot = snapshot;

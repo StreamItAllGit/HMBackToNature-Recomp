@@ -41,4 +41,7 @@ internal sealed record LauncherCliOptions(
     bool ForceZeroRwx,
     bool ShowHelp,
     bool ShowVersion,
-    bool AutoStartIgnored);
+    bool AutoStartIgnored,
+    string? AspectMode = null,
+    bool? FastForward = null,
+    bool? HdPacks = null);

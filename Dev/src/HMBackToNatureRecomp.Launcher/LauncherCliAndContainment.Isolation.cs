@@ -1,9 +1,11 @@
 // @module: HMBackToNatureRecomp.Launcher.LauncherCliAndContainment.Isolation
-// @purpose: Stage 1/Stage 2 sandbox and APP_ISOLATED_TEST=1 containment enforcement and boundary resolution for LauncherCliAndContainment.
-// @depends-on: Foundation.Core
+// @purpose: Stage 1/Stage 2 sandbox, APP_ISOLATED_TEST=1 containment enforcement, and CLI normalization helpers for LauncherCliAndContainment.
+// @depends-on: System.Globalization, Foundation.Core, reStation.Contracts
 // @exports: LauncherCliAndContainment
 
+using System.Globalization;
 using Foundation.Core;
+using reStation.Contracts;
 
 namespace HMBackToNatureRecomp.Launcher;
 
@@ -59,4 +61,71 @@ internal static partial class LauncherCliAndContainment
         string? root = Path.GetPathRoot(parent)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         return !string.Equals(root, parent.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase) ? parent : full;
     }
+
+    private static List<string> ExpandEqualsTokens(IReadOnlyList<string> rawArgs)
+    {
+        var list = new List<string>(rawArgs.Count);
+        foreach (string raw in rawArgs)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            string t = raw.Trim();
+            int eq = t.IndexOf('=');
+            if (eq > 0 && t.StartsWith("--", StringComparison.Ordinal))
+            {
+                string key = t[..eq].Trim(), val = t[(eq + 1)..].Trim().Trim('"');
+                if (string.IsNullOrWhiteSpace(val)) throw new ArgumentException($"Option '{key}' requires a value.");
+                list.Add(key); list.Add(val);
+            }
+            else list.Add(t);
+        }
+        return list;
+    }
+
+    private static string NormalizeRequireBackend(string raw) => raw.Trim().ToLowerInvariant() switch
+    {
+        "gl" or "opengl" => PsxRenderBackendIds.OpenGl, "software" => PsxRenderBackendIds.Software, "vulkan" => PsxRenderBackendIds.Vulkan,
+        "parallelcpu" or "parallel-cpu" or "parallel_cpu" => PsxRenderBackendIds.ParallelCpu,
+        _ => throw new ArgumentException($"Unsupported value '{raw}' for --require-backend.")
+    };
+
+    private static string NormalizeAspectMode(string raw) => raw.Trim().ToLowerInvariant() switch
+    {
+        "nativepar" or "native" => "nativePar",
+        "fourbythree" or "4:3" => "fourByThree",
+        "squareinteger" or "integer" or "1:1" => "squareInteger",
+        "nativefit" or "fit" => "nativeFit",
+        "horplus16by9" or "16:9" => "horPlus16By9",
+        "horplus21by9" or "21:9" or "ultrawide" => "horPlus21By9",
+        _ => throw new ArgumentException($"Unsupported value '{raw}' for --aspect-mode.")
+    };
+
+    private static bool ForwardOptionalBool(List<string> fwd, IReadOnlyList<string> args, ref int i, string flag)
+    {
+        fwd.Add(flag);
+        if (i + 1 < args.Count)
+        {
+            string next = args[i + 1].Trim();
+            if (!next.StartsWith("--", StringComparison.Ordinal) && next is not ("-h" or "/?"))
+            {
+                i++;
+                string norm = next.ToLowerInvariant() switch
+                {
+                    "on" or "true" or "1" => "on",
+                    "off" or "false" or "0" => "off",
+                    _ => throw new ArgumentException($"Option '{flag}' expects on/off/true/false/0/1, got '{next}'.")
+                };
+                fwd.Add(norm);
+                return norm == "on";
+            }
+        }
+        return true;
+    }
+
+    private static string AddPathFlag(List<string> fwd, IReadOnlyList<string> args, ref int i, string flag) { string v = RequirePath(args, ref i, flag); fwd.Add(flag); fwd.Add(v); return v; }
+    private static string RequirePath(IReadOnlyList<string> args, ref int i, string flag) { string v = RequireValue(args, ref i, flag); ValidatePathValue(v, flag); return v; }
+    private static void ValidatePathValue(string v, string flag) { if (v.StartsWith("--", StringComparison.Ordinal) || v is "-h" or "/?" || v.IndexOfAny(Path.GetInvalidPathChars()) >= 0) throw new ArgumentException($"Option '{flag}' requires a valid path, got '{v}'."); }
+    private static string RequireValue(IReadOnlyList<string> args, ref int i, string flag) => (i + 1 >= args.Count || string.IsNullOrWhiteSpace(args[i + 1])) ? throw new ArgumentException($"Option '{flag}' requires a value.") : args[++i].Trim().Trim('"');
+    private static string ValidateEnum(string val, string flag, params string[] allowed) => allowed.FirstOrDefault(a => a.Equals(val, StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException($"Unsupported value '{val}' for {flag}.");
+    private static string ValidateTargetFps(string val) => val.Equals("unlocked", StringComparison.OrdinalIgnoreCase) ? "unlocked" : ValidateIntRange(val, "--target-fps", 1, int.MaxValue);
+    private static string ValidateIntRange(string val, string flag, int min, int max) => int.TryParse(val, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= min && n <= max ? val : throw new ArgumentException($"Option '{flag}' requires {min}..{max}, got '{val}'.");
 }

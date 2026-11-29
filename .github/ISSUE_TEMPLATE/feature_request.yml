@@ -1,0 +1,30 @@
+name: Feature Request
+description: Propose a clean-room enhancement for presentation, controls, HD texture pack hooks, or verification tests
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Describe the rendering, aspect framing, sub-tick smoothing, input, or packaging gap
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed clean-room design
+      description: Outline expected CLI flags, module options, or behavior while keeping retail simulation rules unchanged
+    validations:
+      required: true
+  - type: checkboxes
+    id: compliance
+    attributes:
+      label: Project Invariants
+      options:
+        - label: Preserves pure SLUS-01115 simulation rules (stamina, clock, rucksack, pricing, RNG)
+          required: true
+        - label: Zero background daemons or startup entries (`AllowAutoStart = false`)
+          required: true
+        - label: Zero copyrighted ROM/disc/BIOS data, extracted retail assets, or pre-built generated code
+          required: true

@@ -56,8 +56,8 @@ public readonly record struct GpuInterlaceState(
 
 /// <summary>
 /// Enforces clean-room bounds on HMBTN <c>0x0E</c> 5-table VRAM sprite packages, protects active display buffers
-/// inside PS1 <c>1024x512</c> VRAM, tracks <c>480i</c> interlace transitions, and enforces the v0.2.0 <c>4:3</c>
-/// pillarbox default via <see cref="IRecompWidescreenProvider"/> (deferring indoor-clamped 16:9 isometric guards to v0.3.0).
+/// inside PS1 <c>1024x512</c> VRAM, tracks <c>480i</c> interlace transitions, and delegates Smart Isometric
+/// <c>16:9</c>/<c>21:9</c> vs. <c>4:3</c> framing decisions to <see cref="SmartIsometricViewportPolicy"/>.
 /// </summary>
 public sealed class IsometricVramGuard : IRecompWidescreenProvider
 {
@@ -87,6 +87,9 @@ public sealed class IsometricVramGuard : IRecompWidescreenProvider
     private const uint GpuStatHResLowMask = 0x0006_0000U;
 
     private readonly Dictionary<int, VramSpriteSlotRecord> _spriteSlots = new();
+
+    /// <summary>Gets the Smart Isometric widescreen and <c>4:3</c> HUD pinning policy.</summary>
+    public SmartIsometricViewportPolicy ViewportPolicy { get; } = new();
 
     /// <summary>Gets the most recently observed GPU scanout and interlace state.</summary>
     public GpuInterlaceState CurrentDisplayState { get; private set; } = new(0U, 320, 240, false, false, false);
@@ -254,12 +257,13 @@ public sealed class IsometricVramGuard : IRecompWidescreenProvider
     public bool ReleaseSpriteSlot(int slotIndex) => _spriteSlots.Remove(slotIndex);
 
     /// <summary>
-    /// Gets whether dynamic true 16:9 widescreen geometry patching is enabled in the current release track (<c>false</c> in v0.2.0; 4:3 pillarbox default).
+    /// Gets whether Smart Isometric <c>16:9</c>/<c>21:9</c> framing is enabled in the current release track (<c>true</c> in v0.4.0+).
     /// </summary>
-    public static bool IsTrueWidescreenSupportedInCurrentRelease => false;
+    public static bool IsTrueWidescreenSupportedInCurrentRelease => true;
 
     /// <inheritdoc />
-    public bool IsActiveTrueWidescreenSupported(IReStationCpu cpu) => IsTrueWidescreenSupportedInCurrentRelease;
+    public bool IsActiveTrueWidescreenSupported(IReStationCpu cpu)
+        => ViewportPolicy.IsWidescreenAllowed(cpu, this, out _);
 
     private bool OverlapsProtectedDisplayRegion(VramRect rect)
     {

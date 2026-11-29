@@ -243,33 +243,20 @@ function Assert-ValidPng([string]$Path, [int]$MinBytes = 4096) {
     } finally { $bmp.Dispose() }
 }
 
-function Start-ExeboxLiveVlcStream([int]$AutomationPort, [string]$AutomationToken, [int]$TargetPid = 0, [int]$UdpPort = 5004, [int]$Fps = 20, [string]$SnapshotDir = "") {
-    $sharedHelpers = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))) "Foundation\Dev\tools\ExeboxStreamHelpers.ps1"
-    if (Test-Path -LiteralPath $sharedHelpers) {
-        . $sharedHelpers
-        return (Start-ExeboxLiveVlcStream -AutomationPort $AutomationPort -AutomationToken $AutomationToken -TargetPid $TargetPid -SnapshotDir $SnapshotDir -UdpPort $UdpPort -Fps $Fps)
-    }
-    $streamScript = Join-Path $env:USERPROFILE ".gemini\config\skills\exebox-stream\scripts\start_exebox_vlc_stream.ps1"
-    if (-not (Test-Path -LiteralPath $streamScript)) { return $null }
-    $psArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $streamScript, "-AutomationPort", "$AutomationPort", "-AutomationToken", $AutomationToken, "-UdpPort", "$UdpPort", "-Fps", "$Fps")
-    if ($TargetPid -gt 0) { $psArgs += @("-TargetPid", "$TargetPid") }
-    if (-not [string]::IsNullOrWhiteSpace($SnapshotDir)) { $psArgs += @("-SnapshotDir", $SnapshotDir) }
-    $psi = [System.Diagnostics.ProcessStartInfo]::new("powershell.exe")
-    $psi.Arguments = (($psArgs | ForEach-Object { Quote-WindowsArg $_ }) -join " ")
-    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
-    Write-Host ("[exebox-stream] Streaming PID={0} AutomationPort={1} -> udp://@127.0.0.1:{2} ({3} FPS)" -f $TargetPid, $AutomationPort, $UdpPort, $Fps)
-    return [System.Diagnostics.Process]::Start($psi)
+$script:BundledExeboxHelpers = Join-Path (Split-Path -Parent $PSScriptRoot) "lib\Foundation\tools\ExeboxStreamHelpers.ps1"
+if (-not (Test-Path -LiteralPath $script:BundledExeboxHelpers)) {
+    $script:BundledExeboxHelpers = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))) "Foundation\Dev\tools\ExeboxStreamHelpers.ps1"
 }
-
-function Stop-ExeboxLiveVlcStream($StreamProc) {
-    if ($null -eq $StreamProc) { return }
-    try {
-        if (-not $StreamProc.WaitForExit(1500)) {
-            & cmd.exe /c ("taskkill /T /F /PID " + $StreamProc.Id + " >nul 2>&1")
-            $null = $StreamProc.WaitForExit(2000)
-        }
-    } catch { }
-    try { $StreamProc.Dispose() } catch { }
+if (Test-Path -LiteralPath $script:BundledExeboxHelpers) {
+    . $script:BundledExeboxHelpers
+} else {
+    function Start-ExeboxLiveVlcStream([int]$AutomationPort, [string]$AutomationToken, [int]$TargetPid = 0, [int]$UdpPort = 5004, [int]$Fps = 20, [string]$SnapshotDir = "") { return $null }
+    function Stop-ExeboxLiveVlcStream($StreamProc) { $null = $StreamProc }
+    function Start-ExeboxDesktopStream { param([string]$Project = "Sandbox E2E", [string]$HubUrl = "http://127.0.0.1:5005", [int]$Fps = 20, [int]$AutomationPort = 0, [string]$AutomationToken = "", [int]$TargetPid = 0, [string]$SnapshotDir = ""); return $null }
+    function Attach-ExeboxAutomationWindow { param($Stream, [int]$AutomationPort, [string]$AutomationToken = "", [int]$TargetPid = 0, [string]$Label = "", [string]$SnapshotDir = ""); return $false }
+    function Detach-ExeboxAutomationWindow { param($Stream, [int]$AutomationPort = 0, [int]$TargetPid = 0); return $false }
+    function Send-ExeboxStreamEvent { param($Stream = $null, [string]$HubUrl = "http://127.0.0.1:5005", [string]$Project = "", [string]$Type = "step", [string]$StepId = "", [string]$Title = "", [string]$Status = "info", [string]$Message = "", [string]$InputKind = "", [double]$NormX = 0.5, [double]$NormY = 0.5, [string]$InputLabel = ""); return $false }
+    function Stop-ExeboxDesktopStream { param($Stream); $null = $Stream }
 }
 
 function New-ManufacturedPs1Memcard([string]$DestinationPath, [string]$ProductSaveName = "BASLUS-01115FM00") {

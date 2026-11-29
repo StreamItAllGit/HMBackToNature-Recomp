@@ -252,6 +252,27 @@ public sealed class SettingsAndManifestMigratorTests : IDisposable
         """);
         var compatReport = LauncherSettingsMigrator.MigrateAllIfNeeded(_tempRoot, moduleCompatPath);
         Assert.False(compatReport.Migrated);
+
+        string playerSavedPath = Path.Combine(_tempRoot, "player_saved.json");
+        File.WriteAllText(playerSavedPath, """
+        {
+          "schemaVersion": 2,
+          "appId": "meadowvalley-backtoearth-slateone-04",
+          "useGlobalFormatRules": true,
+          "backendId": "opengl",
+          "isWidescreen16By9": true,
+          "aspectRatioMode": "horPlus16By9",
+          "overscanCropPx": { "top": 0, "bottom": 0, "left": 0, "right": 0 },
+          "fastForwardMultiplier": 3.0,
+          "frameRateMode": "original",
+          "inputProfileMode": "perGameModern",
+          "controllerDpadMode": "quickActions",
+          "isometricMoveMode": "cropGrid",
+          "keyBindings": { "bindings": { "Cross": 44 } },
+          "metadataJson": { "controllerDpadMode": "quickActions" }
+        }
+        """);
+        Assert.False(LauncherSettingsMigrator.MigrateAllIfNeeded(_tempRoot, playerSavedPath).Migrated);
     }
 
     [Fact]

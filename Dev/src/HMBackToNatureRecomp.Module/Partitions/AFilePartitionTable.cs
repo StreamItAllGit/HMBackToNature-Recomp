@@ -49,6 +49,7 @@ public sealed class AFilePartitionTable
     /// <summary>Standard CD-ROM Mode 1 / Mode 2 Form 1 logical sector payload size in bytes.</summary>
     public const int SectorSizeBytes = 2048;
 
+    private static readonly Dictionary<int, Slus01115BinarySpec> s_overlayByPartition = BuildOverlayLookup();
     private readonly AFilePartitionEntry[] _entries;
 
     private AFilePartitionTable(
@@ -286,7 +287,6 @@ public sealed class AFilePartitionTable
             return false;
         }
 
-        var overlayByPartition = BuildOverlayLookup();
         var entries = new AFilePartitionEntry[Slus01115ModuleConstants.AFilePartitionCount];
         for (int i = 0; i < entries.Length; i++)
         {
@@ -303,7 +303,7 @@ public sealed class AFilePartitionTable
                 return false;
             }
             long byteLen = endByte - startByte;
-            overlayByPartition.TryGetValue(i, out Slus01115BinarySpec? spec);
+            s_overlayByPartition.TryGetValue(i, out Slus01115BinarySpec? spec);
             entries[i] = new AFilePartitionEntry(
                 Index: i,
                 StartSector: checked((uint)(startByte / SectorSizeBytes)),

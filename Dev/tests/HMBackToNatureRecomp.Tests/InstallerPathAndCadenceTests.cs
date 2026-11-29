@@ -151,23 +151,23 @@ public sealed class InstallerPathAndCadenceTests : IDisposable
         string iso = Path.Combine(_tempRoot, "iso_hf");
         string gameDir = Path.Combine(iso, "games", InstallerArgsAndContainment.ProductName);
         string appDir = Path.Combine(gameDir, "app"), dataDir = Path.Combine(iso, "data"), reEng = Path.Combine(iso, "reEngine");
-        string vStable = Path.Combine(reEng, "engines", "reSlate", "v0.3.2");
-        string vHf = Path.Combine(reEng, "engines", "reSlate", "v0.3.2-hf.1");
+        string vStable = Path.Combine(reEng, "engines", "reSlate", "v0.3.3");
+        string vHf = Path.Combine(reEng, "engines", "reSlate", "v0.3.3-hf.1");
         foreach (string d in new[] { appDir, Path.Combine(dataDir, "rom"), vStable, vHf }) Directory.CreateDirectory(d);
         File.WriteAllText(Path.Combine(dataDir, "rom", "synthetic.cue"), "FILE \"s.bin\" BINARY\n");
         File.WriteAllText(Path.Combine(vStable, "reSlate.exe"), "stub");
         File.WriteAllText(Path.Combine(vStable, "reSlate.Player.exe"), "stub");
-        File.WriteAllText(Path.Combine(vStable, "engine.manifest.json"), """{"engineId":"reSlate","version":"0.3.2","compatibleEngineTrack":"0.3.x","entryExecutable":"reSlate.exe"}""");
+        File.WriteAllText(Path.Combine(vStable, "engine.manifest.json"), """{"engineId":"reSlate","version":"0.3.3","compatibleEngineTrack":"0.3.x","entryExecutable":"reSlate.exe"}""");
         InstallerProgram.WriteReadyMarker(vStable);
         string hfPlayerExe = Path.Combine(vHf, "reSlate.Player.exe");
         string hfRootExe = Path.Combine(vHf, "reSlate.exe");
         File.WriteAllText(hfPlayerExe, "stub");
         File.WriteAllText(hfRootExe, "stub");
-        File.WriteAllText(Path.Combine(vHf, "engine.manifest.json"), """{"engineId":"reSlate","version":"0.3.2-hf.1","compatibleEngineTrack":"0.3.x","entryExecutable":"reSlate.exe"}""");
+        File.WriteAllText(Path.Combine(vHf, "engine.manifest.json"), """{"engineId":"reSlate","version":"0.3.3-hf.1","compatibleEngineTrack":"0.3.x","entryExecutable":"reSlate.exe"}""");
         InstallerProgram.WriteReadyMarker(vHf);
         string repoRoot = ArchitectureAndHygieneTests.FindRepoRoot();
         var mod = ReStationModuleManifest.LoadFromFile(Path.Combine(repoRoot, "Dev", "module.recomp.json"));
-        Assert.True(LauncherSemVerHelper.CompareEcosystemSemVer(new SemVer(0, 3, 2, "hf.1"), new SemVer(0, 3, 2)) > 0);
+        Assert.True(LauncherSemVerHelper.CompareEcosystemSemVer(new SemVer(0, 3, 3, "hf.1"), new SemVer(0, 3, 3)) > 0);
         WithIsolatedEnv("1", () =>
         {
             var opts = LauncherCliAndContainment.ParseArgs(["--verify", "--data-dir", dataDir]);
