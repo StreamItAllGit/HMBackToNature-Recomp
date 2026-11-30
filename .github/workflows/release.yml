@@ -28,13 +28,34 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Fetch upstream reEngine + reSlate installers (hosted runners have no local SharedLibs)
+        id: upstream
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $shared = Join-Path $env:RUNNER_TEMP "SharedLibs"
+          foreach ($dep in @(@{ Repo = "StreamItAllGit/reEngine"; Name = "reEngine"; Ver = "0.7.0" }, @{ Repo = "StreamItAllGit/reSlate"; Name = "reSlate"; Ver = "0.4.0" })) {
+            $dir = Join-Path $shared "$($dep.Name)\v$($dep.Ver)"
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+            $exe = "$($dep.Name)-Setup-v$($dep.Ver)-win-x64.exe"
+            gh release download "v$($dep.Ver)" -R $dep.Repo -p $exe -p "SHA256SUMS.txt" -D $dir --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Failed to download $exe from $($dep.Repo)" }
+            $line = Get-Content -LiteralPath (Join-Path $dir "SHA256SUMS.txt") | Where-Object { $_ -match [regex]::Escape($exe) } | Select-Object -First 1
+            if (-not $line) { throw "SHA256SUMS.txt for $($dep.Repo) has no entry for $exe" }
+            $expected = ($line -split '\s+')[0].Trim().ToUpperInvariant()
+            $actual = (Get-FileHash -LiteralPath (Join-Path $dir $exe) -Algorithm SHA256).Hash.ToUpperInvariant()
+            if ($actual -ne $expected) { throw "Checksum mismatch for $exe (expected $expected, got $actual)" }
+          }
+          "shared_root=$shared" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
       - name: Build, test, and package unsigned release
         id: meta
         shell: pwsh
         run: |
           $ver = (Get-Content -LiteralPath "Dev/version.txt" -Raw).Trim()
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          powershell -NoProfile -ExecutionPolicy Bypass -File Dev/scripts/build_release.ps1 -AllowUnsignedFallback -SkipInstallerAudit -SkipSourceArchive
+          powershell -NoProfile -ExecutionPolicy Bypass -File Dev/scripts/build_release.ps1 -AllowUnsignedFallback -SkipInstallerAudit -SkipSourceArchive -SharedLibsRoot "${{ steps.upstream.outputs.shared_root }}"
           if ($LASTEXITCODE -ne 0) { throw "build_release.ps1 failed ($LASTEXITCODE)" }
           New-Item -ItemType Directory -Path "ci-bundle" -Force | Out-Null
           Get-ChildItem "Releases/Latest" -File | Where-Object { $_.Name -notlike "*-Setup-*.exe" -and $_.Name -ne "SHA256SUMS.txt" } | ForEach-Object {
