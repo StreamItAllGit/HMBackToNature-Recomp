@@ -70,8 +70,8 @@ function Resolve-OrCreateTempReleaseBundle([string]$RepoRoot, [string]$DevDir, [
     [System.IO.Compression.ZipFile]::CreateFromDirectory($StageBuildsDir, $tempPortable, [System.IO.Compression.CompressionLevel]::Fastest, $false)
 
     $projectsRoot = Split-Path -Parent (Split-Path -Parent $RepoRoot)
-    $sharedRoot = Join-Path $projectsRoot "SharedLibs"
-    if (-not (Test-Path -LiteralPath $sharedRoot)) { $sharedRoot = Join-Path ([string][char]'D' + ':\') (Join-Path 'Projects' 'SharedLibs') }
+    $sharedRoot = Join-Path $projectsRoot "_SharedLibs"
+    if (-not (Test-Path -LiteralPath $sharedRoot)) { $sharedRoot = Join-Path ([string][char]'D' + ':\') (Join-Path 'Projects' '_SharedLibs') }
     $reEngineSetup = Join-Path $sharedRoot "reEngine\v0.7.0\reEngine-Setup-v0.7.0-win-x64.exe"
     $reSlateVer = Get-ReSlateSdkVersion $DevDir
     $reSlateSetup = Join-Path $sharedRoot "reSlate\v$reSlateVer\reSlate-Setup-v$reSlateVer-win-x64.exe"

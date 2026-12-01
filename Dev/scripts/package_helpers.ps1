@@ -9,9 +9,9 @@ Set-StrictMode -Version Latest
 
 function Resolve-EcosystemRoot([string]$RepoRoot) {
     $grand = Split-Path -Parent (Split-Path -Parent $RepoRoot)
-    if (-not [string]::IsNullOrWhiteSpace($grand) -and (Test-Path -LiteralPath (Join-Path $grand "SharedLibs"))) { return $grand }
+    if (-not [string]::IsNullOrWhiteSpace($grand) -and (Test-Path -LiteralPath (Join-Path $grand "_SharedLibs"))) { return $grand }
     $probe = Join-Path ([string][char]'D' + ':\') 'Projects'
-    if (Test-Path -LiteralPath (Join-Path $probe "SharedLibs")) { return $probe }
+    if (Test-Path -LiteralPath (Join-Path $probe "_SharedLibs")) { return $probe }
     return $grand
 }
 

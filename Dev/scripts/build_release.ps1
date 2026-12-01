@@ -139,7 +139,7 @@ Prune-VersionDirectories -ParentDir $buildsRoot -KeepVersionName "v$Version" -Pr
 
 Write-Host "[4/6] Publishing single-EXE Setup (bundling reEngine v0.7.0 + reSlate v0.4.0)..."
 $projectsRoot = Resolve-EcosystemRoot $root
-$sharedRoot = if ([string]::IsNullOrWhiteSpace($SharedLibsRoot)) { Join-Path $projectsRoot "SharedLibs" } else { $SharedLibsRoot }
+$sharedRoot = if ([string]::IsNullOrWhiteSpace($SharedLibsRoot)) { Join-Path $projectsRoot "_SharedLibs" } else { $SharedLibsRoot }
 $reEngineSetup = Join-Path $sharedRoot "reEngine\v0.7.0\reEngine-Setup-v0.7.0-win-x64.exe"
 $reSlateSetup = Join-Path $sharedRoot "reSlate\v0.4.0\reSlate-Setup-v0.4.0-win-x64.exe"
 if (-not (Test-Path -LiteralPath $reEngineSetup)) { throw "Missing upstream reEngine installer: $reEngineSetup" }

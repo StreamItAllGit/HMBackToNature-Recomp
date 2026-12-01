@@ -82,11 +82,11 @@ dotnet test Dev\HMBackToNatureRecomp.slnx -c Debug /p:TreatWarningsAsErrors=true
 ## Documentation
 
 - [Project Charter](Dev/docs/CHARTER.md) — Core identity, clean-room boundaries, and engineering trade-off rules
-- [Features](FEATURES.md) — Current capabilities, planned feature matrix, and source locations
-- [Roadmap](ROADMAP.md) — Strategic goals, `v0.5.0` completion status, and `v1.0.0`–`v2.0.0` horizon
+- [Features](Dev/docs/FEATURES.md) — Current capabilities, planned feature matrix, and source locations
+- [Roadmap](Dev/docs/ROADMAP.md) — Strategic goals, `v0.5.0` completion status, and `v1.0.0`–`v2.0.0` horizon
 - [Changelog](CHANGELOG.md) — Version history ledger
-- [Security Policy](SECURITY.md) — Supported versions, clean-room boundaries, and vulnerability reporting
-- [Contributing](CONTRIBUTING.md) — Development setup, test workflow, and clean-room PR checklist
+- [Security Policy](.github/SECURITY.md) — Supported versions, clean-room boundaries, and vulnerability reporting
+- [Contributing](.github/CONTRIBUTING.md) — Development setup, test workflow, and clean-room PR checklist
 - [User Guide](Dev/docs/USER_GUIDE.md) — Setup walkthrough, BYO-media rules, controls, and troubleshooting
 - [Architecture](Dev/docs/ARCHITECTURE.md) — Runtime architecture, overlay memory map, and tracked failure modes
 - [Interfaces](Dev/docs/INTERFACES.md) — Module manifests, input bindings, configuration keys, and test fixtures
@@ -103,6 +103,6 @@ Release builds are currently signed locally, not by a public certificate authori
 
 ## License & Legal
 
-Source code, clean-room tooling, launcher, and installer scripts in this repository are licensed under the **MIT License** ([LICENSE](LICENSE)). See [SECURITY.md](SECURITY.md) for clean-room boundaries and private vulnerability reporting.
+Source code, clean-room tooling, launcher, and installer scripts in this repository are licensed under the **MIT License** ([LICENSE](LICENSE)). See [SECURITY.md](.github/SECURITY.md) for clean-room boundaries and private vulnerability reporting.
 
 **Non-Affiliation & Clean-Room BYO-Disc Notice:** *Harvest Moon* and *Harvest Moon: Back to Nature* are registered trademarks of Natsume Inc. and Marvelous Inc. (formerly Victor Interactive Software), and *PlayStation* is a registered trademark of Sony Interactive Entertainment Inc. This project is an independent clean-room fan preservation effort and is not affiliated with, sponsored by, endorsed by, or connected to Natsume Inc., Marvelous Inc., or Sony Interactive Entertainment Inc. **Zero copyrighted game binaries, retail assets, audio, textures, or PlayStation BIOS files are bundled or distributed** — you must supply your own legally obtained North American `SLUS-01115` disc copy.

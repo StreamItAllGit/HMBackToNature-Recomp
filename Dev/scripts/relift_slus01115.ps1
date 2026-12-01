@@ -113,7 +113,7 @@ function Resolve-CompilerInvocation {
     $grandParentDir = if ($parentDir) { Split-Path -Parent $parentDir } else { '' }
     foreach ($base in @($parentDir, $grandParentDir)) {
         if ([string]::IsNullOrWhiteSpace($base)) { continue }
-        foreach ($rel in @('SharedLibs\reSlate\v0.3.2\reSlate.Compiler.exe', 'SharedLibs\reSlate\v0.3.1\reSlate.Compiler.exe', 'SharedLibs\reSlate\v0.3.0-hf.3\reSlate.Compiler.exe', 'SharedLibs\reSlate\v0.3.0-hf.2\reSlate.Compiler.exe', 'SharedLibs\reSlate\v0.3.0\reSlate.Compiler.exe', 'SharedLibs\reSlate\Latest\reSlate.Compiler.exe',
+        foreach ($rel in @('_SharedLibs\reSlate\v0.3.2\reSlate.Compiler.exe', '_SharedLibs\reSlate\v0.3.1\reSlate.Compiler.exe', '_SharedLibs\reSlate\v0.3.0-hf.3\reSlate.Compiler.exe', '_SharedLibs\reSlate\v0.3.0-hf.2\reSlate.Compiler.exe', '_SharedLibs\reSlate\v0.3.0\reSlate.Compiler.exe', '_SharedLibs\reSlate\Latest\reSlate.Compiler.exe',
             'reStation\Builds\v0.3.2\app\reSlate.Compiler.exe', 'reStation\Builds\v0.3.1\app\reSlate.Compiler.exe', 'reStation\Builds\v0.3.0-hf.3\app\reSlate.Compiler.exe', 'reStation\Builds\v0.3.0-hf.2\app\reSlate.Compiler.exe', 'reStation\Builds\v0.3.0\app\reSlate.Compiler.exe',
             'reStation\Dev\src\reStation.Compiler\bin\Release\net8.0\reSlate.Compiler.exe',
             'reStation\Dev\artifacts\reSlate.Compiler\reSlate.Compiler.exe', 'reStation\Dev\artifacts\reStation.Compiler\reStation.Compiler.exe')) {
@@ -127,7 +127,7 @@ function Resolve-CompilerInvocation {
     $candidates.Add((Join-Path $Root 'Dev\lib\reSlate\reSlate.Compiler.dll'))
     foreach ($base in @($parentDir, $grandParentDir)) {
         if ([string]::IsNullOrWhiteSpace($base)) { continue }
-        $candidates.Add((Join-Path $base 'SharedLibs\reSlate\v0.3.0\reSlate.Compiler.dll'))
+        $candidates.Add((Join-Path $base '_SharedLibs\reSlate\v0.3.0\reSlate.Compiler.dll'))
         $candidates.Add((Join-Path $base 'reStation\Dev\src\reStation.Compiler\bin\Release\net8.0\reSlate.Compiler.dll'))
     }
     $seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
