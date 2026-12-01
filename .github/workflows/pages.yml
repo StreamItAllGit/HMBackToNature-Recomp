@@ -90,11 +90,11 @@ jobs:
 
           overview_srcs = [
               Path("README.md"),
-              Path("FEATURES.md"),
-              Path("ROADMAP.md"),
+              Path("Dev/docs/FEATURES.md"),
+              Path("Dev/docs/ROADMAP.md"),
               Path("CHANGELOG.md"),
-              Path("CONTRIBUTING.md"),
-              Path("SECURITY.md"),
+              Path(".github/CONTRIBUTING.md"),
+              Path(".github/SECURITY.md"),
           ]
           manual_order = [
               Path("Dev/docs/USER_GUIDE.md"),
@@ -105,7 +105,7 @@ jobs:
           ]
           extra_manuals = [
               p for p in sorted(Path("Dev/docs").glob("*.md"))
-              if p not in manual_order and p.name.upper() != "AGENTS.MD"
+              if p not in manual_order and p not in overview_srcs and p.name.upper() != "AGENTS.MD"
           ]
           manual_srcs = [p for p in (*manual_order, *extra_manuals) if p.is_file()]
 
@@ -125,11 +125,11 @@ jobs:
 
           NAV_LABELS = {
               "README.md": "Home",
-              "FEATURES.md": "Features",
-              "ROADMAP.md": "Roadmap",
+              "Dev/docs/FEATURES.md": "Features",
+              "Dev/docs/ROADMAP.md": "Roadmap",
               "CHANGELOG.md": "Changelog",
-              "CONTRIBUTING.md": "Contributing",
-              "SECURITY.md": "Security",
+              ".github/CONTRIBUTING.md": "Contributing",
+              ".github/SECURITY.md": "Security",
               "Dev/docs/USER_GUIDE.md": "User Guide",
               "Dev/docs/ARCHITECTURE.md": "Architecture",
               "Dev/docs/INTERFACES.md": "Interfaces",
@@ -273,8 +273,8 @@ jobs:
 
           TOP_NAV_ITEMS = [
               ("README.md", "Home"),
-              ("FEATURES.md", "Features"),
-              ("ROADMAP.md", "Roadmap"),
+              ("Dev/docs/FEATURES.md", "Features"),
+              ("Dev/docs/ROADMAP.md", "Roadmap"),
               ("CHANGELOG.md", "Changelog"),
               ("Dev/docs/USER_GUIDE.md", "User Guide"),
               ("Dev/docs/ARCHITECTURE.md", "Architecture"),
@@ -345,8 +345,8 @@ jobs:
                   "<footer class=\"site-footer\"><div class=\"footer-inner\">"
                   "<span>Clean-room SLUS-01115 recompilation module for <code>reSlate</code> and <code>reEngine</code>.</span>"
                   f'<nav class="footer-links"><a href="{html.escape(repo_html_url)}/blob/main/LICENSE">MIT License</a>'
-                  f'<a href="{html.escape(prefix + "CONTRIBUTING.html")}">Contributing</a>'
-                  f'<a href="{html.escape(prefix + "SECURITY.html")}">Security</a>'
+                  f'<a href="{html.escape(prefix + published_map.get(".github/CONTRIBUTING.md", ".github/CONTRIBUTING.html"))}">Contributing</a>'
+                  f'<a href="{html.escape(prefix + published_map.get(".github/SECURITY.md", ".github/SECURITY.html"))}">Security</a>'
                   f'<a href="{html.escape(repo_html_url)}">GitHub</a></nav></div></footer></body></html>'
               )
               target.write_text(page_html, encoding="utf-8")

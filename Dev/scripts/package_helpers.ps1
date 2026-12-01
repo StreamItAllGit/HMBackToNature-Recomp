@@ -225,7 +225,7 @@ Clean-room SLUS-01115 SlateOne (`MIPS32 R3000A`) static recompilation module on 
 '@).Replace('__VER__', $Version)
     return [ordered]@{
         "README.md"        = Ensure-HmbnLicenseAndLegalSection (Sanitize-MarkdownForEndUser ($guideSections -join "`r`n`r`n"))
-        "FEATURES.md"      = Format-EndUserFeaturesMarkdown (Read-Utf8Text (Join-Path $RootDir "FEATURES.md"))
+        "FEATURES.md"      = Format-EndUserFeaturesMarkdown (Read-Utf8Text (Join-Path $docsDir "FEATURES.md"))
         "RELEASE_NOTES.md" = Sanitize-MarkdownForEndUser $rawNotes
         "CHANGELOG.md"     = Sanitize-MarkdownForEndUser (Read-Utf8Text (Join-Path $RootDir "CHANGELOG.md"))
     }

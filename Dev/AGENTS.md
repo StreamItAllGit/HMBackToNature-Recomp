@@ -5,12 +5,12 @@
 - **Boundaries & Verification:** `Dev/HMBackToNatureRecomp.slnx` (`net8.0`, Release & Debug `/warnaserror`, `0` warnings); `Foundation/`, `_DevBible/`, `reStation/`, `reEngine/` read-only; zero retail ROMs/BIOS/`*.g.cs`/PII; `data/rom/` gitignored; `APP_ISOLATED_TEST=1` containment; production logs read-only.
 
 ## 1. Root Docs & State
-- [README.md](../README.md) | [FEATURES.md](docs/FEATURES.md) | [ROADMAP.md](docs/ROADMAP.md) | [CHANGELOG.md](../CHANGELOG.md) | [SECURITY.md](SECURITY.md) | [CONTRIBUTING.md](CONTRIBUTING.md) | [active.state](../active.state)
+- [README.md](../README.md) | [FEATURES.md](docs/FEATURES.md) | [ROADMAP.md](docs/ROADMAP.md) | [CHANGELOG.md](../CHANGELOG.md) | [SECURITY.md](../.github/SECURITY.md) | [CONTRIBUTING.md](../.github/CONTRIBUTING.md) | [active.state](../active.state)
 
 ## 2. Manual Shelf (`Dev/docs/`)
-- **Charter & Design:** [DESIGN.md](Dev/docs/DESIGN.md)
-- [CHARTER.md](Dev/docs/CHARTER.md) | [ARCHITECTURE.md](Dev/docs/ARCHITECTURE.md) | [INTERFACES.md](Dev/docs/INTERFACES.md) | [USER_GUIDE.md](Dev/docs/USER_GUIDE.md) | [OPERATIONS.md](Dev/docs/OPERATIONS.md)
+- **Charter & Design:** [DESIGN.md](docs/DESIGN.md)
+- [CHARTER.md](docs/CHARTER.md) | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | [INTERFACES.md](docs/INTERFACES.md) | [USER_GUIDE.md](docs/USER_GUIDE.md) | [OPERATIONS.md](docs/OPERATIONS.md)
 
 ## 3. Contracts & Notion
-- **Manifests:** [module.recomp.json](Dev/module.recomp.json) | [decomp.manifest.json](Dev/decomp.manifest.json) | [code-workspace](Dev/HMBackToNature-Recomp.code-workspace)
+- **Manifests:** [module.recomp.json](module.recomp.json) | [decomp.manifest.json](decomp.manifest.json) | [code-workspace](HMBackToNature-Recomp.code-workspace)
 - **Notion ("The Me Hub"):** `<NOTION_PAGE_ID>` (`collection://<NOTION_TASK_LIST_COLLECTION>`)

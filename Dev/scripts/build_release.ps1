@@ -204,7 +204,7 @@ if (-not $SkipSourceArchive) {
     try {
         Invoke-SevenZip $sevenZip @("a", "-t7z", "-mx=9", "-mmt=on", "-xr!bin", "-xr!obj", "-xr!logs", "-xr!Dev\data", "-xr!data",
             "-xr!.vs", "-xr!*.user", "-xr!*.Generated.dll", "-xr!*.g.cs", "-xr!desktop.ini", "-xr!Thumbs.db", "-xr!ehthumbs.db", "-xr!.DS_Store", "-xr!._*",
-            $srcArchive, "Dev", "README.md", "FEATURES.md", "ROADMAP.md", "CHANGELOG.md", "AGENTS.md", "LICENSE", "SECURITY.md", "CONTRIBUTING.md", "active.state")
+            $srcArchive, "Dev", ".github", "README.md", "CHANGELOG.md", "LICENSE", "active.state")
     } finally { Pop-Location }
 }
 

@@ -236,7 +236,7 @@ public sealed class ArchitectureAndHygieneTests
     {
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "AGENTS.md")) && Directory.Exists(Path.Combine(dir.FullName, "Dev")))
+            if (File.Exists(Path.Combine(dir.FullName, "Dev", "AGENTS.md")) && Directory.Exists(Path.Combine(dir.FullName, "Dev")))
                 return dir.FullName;
         }
 
