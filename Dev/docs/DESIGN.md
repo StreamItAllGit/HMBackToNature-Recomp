@@ -2,7 +2,7 @@
 
 - **Design Profile:** `PRESERVATION` (`RECOMP`)
 - **Current Shipped Baseline:** `v0.5.0` (`Implemented`)
-- **Active Target Horizon:** `v0.6.0` Pre-Gold Polish $\rightarrow$ `v1.0.0` Confirmed Gold (`v2.0.0` Core Cross-Platform $\rightarrow$ `v3.0.0` Full Console & FPGA Summit)
+- **Active Target Horizon:** `v0.6.0` Pre-Gold Polish $\rightarrow$ `v1.0.0` Confirmed Gold (`v2.0.0` Core Cross-Platform $\rightarrow$ `v3.0.0` Creator Suite $\rightarrow$ `v4.0.0` Full Console & FPGA Summit)
 - **Charter & Roadmap Anchors:** [CHARTER.md](CHARTER.md) · [ROADMAP.md](ROADMAP.md) · [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ---
@@ -35,12 +35,12 @@ Clean-room static `SlateOne` (`MIPS32 R3000A` + `GTE`) recompilation module for 
 - **Graceful Degradation:** Missing optional inputs, offline endpoints, or corrupted local cache files surface clear recovery guidance rather than silent data loss or unhandled crashes.
 - **Pre-Gold & Cross-Platform Architectural Notes:**
   - **Pre-1.0 Gold (`v0.6.0 -> v1.0.0`):** Close `tab.controls` `720p` overflow and `tab.disc_media` title clipping via upstream `reSlate`, tune/verify `Vulkan` title throughput, verify `mode.haptic_rumble_zero_ram` and full `D4b` `Year 3` credits replay, ship Clean-Room Bundled Manual + Crop/Villager Notebook + Save Vault/Undo + `assets.catalog.json`/`hd_recipe.json`, and promote `executionTierMode` to `"staticAotOnly"` once `R3`/`R4` gates pass.
-  - **Console & FPGA Delivery (`v2.0.0 -> v3.0.0`):** Constrained consoles (`ps2`, `psp`, `psv`, `ps3`, `3ds`, `wii`, `wiiu`, `dreamcast`, `xbox`, `xbox360`) and FPGA devices (`superstation-one`, `analogue-pocket`, `mister-fpga`) use **PC-baked cross-compile & transfer** (clean-room build on user's PC from BYO `SLUS-01115` media -> transfer package/binary to console/SD), while high-RAM modern consoles (`ps4`, `ps5`) also support **on-console local AOT**.
-  - `[OPEN: Select lightweight C/C++ static-recomp HAL vs. separate native PORT bridge for 16–64 MB constrained consoles (ps2, psp, dreamcast, wii, 3ds, xbox) and pure FPGA gateware cores (Target: v3.0.0)]`
+  - **Console & FPGA Delivery (`v2.0.0 -> v4.0.0`):** Capable high-RAM consoles (`ps4`, `ps5`, `xboxone`, `xboxseries`, `switch`, `switch2`, `wiiu`, `android-tv`, `quest-android`) support both **on-console local AOT** (where toolchain/memory permit) and **PC-baked transfer**, while constrained `gamecube+` consoles (`gamecube`, `ps2`, `psp`, `psv`, `ps3`, `3ds`, `wii`, `dreamcast`, `xbox`, `xbox360`) and FPGA devices (`superstation-one`, `analogue-pocket`, `mister-fpga`, `analogue-3d`, `analogue-duo`, `modretro-chromatic`, `mars-fpga`) use **PC-baked cross-compile & transfer** from the user's BYO `SLUS-01115` media.
+  - `[OPEN: Select lightweight C/C++ static-recomp HAL vs. separate native PORT bridge for 16–64 MB constrained gamecube+ consoles (gamecube, ps2, psp, dreamcast, wii, 3ds, xbox) and pure FPGA gateware cores (Target: v4.0.0)]`
 
 ---
 
 ## 4. Design Change Log
 
-- **`2026-12-03` (`v0.6.0` -> `v3.0.0` Re-Scope):** Added pre-1.0 Gold hardening scope (`e2e_coverage` gap closure, Manual/Notebook/Save Vault/`hd_recipe.json`, `staticAotOnly` default), split `v2.0.0` Core Cross-Platform + `recomp-achievements`, and added `v3.0.0` Full Cross-Platform Console & FPGA Summit (`pc-baked` transfer + `on-device-aot` on `ps4`/`ps5`).
+- **`2026-12-03` (`v0.6.0` -> `v4.0.0` Re-Scope):** Added pre-1.0 Gold hardening scope (`e2e_coverage` gap closure, Manual/Notebook/Save Vault/`hd_recipe.json`, `staticAotOnly` default), clarified the `14`-target `v2.0.0` Core Cross-Platform list, kept `v3.0.0` focused on the Replayability & Creator Suite, and scoped the `v4.0.0` Full Cross-Platform Summit (all `gamecube+` consoles, living-room/XR, `pc-baked` + `on-device-aot`, and popularity-gated FPGAs).
 - **`2026-11-30` (`v0.5.0` -> `v1.0.0`):** Synthesized baseline living design specification from shipped architecture, feature registry, and roadmap horizons.

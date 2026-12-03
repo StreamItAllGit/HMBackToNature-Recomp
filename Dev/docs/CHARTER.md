@@ -23,7 +23,7 @@ Success means pure simulation parity alongside modern desktop comfort—multi-ba
 ## 3. Non-Negotiable Principles
 
 1. **Pure Simulation Integrity:** Stamina, clock speed, rucksack limits, shipping prices, RNG, and unshipped co-op stay strictly authentic to retail `SLUS-01115` across every release.
-2. **Zero-Copyright Clean-Room Discipline:** Tracked files and release archives distribute zero copyrighted game binaries, retail textures, audio, BIOS dumps, or pre-built generated C# assemblies. Players supply verified `SLUS-01115` media in `data\rom\`, and AOT or console/FPGA packages compile locally on the player's PC (for PC-baked console transfer) or on-device (on capable consoles like `ps4`/`ps5`) inside gitignored user caches.
+2. **Zero-Copyright Clean-Room Discipline:** Tracked files and release archives distribute zero copyrighted game binaries, retail textures, audio, BIOS dumps, or pre-built generated C# assemblies. Players supply verified `SLUS-01115` media in `data\rom\`, and AOT or console/FPGA packages compile locally on the player's PC (for PC-baked console transfer) or on-device (on capable consoles such as `ps4`, `ps5`, `xboxone`, `xboxseries`, `switch`, `switch2`) inside gitignored user caches.
 3. **Hardware Cadence & Aspect Fidelity:** Guest VBlank timing and SPU audio remain locked at `60.0 Hz` (`44.1 kHz`) regardless of display refresh rate or Fast-Forward speed, compact `<= 320 px` interiors and `480i` screens clamp cleanly to `4:3`, and HUD/dialogue layers stay pinned inside the `4:3` safe zone.
 4. **Zero-Daemon Containment:** Launcher and installer enforce `AllowAutoStart = false`, isolate test mutations behind `APP_ISOLATED_TEST=1` (`--data-dir`), and strip debug automation hooks from Release binaries (`ExitCode = 2`).
 
@@ -50,7 +50,7 @@ Success means pure simulation parity alongside modern desktop comfort—multi-ba
 ## 6. Milestone & Amendment Policy
 
 - **Pre-1.0 Public Betas (`0.x`):** Releases in the `0.x` track ship as public betas until `v1.0.0` Desktop Gold human playthrough sign-off (`Year 3` evaluation and credits on `SLUS-01115`).
-- **Post-Gold Horizons (`v2.0.0 -> v3.0.0`):** `v2.0.0` targets Core Cross-Platform parity (`Desktop`/`SBC`, `Android`/`iOS` `W^X`, `browser-wasm`, primary modern consoles) plus first-party `recomp-achievements`; `v3.0.0` targets the **Full Cross-Platform Console & FPGA Summit** (PC-baked cross-compile transfer for legacy/constrained consoles, on-console AOT on `ps4`/`ps5`, popularity-gated FPGAs, and Creator/Replayability parity).
+- **Post-Gold Horizons (`v2.0.0 -> v4.0.0`):** `v2.0.0` targets Core Cross-Platform parity (`14` targets: Desktop/SBC, `Android`/`iOS` `W^X`, `browser-wasm`, `switch`, `ps4`, `ps5`, `xboxone`, `xboxseries`) plus first-party `recomp-achievements`; `v3.0.0` stays focused on the **Replayability & Creator Suite** (Rewind, Clip Buffer, Photo Mode, Speedrun Timer, `.reTas` TAS); and `v4.0.0` targets the **Full Cross-Platform Summit** (all `gamecube+` consoles, living-room/XR, `pc-baked` cross-compile transfer, `on-device-aot` on capable consoles, popularity-gated FPGAs, and Remix Engine parity).
 - **Amendments:** Conflicts with these boundaries must be flagged for maintainer review; update this charter alongside [ARCHITECTURE.md](ARCHITECTURE.md) and [OPERATIONS.md](OPERATIONS.md) whenever an approved milestone retires a rule.
 
 ---
