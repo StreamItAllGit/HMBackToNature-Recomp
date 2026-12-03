@@ -12,7 +12,8 @@ param(
     [string]$AuditScriptPath = "",
     [switch]$SkipInstallerAudit,
     [switch]$SkipSourceArchive,
-    [switch]$AllowUnsignedFallback
+    [switch]$AllowUnsignedFallback,
+    [switch]$EmitStandalonePortable
 )
 
 Set-StrictMode -Version Latest
@@ -23,6 +24,7 @@ $devDir = Split-Path -Parent $scriptDir
 $root = Split-Path -Parent $devDir
 . (Join-Path $scriptDir "sanitize_release_docs.ps1")
 . (Join-Path $scriptDir "package_helpers.ps1")
+. (Join-Path $scriptDir "standalone_package_helpers.ps1")
 
 if ([string]::IsNullOrWhiteSpace($Version)) {
     $versionFile = Join-Path $devDir "version.txt"
@@ -102,6 +104,14 @@ Copy-Item -LiteralPath $modDll -Destination $recompStage -Force
 Copy-Item -LiteralPath (Join-Path $modOut "MeadowValley-BackToEarth-SlateOne-04.recomp.deps.json") -Destination $recompStage -Force
 Copy-Item -LiteralPath $manifestSrc -Destination (Join-Path $recompStage "module.recomp.json") -Force
 Copy-Item -LiteralPath $recipeSrc -Destination (Join-Path $recompStage "aot-recipe.json") -Force
+$manifestDir = Split-Path -Parent $manifestSrc
+foreach ($extraManifest in @("manual.cleanroom.json", "assets.catalog.json", "hd_recipe.json")) {
+    $extraPath = Join-Path $manifestDir $extraManifest
+    if (-not (Test-Path -LiteralPath $extraPath)) {
+        throw "Required clean-room manifest missing: $extraPath"
+    }
+    Copy-Item -LiteralPath $extraPath -Destination (Join-Path $recompStage $extraManifest) -Force
+}
 
 $recompPath = Join-Path $stageApp "MeadowValley-BackToEarth-SlateOne-04.recomp"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -176,6 +186,12 @@ $docMap = Build-EndUserDocMap -RootDir $root -DevDir $devDir -Version $Version
 $relBundle = Publish-ReleaseBundle -RootDir $root -DevDir $devDir -ReleasesDir $releasesDir -Version $Version `
     -BuiltInstallerPath $builtInstaller.FullName -StageDir $stageDir -WorkTemp $workTemp `
     -DocMap $docMap -SevenZipExe $sevenZip -Cert $cert -AllowUnsignedFallback:$AllowUnsignedFallback
+
+if ($EmitStandalonePortable) {
+    $standaloneOut = Join-Path $workTemp "standalone_out"
+    $standaloneZip = New-RecompStandalonePortableZip -DevDir $devDir -StageDir $stageDir -OutDir $standaloneOut -Version $Version -DocMap $docMap -WorkTemp $workTemp
+    Write-Host ("Verified Standalone-Portable bundle: {0}" -f $standaloneZip)
+}
 
 Assert-InstallerPurity -InstallerExe $relBundle.InstallerPath
 

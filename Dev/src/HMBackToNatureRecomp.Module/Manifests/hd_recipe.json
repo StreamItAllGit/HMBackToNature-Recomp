@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "meadowvalley-backtoearth-slateone-04",
+  "upscaler": "xbrz",
+  "scaleFactor": 4,
+  "shieldDynamicAnimlVramX": 320,
+  "deterministicSeed": 0,
+  "targets": [
+    {
+      "catalogId": "world-tiles-outdoor",
+      "outputFormat": "rgba8",
+      "preserveNearestEdges": false
+    },
+    {
+      "catalogId": "farmhouse-interior-tiles",
+      "outputFormat": "rgba8",
+      "preserveNearestEdges": false
+    },
+    {
+      "catalogId": "hud-and-bitmap-font",
+      "outputFormat": "rgba8",
+      "preserveNearestEdges": true
+    }
+  ]
+}

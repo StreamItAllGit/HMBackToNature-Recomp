@@ -20,6 +20,7 @@ Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot "live_e2e_helpers.ps1")
 . (Join-Path $PSScriptRoot "live_e2e_diary_tests.ps1")
 . (Join-Path $PSScriptRoot "live_e2e_v040_tests.ps1")
+. (Join-Path $PSScriptRoot "live_e2e_v060_tests.ps1")
 
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $devDir = Join-Path $root "Dev"
@@ -157,6 +158,7 @@ try {
     $results.testA = @{ titleMenuDpadLeftPad = ("0x{0:X4}" -f $tLeft.pad); titleMenuStickDownPad = ("0x{0:X4}" -f $tStickMenu.pad) }
 
     # TEST B: Keybinds All 3 Tiers + LT Trigger Capture + Clearability (0)
+    $results.v060Ui = Invoke-V060DrawerBoundsCheck -Port $port -Token $tok -ShotsDir $shotsDir -EvidenceBag $evidenceBag
     Write-Host "[Test B] Testing F1 Keybinds across Modern PC, Global 1:1 & Game 1:1..."
     Open-DrawerTab $port $tok "Tab_Controls"
     Click-UiAndWait $port $tok "Controls_CustomizeKeybinds" 320
@@ -343,6 +345,7 @@ try {
     # TEST Q: Live QuickSave (F5) -> Move -> QuickLoad (F9) -> Non-black VRAM, <20ms CPU, OVL AOT & Post-Load Move
     Write-Host "[Test Q] Running F5 QuickSave -> Move -> F9 QuickLoad VRAM & AOT recovery check..."
     $results.testQ = Invoke-QuickSaveQuickLoadCheck $port $tok $shotsDir $gameDir $evidenceBag ${function:Get-PosTuple}
+    $results.v060Rumble = Invoke-V060HapticRumbleCheck -Port $port -Token $tok -CfgPath $cfgPath
     $results.v040Backends = Invoke-V040BackendSwitchCheck $port $tok $cfgPath $shotsDir $evidenceBag
 
     # TEST F: >= 600-frame stability burst & clean shutdown before Cross-Restart Session 2 (Test G)
@@ -359,6 +362,7 @@ try {
     Detach-ExeboxAutomationWindow $streamProc
 
     $results.testG = Invoke-CrossRestartDiarySaveAndReloadSuite -GameDir $gameDir -PlayerDir $autoPlayerDir -DataDir $dataDir -LogsDir $logsDir -ShotsDir $shotsDir -MemcardPath $mcrPath -SbEnv $sbEnv -StreamProc $streamProc -EvidenceBag $evidenceBag -TimeoutSeconds $TimeoutSeconds -PosGetter ${function:Get-PosTuple}
+    $results.v060Year3 = Invoke-V060Year3TraceParityCheck -GameDir $gameDir -PlayerDir $autoPlayerDir -DataDir $dataDir -LogsDir $logsDir -ShotsDir $shotsDir -MemcardPath $mcrPath -SbEnv $sbEnv -StreamProc $streamProc -EvidenceBag $evidenceBag -TimeoutSeconds $TimeoutSeconds
     Send-ExeboxStreamEvent -StepId "LIVE-DONE" -Title "Live E2E Complete" -Status "passed" -Message "Tests A-Q-F + Cross-Restart Diary 2 Save & Reload passed"
 
 } finally {

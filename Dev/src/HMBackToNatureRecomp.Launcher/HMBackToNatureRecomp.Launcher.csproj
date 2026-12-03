@@ -21,7 +21,7 @@
   <ItemGroup>
     <Compile Include="..\HMBackToNatureRecomp.Module\Settings\*.cs" Link="Settings\%(Filename)%(Extension)" />
     <Compile Include="..\HMBackToNatureRecomp.Module\Manifests\*.cs" Link="Manifests\%(Filename)%(Extension)" />
-    <Compile Include="..\HMBackToNatureRecomp.Module\Saves\*.cs" Link="Saves\%(Filename)%(Extension)" />
+    <Compile Include="..\HMBackToNatureRecomp.Module\Saves\SaveMigrationHelper.cs" Link="Saves\SaveMigrationHelper.cs" />
   </ItemGroup>
 
   <ItemGroup>

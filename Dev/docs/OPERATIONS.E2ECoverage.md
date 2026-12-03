@@ -2,22 +2,20 @@
 
 Human-readable Manual Shelf mirror of `Dev\docs\tests\e2e_coverage.json` and `Dev\docs\tests\e2e_perf_history.json`.
 
-## Summary (`v0.5.0` Live Sandbox Gold-QA Run `e2e-20261129-v050-gold-qa-sandbox` — Verdict: `NO_GO_HOST_UI_P1`)
+## Summary (`v0.6.0-alpha.1` Stage 2 Sandbox + Live Gameplay E2E Run `e2e-20261203-v060-alpha1` — Verdict: `PASS`)
 
 | Total | Verified | Stale / Untested | Failed | Last Random Seed | Overdue Perf Checks | Host Load Band |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `50` | `45` | `4` (`2 Stale` / `2 Untested`) | `1` *(`reSlate` host `P1`)* | `20261129` | `4` | `CLEAN` |
+| `54` | `49` | `5` (`0 Stale` / `5 Untested`) | `0` | `20261203` | `0` | `CLEAN` |
 
-> **Live Sandbox Gold-QA Summary (`0.5.0` Paired with `reSlate v0.4.0`, Personal Set `SLUS-01115` `.7z`, Verdict: `NO_GO_HOST_UI_P1`):**
-> - **Module Core & Gameplay (`PASS`):** All 4 graphics backends (`OpenGL 3.3` `59.98 FPS`, `Vulkan` `28.55 FPS`, `Parallel CPU` `60.01 FPS`, `Software CPU` `29.53 FPS`), all Video toggles (`1x–8x`, `30–Max FPS`, `VSync`, `HD Packs`, `AspectRatio` 6 modes, `Overscan`, `PGXP`, `Fullscreen`), `22/22` `Controls_Opt_*` pills, `Keybinds` `Global 1:1 LT`, `Fast-Forward` `2x–4x`, live SPU WAV (`44.1 kHz`, `0` XA drops), all `5` seasonal + Year-3 forged saves, genuine Bedside Diary 2 live save -> `save_forge` XOR mutate -> cross-restart reload (`hmbtn_save_diary.py` `all_checksums_valid=true`), `--save-dir` Slot 2, and `0` `0x8002C5B8` fallbacks / `0` crashes passed across `35+` Sandbox logs.
-> - **Host UI Blockers (`reSlate v0.4.0` — Read `reStation` report `0.4.0.2026-11-29_1935.-.gold-qa-drawer-overflow-and-backend-perf.md`):**
->   1. **`P1` Blocker (`tab.controls` -> `FAIL`):** With all `7` `ControlOptions` rendered at `1280x720`, `Tab_Controls` overflows past `y = 720`, clipping `Controls_CustomizeKeybinds` off-screen (`s2_tab_controls.png`).
->   2. **`P2` Cosmetic (`tab.disc_media`):** Right-edge clipping truncates `(SLUS-01115)` on long module titles (`s2_tab_disc.png`).
->   3. **`Perf Advisory`:** `Vulkan` (`28.55 FPS`, `44.29 ms` CPU) and `Software CPU` (`29.53 FPS`, `47.85 ms` CPU) run at ~half speed vs `OpenGL 3.3` / `Parallel CPU` (`60.0 FPS`).
+> **Alpha E2E Summary (`0.6.0-alpha.1`, Personal Set `SLUS-01115` `.7z`, Verdict: `PASS`):**
+> - **Stage 2 4-Drive Sandbox (`PASS`):** `12/12` Foundation Sandbox (`9.63s`, `hostDiffCount=0`), Pure Win32 Wizard GUI (`stage2_wizard_live.png`), Full bundled Setup + `Portable.zip` standalone + save migration + Missing-Media Gate (`ExitCode=4`) + `EADDRINUSE` (`graceful=True`) + warm cross-restart (`3.25s < 5s`) + Release `ExitCode=2` on Launcher & Setup.
+> - **Live Gameplay & `v0.6.0-alpha.1` Probes (`PASS`):** `Controls_CustomizeKeybinds` verified visible inside `720p` (`bottom=228 <= 720`, `e2e_v060_01_tab_controls_720p.png`), `Tab_DiscMedia` wrapped cleanly (`e2e_v060_02_tab_disc_720p.png`), `Keybinds` `Game 1:1` `Del` clear verified, `Vulkan` reached `51.21 FPS` (`xaDrops=0`), `V060-2` haptic rumble pulses verified (`xaDrops=0`), `V060-3` Year-3 Spring Day 1 forged diary boot verified (`ov=0x0E`, `meanLuma=105.31`), `Test Q` + `Test G` Diary 2 save/reload (`checksumsValid=true`) passed (`0` crashes, `0` `0x8002C5B8` fallbacks).
+> - **Remaining Beta `MV-601B` Surfaces (`5 UNTESTED`):** Full 4-scene Year-3 credits roll replay (`mode.year3_credits_trace_parity`) plus live UI/E2E wiring for the 4 new unit-tested Alpha companion services (`feature.cleanroom_manual`, `feature.farm_notebook_tracker`, `feature.save_vault_quicksave_undo`, `feature.hd_recipe_pack_bridge`).
 
 ---
 
-## Surface Inventory (`50` Total: `45 VERIFIED`, `1 FAILED (Host P1)`, `2 STALE_DIFF`, `2 UNTESTED`)
+## Surface Inventory (`54` Total: `49 VERIFIED`, `0 FAILED`, `0 STALE_DIFF`, `5 UNTESTED`)
 
 ### 1. Entrypoints & CLI / Installer Gates (`11` Surfaces)
 
@@ -28,8 +26,8 @@ Human-readable Manual Shelf mirror of `Dev\docs\tests\e2e_coverage.json` and `De
 | `entry.release_automation_gate` | Release Automation Gate | `--automation-port 5199` | `VERIFIED` | `0.5.0` | Launcher & Setup both `ExitCode = 2` |
 | `entry.eaddrinuse_collision` | Occupied Loopback Port Probe | `Test-AutomationPortCollision` | `VERIFIED` | `0.5.0` | `port=64998 graceful=True` |
 | `entry.wizard_gui_install_uninstall` | Setup Wizard GUI (Pure Win32) | `Wizard_PrimaryButton` | `VERIFIED` | `0.5.0` | Install/SPACE/uninstall OK (`hostClean=true`), unclipped labels confirmed |
-| `entry.portable_zip_launch` | Portable.zip Standalone | `PortableGame\...exe` | `VERIFIED` | `0.4.0` | Untouched in `0.5.0`; re-verifies in `T6` |
-| `entry.setup_full_install` | Setup Full Install | `--silent --profile full` | `STALE_DIFF` | `0.4.0` | Pending `T6` `build_release.ps1` + sandbox |
+| `entry.portable_zip_launch` | Portable.zip Standalone | `PortableGame\...exe` | `VERIFIED` | `0.6.0-alpha.1` | Stage 2 `Portable.zip` + save migration verified |
+| `entry.setup_full_install` | Setup Full Install | `--silent --profile full` | `VERIFIED` | `0.6.0-alpha.1` | `12/12` sandbox (`9.63s`, `hostDiffCount=0`) + Release `ExitCode=2` |
 | `entry.cli_version_and_help` | CLI Version & Help | `--version` / `--help` | `VERIFIED` | `0.5.0` | Reports `0.5.0` + all new flags |
 | `entry.cli_containment_and_save_dir` | Isolated Containment & Save Dir | `APP_ISOLATED_TEST=1` / `--save-dir` | `VERIFIED` | `0.5.0` | Missing `--data-dir` & `--save-dir` escape -> `ExitCode = 3` |
 | `entry.cli_v050_player_flags_dry_run` | Player Parity Flags Dry-Run | `--open` / `--no-rumble` / `--cdda-volume` / `--pad*-type` | `VERIFIED` | `0.5.0` | `--open` missing=`4`; `--dry-run --tray-only`=`0` on `reSlate v0.4.0` |
@@ -42,10 +40,10 @@ Human-readable Manual Shelf mirror of `Dev\docs\tests\e2e_coverage.json` and `De
 | `ui.drawer.toggle_pill` | HUD Settings Pill | `Drawer_TogglePill` | `VERIFIED` | `0.5.0` | Live verified (`Suite 1/2`) |
 | `ui.drawer.close_button` | Drawer Close | `Drawer_CloseButton` | `VERIFIED` | `0.5.0` | Live verified (`Suite 1/2`) |
 | `tab.video` | Video Tab | `Tab_Video` | `VERIFIED` | `0.5.0` | Live verified (`s1_video_drawer_f3hud.png`) |
-| `tab.controls` | Controls Tab | `Tab_Controls` | `FAIL` | `0.5.0` | **`reSlate P1`:** `7` options overflow `>720px`, clipping Keybinds button |
-| `tab.keybinds` | Keybinds Tab | `Controls_CustomizeKeybinds` | `VERIFIED` | `0.5.0` | All 3 tiers verified (`s2_keybinds_modern.png`, `s2_keybinds_global_lt.png`) |
-| `tab.system` | System Tab | `Tab_System` | `VERIFIED` | `0.5.0` | Live verified (`s2_tab_system.png`) |
-| `tab.disc_media` | Disc Tab | `Tab_DiscMedia` | `VERIFIED` | `0.5.0` | Controls OK; `reSlate P2` right-edge clips `(SLUS-01115)` (`s2_tab_disc.png`) |
+| `tab.controls` | Controls Tab | `Tab_Controls` | `VERIFIED` | `0.6.0-alpha.1` | `Controls_CustomizeKeybinds` visible (`bottom=228 <= 720`); minor pill crowding noted for Beta |
+| `tab.keybinds` | Keybinds Tab | `Controls_CustomizeKeybinds` | `VERIFIED` | `0.6.0-alpha.1` | All 3 tiers + `LT`/`Del` clear verified live |
+| `tab.system` | System Tab | `Tab_System` | `VERIFIED` | `0.6.0-alpha.1` | Live verified (`V040-1`/`V040-3`) |
+| `tab.disc_media` | Disc Tab | `Tab_DiscMedia` | `VERIFIED` | `0.6.0-alpha.1` | `SLUS-01115 (12 files)` wrapped cleanly on line 2 (`e2e_v060_02_tab_disc_720p.png`) |
 
 ### 3. Video Controls & Backends (`9` Surfaces)
 
@@ -73,7 +71,7 @@ Human-readable Manual Shelf mirror of `Dev\docs\tests\e2e_coverage.json` and `De
 | `ctrl.controls.analog_deadzone_options` | Analog Deadzone Inner/Outer | `stickDeadzoneInnerPercent` / `OuterPercent` | `VERIFIED` | `0.5.0` | `8/8` inner+outer pills verified live |
 | `ctrl.keybinds.tier_modern` | Keybinds Modern PC | `Keybinds_Tier_Modern` | `VERIFIED` | `0.5.0` | Visually verified (`s2_keybinds_modern.png`) |
 | `ctrl.keybinds.tier_global_lt_clear` | Global 1:1 `LT` + Clear | `Keybinds_Tier_Global` | `VERIFIED` | `0.5.0` | `globalCrossLt2016=true` + `s2_keybinds_global_lt.png` |
-| `ctrl.keybinds.tier_game_del_clear` | Game 1:1 `Del` Clear | `Keybinds_Tier_Game` | `STALE_DIFF` | `0.4.0` | Deferred to next pass |
+| `ctrl.keybinds.tier_game_del_clear` | Game 1:1 `Del` Clear | `Keybinds_Tier_Game` | `VERIFIED` | `0.6.0-alpha.1` | Verified live in `Test B` (`Del` clear persisted `0`) |
 | `ctrl.keybinds.reset` | Keybinds Reset | `Keybinds_Reset` | `VERIFIED` | `0.5.0` | Restored `cross=2001` cleanly |
 | `ctrl.system.fast_forward_f6` | Fast-Forward (`3x`) | `System_ToggleFastForward` | `VERIFIED` | `0.5.0` | `2x/3x/4x` verified (`0` XA drops) |
 | `ctrl.system.cutscene_skip_f7` | Cutscene Skip (`ISkipCutsceneHook`) | `System_SkipCutscene` | `VERIFIED` | `0.5.0` | Executed cleanly in all Suite 3 boots |
@@ -86,5 +84,9 @@ Human-readable Manual Shelf mirror of `Dev\docs\tests\e2e_coverage.json` and `De
 | `mode.stability_burst_600f` | `>= 600`-Frame Burst (`Test F`) | `Wait-TelemetryCondition` | `VERIFIED` | `0.5.0` | `2,594–5,065` frame sessions (`0` drops) |
 | `mode.bedside_diary_save_reload` | Bedside `Diary 2` Save+Reload (`Test G`) | `Invoke-CrossRestartDiarySaveAndReloadSuite` | `VERIFIED` | `0.5.0` | Live Diary 2 save -> XOR mutate -> reload + Tier R oracle `true` |
 | `mode.pure_static_14_binary_readiness` | Pure-Static `14`-Binary Readiness | `Slus01115PureStaticReadiness.Evaluate` | `VERIFIED` | `0.5.0` | `--require-pure-static ExitCode=0`, `0` `0x8002C5B8` fallbacks |
-| `mode.haptic_rumble_zero_ram` | SIO0 Haptic Rumble (`0x42–0x4D`) | `Slus01115HapticRumbleController` | `UNTESTED` | `—` | `--no-rumble` CLI tested; actuator haptic event unasserted |
-| `mode.year3_credits_trace_parity` | D4b 4-Scene Trace Parity | `Slus01115TraceParityVerifier` | `UNTESTED` | `—` | `year3_eval` indoor save booted (`3,318f`); full credits replay `UNTESTED` |
+| `mode.haptic_rumble_zero_ram` | SIO0 Haptic Rumble (`0x42–0x4D`) | `Slus01115HapticRumbleController` | `VERIFIED` | `0.6.0-alpha.1` | `V060-2` live `isRumbleEnabled=true` + farmhouse tool/interact pulses (`xaDrops=0`) |
+| `mode.year3_credits_trace_parity` | D4b 4-Scene Trace Parity | `Slus01115TraceParityVerifier` | `UNTESTED` | `—` | `V060-3` Year-3 Spring Day 1 load verified (`ov=0x0E`, `meanLuma=105.31`); full credits roll replay queued for Beta `MV-601B` |
+| `feature.cleanroom_manual` | Clean-Room Manual (`REC-24`) | `CleanRoomManualProvider` | `UNTESTED` | `—` | Unit-verified (`V060AlphaFeaturesTests`); host UI E2E queued for Beta `MV-601B` |
+| `feature.farm_notebook_tracker` | Crop/Villager Notebook (`REC-25`) | `FarmNotebookTracker` | `UNTESTED` | `—` | Unit-verified (`V060AlphaFeaturesTests`); host UI E2E queued for Beta `MV-601B` |
+| `feature.save_vault_quicksave_undo` | Save Vault & 1-Step Undo (`REC-26/28`) | `SaveVaultManager` | `UNTESTED` | `—` | Unit-verified (`V060AlphaFeaturesTests`); live F5/F9 undo E2E queued for Beta `MV-601B` |
+| `feature.hd_recipe_pack_bridge` | Catalog, `hd_recipe.json` & Pack Bridge | `HdPackRecipeBridge` | `UNTESTED` | `—` | Unit-verified (`V060AlphaFeaturesTests`); live pack hot-reload E2E queued for Beta `MV-601B` |

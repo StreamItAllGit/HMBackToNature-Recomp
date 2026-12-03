@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "meadowvalley-backtoearth-slateone-04",
+  "title": "MeadowValley BackToEarth (SlateOne) 04 — Clean-Room Player Manual",
+  "sections": [
+    {
+      "id": "quick-start",
+      "title": "Quick Start & Controls",
+      "controls": [
+        "Move: Left Stick / WASD / D-Pad (configurable via F1 -> Controls)",
+        "Use Equipped Tool: Square / Left Click / J",
+        "Interact / Talk / Pick Up: Cross / Space / Right Click / K",
+        "Run / Cancel: Circle / Shift / Esc",
+        "Whistle / Call Companion: Triangle / Q / E",
+        "Rucksack & Status Menu: Select / Tab / M",
+        "Pause Menu: Start / P",
+        "Settings Drawer: F1 or L3+R3"
+      ],
+      "guidanceAndTips": [
+        "Place your verified North American SLUS-01115 disc image inside data\\rom\\ before launching.",
+        "Adjust Controller D-Pad Mode and Isometric Movement under F1 -> Controls to match your preferred grip.",
+        "Rebind Keyboard, Mouse, and Gamepad inputs across Modern PC, Global 1:1, and Game 1:1 tiers under F1 -> Keybinds."
+      ],
+      "goalObjectives": [
+        "Verify disc integrity via --verify or first-run media gate.",
+        "Configure preferred display backend and input bindings in the F1 drawer."
+      ]
+    },
+    {
+      "id": "farming-seasons",
+      "title": "Farming, Seasons & Town Rhythm",
+      "controls": [
+        "Cycle Equipped Tool / Item: L1 / R1 or Mouse Wheel",
+        "Open Farm Map / Calendar: Map / Journal bindings"
+      ],
+      "guidanceAndTips": [
+        "Each season spans 30 days across Spring, Summer, Autumn, and Winter.",
+        "Till soil with the Hoe, plant seasonal seeds, and water daily unless rain falls.",
+        "Watch the weather forecast on the farmhouse television before storms or festivals.",
+        "Speak with townsfolk regularly and offer favored gifts on birthdays and festival days."
+      ],
+      "goalObjectives": [
+        "Establish daily watering and shipping routines in Spring Year 1.",
+        "Expand barns, coops, and tools toward the Year-3 evaluation."
+      ]
+    },
+    {
+      "id": "saves-vaults",
+      "title": "Diary Saves, Memory Cards & Save Vault",
+      "controls": [
+        "QuickSave: F5",
+        "QuickLoad: F9"
+      ],
+      "guidanceAndTips": [
+        "Interact with the bedside diary in the farmhouse to save persistent Slot 1 / Slot 2 .mcr memory cards.",
+        "QuickSave (.rst) captures co-resident Slot A/Slot B overlay state alongside guest RAM and VRAM.",
+        "Save Vault retains rolling SHA-256 verified backups and keeps a 1-step .prev buffer before overwrites or loads."
+      ],
+      "goalObjectives": [
+        "Use bedside diary saves as canonical long-term checkpoints.",
+        "Keep QuickSaves as fast session buffers backed by Save Vault undo."
+      ]
+    },
+    {
+      "id": "display-smoothing",
+      "title": "Display, Smart Isometric Framing & Hotkeys",
+      "controls": [
+        "Fast-Forward Toggle: F6",
+        "Skip Intro / Cutscene: F7",
+        "Performance HUD Toggle: F3",
+        "Fullscreen Toggle: F11 or Alt+Enter",
+        "Capture Screenshot: F12"
+      ],
+      "guidanceAndTips": [
+        "Outdoor exploration expands cleanly to 16:9 or 21:9 while compact indoor rooms clamp to authentic 4:3.",
+        "HUD panels and dialogue frames remain pinned inside the centered 4:3 safe zone.",
+        "Sub-tick interpolation smooths camera and actor motion at 60-240+ Hz without altering guest RAM simulation math."
+      ],
+      "goalObjectives": [
+        "Use OpenGL 3.3, Parallel CPU, or Vulkan backends depending on hardware preference."
+      ]
+    },
+    {
+      "id": "troubleshooting",
+      "title": "Troubleshooting & Containment",
+      "controls": [
+        "Verify Disc Gate: --verify",
+        "Pure Static Check: --require-pure-static",
+        "Custom Save Root: --save-dir <dir>"
+      ],
+      "guidanceAndTips": [
+        "All compiled AOT modules live locally under <dataDir>\\cache\\ and can be safely regenerated at any time.",
+        "Optional HD texture packs reside inside <dataDir>\\hdpacks\\ with dynamic portrait uploads shielded automatically.",
+        "Standard uninstalls preserve user media, memory cards, saves, and settings."
+      ],
+      "goalObjectives": [
+        "Inspect logs under <dataDir>\\logs\\ or run --doctor for environment diagnostics."
+      ]
+    }
+  ]
+}

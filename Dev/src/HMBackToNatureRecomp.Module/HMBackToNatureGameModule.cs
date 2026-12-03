@@ -22,7 +22,7 @@ namespace HMBackToNatureRecomp.Module;
 /// and <see cref="IRecompWidescreenProvider"/> entrypoint wiring clean-room <c>aot-recipe.json</c> runtime AOT discovery,
 /// A_FILE partition validation, dual-slot overlay tracking, VRAM/SPU guards, sub-tick camera smoothing, and Schema B controls.
 /// </summary>
-public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputProfileProvider, INativeGameActionHook, IRecompWidescreenProvider, IRecompQuickSaveProvider, ISkipCutsceneHook, IDisposable
+public sealed partial class HMBackToNatureGameModule : IRecompGameModule, IModuleInputProfileProvider, INativeGameActionHook, IRecompWidescreenProvider, IRecompQuickSaveProvider, ISkipCutsceneHook, IDisposable
 {
     private static readonly IReadOnlyList<RecompPatchDescriptor> s_timingPatches =
     [
@@ -177,6 +177,7 @@ public sealed class HMBackToNatureGameModule : IRecompGameModule, IModuleInputPr
         if (!string.IsNullOrWhiteSpace(resolvedDataDir))
         {
             _ = ConfigureHdPackShield(resolvedDataDir, Directory.Exists(Path.Combine(resolvedDataDir, "hdpacks")));
+            InitializeCompanionServices(resolvedDataDir, _host.SaveDirectory);
         }
 
         AotRecipeSpec? effectiveRecipe = Slus01115MediaAndAotHelper.TryLoadAdjacentAotRecipe(_manifest);

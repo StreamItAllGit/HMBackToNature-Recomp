@@ -11,7 +11,7 @@ namespace HMBackToNatureRecomp.Launcher;
 internal static partial class LauncherCliAndContainment
 {
     internal const string AppId = "meadowvalley-backtoearth-slateone-04";
-    internal const string ProductVersion = "0.5.0";
+    internal const string ProductVersion = "0.6.0-alpha.1";
     internal const bool AllowAutoStart = false;
     internal const string UmbrellaSubpath = @"StreamItAll\reEngine\games\MeadowValley-BackToEarth-SlateOne-04";
 

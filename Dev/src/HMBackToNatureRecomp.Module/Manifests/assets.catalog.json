@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "meadowvalley-backtoearth-slateone-04",
+  "serialNumber": "SLUS-01115",
+  "assets": [
+    {
+      "id": "world-tiles-outdoor",
+      "category": "texture",
+      "partition": "A_FILE",
+      "vramXMin": 0,
+      "vramXMax": 319,
+      "isDynamicShielded": false,
+      "notes": "Static farm, town, mountain, and festival world tilesets."
+    },
+    {
+      "id": "farmhouse-interior-tiles",
+      "category": "texture",
+      "partition": "A_FILE",
+      "vramXMin": 0,
+      "vramXMax": 319,
+      "isDynamicShielded": false,
+      "notes": "Compact <=320 px interior backgrounds and furniture sheets."
+    },
+    {
+      "id": "hud-and-bitmap-font",
+      "category": "font",
+      "partition": "SLUS_011.15",
+      "vramXMin": 0,
+      "vramXMax": 319,
+      "isDynamicShielded": false,
+      "notes": "Clean-room indexed HUD borders, season icons, and dialogue font glyphs."
+    },
+    {
+      "id": "dynamic-animl-sprites",
+      "category": "texture",
+      "partition": "p11_animl",
+      "vramXMin": 320,
+      "vramXMax": 1023,
+      "isDynamicShielded": true,
+      "notes": "Dynamic character, animal, and portrait uploads shielded from static HD pack matching."
+    },
+    {
+      "id": "soundbank-part9",
+      "category": "audio",
+      "partition": "Part9",
+      "vramXMin": 0,
+      "vramXMax": 0,
+      "isDynamicShielded": false,
+      "notes": "VAB soundbank and sequence descriptors."
+    },
+    {
+      "id": "xa-music-streams",
+      "category": "audio",
+      "partition": "STR/01..04.XA",
+      "vramXMin": 0,
+      "vramXMax": 0,
+      "isDynamicShielded": false,
+      "notes": "CD-XA seasonal music and intro stream descriptors."
+    }
+  ]
+}

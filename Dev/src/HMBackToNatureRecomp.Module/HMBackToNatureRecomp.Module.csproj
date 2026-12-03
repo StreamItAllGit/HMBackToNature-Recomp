@@ -12,6 +12,9 @@
   <ItemGroup>
     <None Include="Manifests\module.recomp.json" Link="module.recomp.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Manifests\aot-recipe.json" Link="aot-recipe.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Manifests\manual.cleanroom.json" Link="manual.cleanroom.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Manifests\assets.catalog.json" Link="assets.catalog.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Manifests\hd_recipe.json" Link="hd_recipe.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
