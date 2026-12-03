@@ -4,6 +4,9 @@ All notable changes to `HMBackToNature-Recomp` are documented in this file follo
 
 ## [Unreleased]
 
+### Changed
+- **Workspace Hygiene (`/clean` -- 2026-12-02)**: purged 165.51 MB of disposable caches; pruned 1 stale Patch archives (>10 releases back per Std 34 §2.2).
+
 ## [0.5.0] - 2026-11-29
 ### Added
 - **100% Pure Static Overlay Readiness (`isPureStaticReady`) & `D4b` Multi-Scene Trace Parity ([`Slus01115PureStaticReadiness.cs`](Dev/src/HMBackToNatureRecomp.Module/Hooks/Slus01115PureStaticReadiness.cs), [`Slus01115TraceParityVerifier.cs`](Dev/src/HMBackToNatureRecomp.Module/Hooks/Slus01115TraceParityVerifier.cs)):** Added `Slus01115PureStaticReadiness.Evaluate` + `HMBackToNatureGameModule.EvaluatePureStaticReadiness` certifying `14/14` resident + dual-slot overlay coverage (`jit=0, threadedIr=0, interp=0` under `staticAotOnly`) and `Slus01115TraceParityVerifier.VerifyScene` validating read-only guest RAM trace anchors across `4` oracle scenes (`TitleScreen 0x0D`, `FarmhouseInterior 0x0E`, `OutdoorFarmFreeRoam 0x02/0x06/0x13/0x14`, and `Year3EvaluationAndCredits 0x10/0x04`).

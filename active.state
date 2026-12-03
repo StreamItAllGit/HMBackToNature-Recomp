@@ -15,8 +15,8 @@
   "productionSubpath": null,
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 7,
-  "completedTaskCount": 26,
+  "openTaskCount": 5,
+  "completedTaskCount": 28,
   "projectLead": "Stream",
   "openReportCount": 0,
   "isPublicRepo": true,
@@ -24,13 +24,18 @@
   "isStage2SandboxPassed": true,
   "discordPost": {
     "isEnabled": true,
-    "serverName": null,
-    "guildId": null,
-    "channelName": null,
-    "channelId": null,
-    "deliveryMethod": "webhook",
+    "serverName": "Stream & Friends",
+    "guildId": "106436280111349760",
+    "channelName": "updates",
+    "channelId": "1571994990165368962",
     "secretEnvKey": "DISCORD_WEBHOOK_FOUNDATION",
-    "autoPostOnRelease": true
+    "releaseChannelName": "releases",
+    "releaseChannelId": "1571995051322646558",
+    "releaseSecretEnvKey": "DISCORD_WEBHOOK_STREAMDOESDEV_RELEASES",
+    "deliveryMethod": "webhook",
+    "autoPostOnCommit": true,
+    "autoPostOnRelease": true,
+    "postMode": "direct"
   },
   "gates": {
     "isGate0ScopePassed": true,
@@ -40,7 +45,8 @@
     "isTessaSynced": true
   },
   "notes": "Synchronized v0.5.0 Enhanced RC pre-package docs/state (2026-11-29, Tier A 4-Folder RECOMP, MeadowValley-BackToEarth-SlateOne-04 identity, Foundation v0.6.0 / reEngine v0.7.0 / reSlate v0.4.0, isPublicRepo=true, requireHumanReviewBeforePush=false): pure Win32 offline Setup wizard (Release WinForms/Foundation.UI stripped), 100% pure-static 14/14 binary readiness (isPureStaticReady), D4b 4-scene trace parity, 360-deg analog radial deadzone + zero-RAM haptic rumble, --save-dir dual-slot .mcr/.rst isolation, --open/uStation CLI flags, 131/131 Release & Debug /warnaserror tests (0 warnings), and T5 Stage 2 pre-package CLI + Win32 Wizard E2E PASS (0 open reports). Next active milestone v1.0.0 Confirmed Gold (Stream Year-1..Year-3 playthrough sign-off).",
-  "updatedAtUtc": "2026-12-01T07:34:00.000Z",
+  "updatedAtUtc": "2026-12-03T02:54:27Z",
   "projectRole": "product",
-  "projectCluster": "reEngine & Recomp"
+  "projectCluster": "reEngine & Recomp",
+  "requireCleanRoomCheckBeforePush": true
 }
