@@ -1,11 +1,13 @@
 # MeadowValley BackToEarth (SlateOne) 04 Recomp — Strategic Roadmap
 
-Current baseline: **v0.5.0 (Enhanced RC)** | Active target: **v1.0.0 (Confirmed Gold)** | North Star: **v1.0.0 Confirmed Gold -> v2.0.0 Summit** | See [CHANGELOG.md](../../CHANGELOG.md) for detailed release notes.
+Current baseline: **v0.5.0 (Enhanced RC)** | Active target: **v0.6.0 (Pre-Gold Polish) -> v1.0.0 (Confirmed Gold)** | North Star: **v1.0.0 Confirmed Gold -> v2.0.0 Core Cross-Platform -> v3.0.0 Full Console & FPGA Summit** | See [CHANGELOG.md](../../CHANGELOG.md) for detailed release notes.
 
 ```mermaid
 flowchart LR
-    V050["v0.1.0 - v0.5.0 (Shipped)\nPure Win32 Setup, Pure Static 14/14, Trace Parity, Rumble, Isolated Saves & 10-Fixture RC"] --> V100["v1.0.0 (Active Target)\nFull Playthrough Sign-Off (SLUS-01115)"]
-    V100 --> V200["v2.0.0 (Summit)\n10-Platform Save Portability & First-Party Achievements"]
+    V050["v0.1.0 - v0.5.0 (Shipped)\nPure Win32 Setup, Pure Static 14/14, Trace Parity, Rumble, Isolated Saves & 10-Fixture RC"] --> V060["v0.6.0 (Pre-Gold Polish)\n720p Controls/Vulkan, E2E Gaps, Manual/Notebook/Vaults & R3/R4"]
+    V060 --> V100["v1.0.0 (Confirmed Gold)\nFull Playthrough Sign-Off (SLUS-01115)"]
+    V100 --> V200["v2.0.0 (Core Cross-Platform)\nDesktop/SBC/Mobile/WASM/Primary Consoles & Achievements"]
+    V200 --> V300["v3.0.0 (Full Summit)\nExtended Consoles (PC-Baked/On-Console AOT), Gated FPGAs & Creator Suite"]
 ```
 
 ---
@@ -13,25 +15,42 @@ flowchart LR
 ## 1. North Star Goal
 
 Deliver a **100% Pure Simulation + Presentation Modernization** clean-room `SlateOne` (`MIPS32 R3000A` + `GTE`) static recompilation of North American `SLUS-01115` as a lockstep proving ground (alongside `CrownDepths-ForsakenIsle-SlateOne-02-Recomp`) on `reSlate` and `reEngine`:
-- **`v1.0.0` (Confirmed Gold — `win-x64`):** 100% pure static overlay execution (`0` JIT or interpreter fallbacks), upstream multi-scene trace parity, `10/10` seasonal/overlay fixtures verified across `opengl`, `vulkan`, and `parallelCpu`, Smart Isometric `16:9`/`21:9` framing with `4:3` HUD anchoring, `60–240+ Hz` interpolation without mutating simulation math, analog gamepad rumble, isolated dual-slot `BASLUS-01115` `.mcr` memory cards, optional `<dataDir>\hdpacks\`, and mandatory human playthrough sign-off through Year-3 evaluation and credits.
-- **`v2.0.0` (Cross-Platform Summit):** Portable `.mcr` and quick-save states alongside first-party clean-room achievements (`recomp-achievements`) across `10` target platforms, with zero bundled copyrighted media and zero external third-party achievement clients.
+- **`v0.6.0` (Pre-Gold Polish & Upstream Lockstep):** Clear remaining E2E coverage gaps (`tab.controls` 720p overflow, `tab.disc_media` title clip, `Vulkan` throughput, live haptic rumble + full `D4b` Year-3 credits replay, stale setup/keybind checks), align on `reSlate v1.0.0` (`DX12`, Raw-Media JIT, `Add to Steam` + Playtime), add Clean-Room Bundled Manual + Crop/Villager Notebook + Save Vault/Undo + `assets.catalog.json`/`hd_recipe.json`, and promote default `staticAotOnly` (`R3`/`R4`).
+- **`v1.0.0` (Confirmed Gold — `win-x64`):** 100% pure static overlay execution (`0` JIT or interpreter fallbacks), `10/10` seasonal/overlay fixtures across `opengl`, `vulkan`, `directx`, and `parallelCpu`, Smart Isometric `16:9`/`21:9` framing with `4:3` HUD anchoring, `60–240+ Hz` interpolation without mutating simulation math, analog gamepad rumble, isolated dual-slot `BASLUS-01115` `.mcr` memory cards, clean-room Manual/Notebook/Vaults, and mandatory human playthrough sign-off through Year-3 evaluation, festivals, and credits (`D5`/`R5`).
+- **`v2.0.0` (Core Cross-Platform Hub & First-Party Achievements):** Portable `.mcr` and `"RST1"`+`"RSTX"` save states alongside first-party clean-room achievements (`recomp-achievements`) across Core `hostRid` platforms (`win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`/PortMaster, `osx-arm64`, `steamos-deck`, `android-arm64`, `ios-arm64`, `browser-wasm`, `switch`, `ps4`, `ps5`, `xboxone`, `xboxseries`) with zero third-party achievement clients.
+- **`v3.0.0` (Full Cross-Platform Console & FPGA Summit + Creator Suite):** Expand delivery to the full Extended Console Matrix (`ps2`, `psp`, `psv`, `ps3`, `3ds`, `wii`, `wiiu`, `switch2`, `dreamcast`, `xbox`, `xbox360`) via **PC-baked cross-compile & transfer** (clean-room build on user's PC from BYO media -> transfer binary/PKG to console) plus **on-console local AOT** (`ps4`, `ps5`), **popularity- and release-gated FPGA targets** (`superstation-one`, `analogue-pocket`, `mister-fpga`, etc.), and Replayability/Creator parity (Rewind, Clip Buffer, Photo Mode, Speedrun Timer, `.reTas` TAS).
 
 ---
 
-## 2. Active In-Dev Milestone (`v1.0.0` — Confirmed Gold, `win-x64`)
+## 2. Active In-Dev Horizon (`v0.6.0` Pre-Gold Polish $\rightarrow$ `v1.0.0` Confirmed Gold, `win-x64`)
+
+### `v0.6.0` — Pre-Gold Polish, E2E Gap Closure & Desktop Gold UX (`MV-601` – `MV-604`)
+- [ ] **UI, Renderer & E2E Coverage Closure (`MV-601`):** Fix upstream `reSlate` `720p` `Tab_Controls` overflow and `Tab_DiscMedia` title clipping, investigate/tune `Vulkan` title throughput (`28.55 -> 60 FPS`), re-verify `entry.setup_full_install`, `ctrl.keybinds.tier_game_del_clear`, and `entry.portable_zip_launch`, and assert live E2E telemetry for `mode.haptic_rumble_zero_ram` and full `D4b` 4-scene `mode.year3_credits_trace_parity` replay.
+- [ ] **Clean-Room Manual, Crop/Villager Notebook & Save Vault (`MV-602`):** Ship a controller-navigable Clean-Room Bundled Game Manual (`REC-24`), Crop/Gift/Festival Notebook & Tracker overlay (`REC-25`), Save Vault + rolling backups + 1-Step QuickSave Undo (`REC-26`, `REC-28`), and `RecompStandalone10` minimal-runtime packaging parity.
+- [ ] **Clean-Room Pack Catalog & `hd_recipe.json` Bridge (`MV-603`):** Add `assets.catalog.json`, deterministic `hd_recipe.json`, and `.reTexture`/`.reSub` pack bridge over `<dataDir>\hdpacks\` (`REC-22`, `REC-30`–`REC-32`).
+- [ ] **`reSlate v1.0.0` / `reEngine v1.0.0` Lockstep & `R3`/`R4` Pure-Static Default (`MV-604`):** Sync upstream `reSlate v1.0.0` + `reEngine v1.0.0` (`DX12` 4th Windows backend, Standalone Raw-Media JIT boot, `shouldPreloadMediaToRam`, `Add to Steam` + Playtime), and promote `executionTierMode` to `"staticAotOnly"` (`R3`/`R4`).
+
+### `v1.0.0` — Confirmed Gold (`win-x64`) (`MV-1001` – `MV-1002`)
 
 **Cornerstone Theme:** Complete human-verified Year-1 through Year-3 playthrough certification on `reSlate v1.0.0` + `reEngine v1.0.0`:
 
-- [ ] **Full Year-1..Year-3 Playthrough Certification (`MV-1001`):** Verify the full North American `SLUS-01115` campaign from Spring Year 1 through Year-3 evaluation, credits roll, and `Party Picture` save flag on desktop `win-x64`.
-- [ ] **Confirmed Gold GA Distribution (`MV-1002`):** Ship the signed 7-file `v1.0.0` GA distribution (`Setup.exe`, `Portable.zip`, end-user guides, release notes, changelog, and `SHA256SUMS.txt`).
+- [ ] **Full Year-1..Year-3 Playthrough Certification (`MV-1001`):** Verify the full North American `SLUS-01115` campaign from Spring Year 1 through Year-3 evaluation, seasonal festivals/typhoons/marriage, credits roll, and `Party Picture` save flag on desktop `win-x64` (`D5`/`R5`).
+- [ ] **Confirmed Gold GA Distribution (`MV-1002`):** Ship the signed `v1.0.0` GA distribution (suite-linked + standalone packages, end-user guides, release notes, changelog, and `SHA256SUMS.txt`).
 
 ---
 
-## 3. Upcoming Milestones (`v2.0.0`)
+## 3. Upcoming Milestones (`v2.0.0` $\rightarrow$ `v3.0.0`)
 
-### `v2.0.0` — 10-Platform Summit & First-Party Achievements (`recomp-achievements`)
-- **Cornerstone Theme:** Portable multi-OS rollout and clean-room achievement tracking on `reEngine v2.0.0` + `reSlate v2.0.0`.
-- **Deliverables:** Scale portable `.mcr` and `"RST1"`+`"RSTX"` save states across `10` desktop, handheld, mobile, web, and console targets; register and ship a clean-room `recomp-achievements` manifest evaluated strictly at committed simulation tick-ends (`InSubTickRender == false`) feeding `reEngine` toasts and `uStation`'s local vault (`0` external third-party achievement clients).
+### `v2.0.0` — Core Cross-Platform Hub & First-Party Achievements (`MV-2001` – `MV-2002`)
+- **Cornerstone Theme:** Core cross-platform rollout and clean-room achievement tracking on `reEngine v2.0.0` + `reSlate v2.0.0`.
+- **Deliverables:** Scale portable `.mcr` and `"RST1"`+`"RSTX"` save states across Core `hostRid` targets (`win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`/PortMaster, `osx-arm64`, `steamos-deck`, `android-arm64`, `ios-arm64`, `browser-wasm`, `switch`, `ps4`, `ps5`, `xboxone`, `xboxseries`); ship a clean-room `recomp-achievements` manifest evaluated strictly at committed simulation tick-ends (`InSubTickRender == false`; `0` external third-party achievement clients).
+
+### `v3.0.0` — Full Cross-Platform Console & FPGA Summit + Creator Suite (`MV-3001` – `MV-3003`)
+- **Cornerstone Theme:** Full console & popularity-gated FPGA summit paired with Replayability/Creator tools.
+- **Deliverables:**
+  - **Extended Console Matrix (`MV-3001`):** Support `ps2`, `psp`, `psv`, `ps3`, `3ds`, `wii`, `wiiu`, `switch2`, `dreamcast`, `xbox`, and `xbox360` via clean-room **PC-baked cross-compile & transfer** (lightweight C/C++ HAL or native `PORT` bridge for 16–64 MB constrained consoles), plus **on-console local AOT** on `ps4`/`ps5` against user-supplied BYO `SLUS-01115` media.
+  - **Popularity- & Release-Gated FPGA Targets (`MV-3002`):** Support `superstation-one`, `analogue-pocket`, `mister-fpga` (and subsequent shipped/adopted FPGA devices as released) via FPGA companion runners or clean-room core bridges.
+  - **Creator & Replayability Suite (`MV-3003`):** Rewind ring buffer, custom clip buffer, Photo Mode / Free-Cam, Speedrun Timer (IGT/RTA), and `.reTas` TAS tooling (`reEngine v3.0.0` / `reSlate v3.0.0`).
 
 ---
 

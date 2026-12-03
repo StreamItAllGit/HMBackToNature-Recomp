@@ -8,14 +8,14 @@
   "ecosystemTier": "Tier3_Standalone",
   "appArchetype": "RECOMP",
   "version": "0.5.0",
-  "activeMilestone": "1.0.0",
+  "activeMilestone": "0.6.0",
   "goalMajorVersion": "1.0.0",
   "stateChangedDate": "2026-11-29",
   "lastVersionDate": "2026-11-29",
   "productionSubpath": null,
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 2,
+  "openTaskCount": 7,
   "completedTaskCount": 31,
   "projectLead": "Stream",
   "openReportCount": 0,
@@ -44,9 +44,10 @@
     "isInspecterVerified": true,
     "isTessaSynced": true
   },
-  "notes": "Shipped v0.5.0 Enhanced RC (2026-11-29, Tier A 4-Folder RECOMP, MeadowValley-BackToEarth-SlateOne-04 identity, Foundation v0.6.0 / reEngine v0.7.0 / reSlate v0.4.0, isPublicRepo=true, requireHumanReviewBeforePush=false): pure Win32 offline Setup wizard (Release WinForms/Foundation.UI stripped), 100% pure-static 14/14 binary readiness (isPureStaticReady), D4b 4-scene trace parity, 360-deg analog radial deadzone + zero-RAM haptic rumble, --save-dir dual-slot .mcr/.rst isolation, --open/uStation CLI flags, 131/131 Release & Debug /warnaserror tests (0 warnings), T5 Stage 2 CLI + Win32 Wizard E2E PASS, and T6 v0.5.0 packages + GH Pre-Release shipped (0 open reports). Next active milestone v1.0.0 Confirmed Gold (Stream Year-1..Year-3 playthrough sign-off).",
-  "updatedAtUtc": "2026-12-03T04:30:51Z",
+  "notes": "Re-scoped after v0.5.0 Enhanced RC (2026-12-03, Tier A 4-Folder RECOMP, MeadowValley-BackToEarth-SlateOne-04 identity, Foundation v0.6.0 / reEngine v0.7.0 / reSlate v0.4.0): active target v0.6.0 Pre-Gold Polish (720p Tab_Controls/Disc clipping, Vulkan throughput, E2E gap closure, Manual/Notebook/Save Vault, assets.catalog.json/hd_recipe.json, staticAotOnly default) -> v1.0.0 Confirmed Gold (Stream Year-1..Year-3 playthrough sign-off) -> v2.0.0 Core Cross-Platform & recomp-achievements -> v3.0.0 Full Cross-Platform Console & FPGA Summit (PC-baked transfer + on-console ps4/ps5 AOT + popularity-gated FPGAs).",
+  "updatedAtUtc": "2026-12-03T08:13:00Z",
   "projectRole": "product",
   "projectCluster": "reEngine & Recomp",
-  "requireCleanRoomCheckBeforePush": true
+  "requireCleanRoomCheckBeforePush": true,
+  "projectStage": "build"
 }
