@@ -23,7 +23,7 @@ Success means pure simulation parity alongside modern desktop comfort—multi-ba
 ## 3. Non-Negotiable Principles
 
 1. **Pure Simulation Integrity:** Stamina, clock speed, rucksack limits, shipping prices, RNG, and unshipped co-op stay strictly authentic to retail `SLUS-01115` across every release.
-2. **Zero-Copyright Clean-Room Discipline:** Tracked files and release archives distribute zero copyrighted game binaries, retail textures, audio, BIOS dumps, or pre-built generated C# assemblies. Players supply verified `SLUS-01115` media in `data\rom\`, and AOT or console/FPGA packages compile locally on the player's PC (for PC-baked console transfer) or on-device (on capable consoles such as `ps4`, `ps5`, `xboxone`, `xboxseries`, `switch`, `switch2`) inside gitignored user caches.
+2. **Zero-Copyright Clean-Room & Homebrew-Only Discipline:** Tracked files and release archives distribute zero copyrighted game binaries, retail textures, audio, BIOS dumps, proprietary console SDKs/signing keys, or pre-built generated C# assemblies. We hold no commercial console licenses: every `v2.0.0` / `v4.0.0` console and FPGA target is written, built, and packaged exclusively with open-source homebrew tools (`devkitPro`, `ps2dev`/`OpenOrbis`, `KallistiOS`, `nxdk`/Dev-Mode open toolchains, open FPGA flows). Players supply verified `SLUS-01115` media in `data\rom\`, and AOT or homebrew packages compile locally on the player's PC (for PC-baked transfer) or on-device (on capable homebrew/Dev-Mode consoles such as `ps4`, `ps5`, `xboxone`, `xboxseries`, `switch`, `switch2`) inside gitignored user caches.
 3. **Hardware Cadence & Aspect Fidelity:** Guest VBlank timing and SPU audio remain locked at `60.0 Hz` (`44.1 kHz`) regardless of display refresh rate or Fast-Forward speed, compact `<= 320 px` interiors and `480i` screens clamp cleanly to `4:3`, and HUD/dialogue layers stay pinned inside the `4:3` safe zone.
 4. **Zero-Daemon Containment:** Launcher and installer enforce `AllowAutoStart = false`, isolate test mutations behind `APP_ISOLATED_TEST=1` (`--data-dir`), and strip debug automation hooks from Release binaries (`ExitCode = 2`).
 
@@ -31,7 +31,7 @@ Success means pure simulation parity alongside modern desktop comfort—multi-ba
 
 ### Explicit Non-Goals
 - **No Gameplay Rebalancing or Cheats:** Never alter stamina, fatigue, calendar speed, shop pricing, or RNG tables.
-- **No Copyrighted Media or Pre-Built Game DLLs:** Never commit or distribute retail `SLUS_011.15`, `A_FILE.*`, `STR/*.XA`, `.TIM` assets, or generated `*.g.cs` / `*.Generated.dll` files.
+- **No Copyrighted Media, Proprietary Console SDKs, or Pre-Built Game DLLs:** Never commit or distribute retail `SLUS_011.15`, `A_FILE.*`, `STR/*.XA`, `.TIM` assets, generated `*.g.cs` / `*.Generated.dll` files, or licensed vendor console devkits/signing keys.
 - **No Unapproved Cloud Binary Mirrors:** Distribute official builds exclusively through versioned GitHub Releases and local release packages.
 - **No Regional Variants or Standalone Ports Here:** Regional editions and any separate native engine rewrite remain outside this repository.
 
