@@ -33,24 +33,35 @@ if (-not [string]::IsNullOrWhiteSpace($QuickSaveSourcePath) -and (-not (Test-Pat
 $desktop = Get-ThreadDesktopInfo
 Write-Host ("[LiveE2E] Desktop='{0}' IsPhysicalMonitor={1}" -f $desktop.desktopName, $desktop.isPhysicalMonitorDesktop)
 
-$runnerPy = Resolve-FoundationSandboxRunner $root
-$toolsDir = Split-Path -Parent $runnerPy
-$sbInfo = Get-SandboxChildEnv -ToolsDir $toolsDir
-$sbRootWork = Join-Path $env:TEMP ("hmbtn_live_e2e_" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
-$sbGames = Join-Path "$($sbInfo.dDrive)\" "Stage2LiveGameplay"
+$sbx = Initialize-FoundationSandbox -AppId "hmbacktonature-live"
+$sbRootWork = $sbx.WorkDir
+$sbGames = Join-Path $sbx.DDriveRoot "Stage2LiveGameplay"
 if (Test-Path -LiteralPath $sbGames) { Remove-Item -LiteralPath $sbGames -Recurse -Force }
 $autoPlayerDir = Join-Path $sbGames "player_auto"; $autoLauncherDir = Join-Path $sbRootWork "launcher_auto"
 $gameDir = Join-Path $sbGames "Game"; $logsDir = Join-Path $sbGames "logs"; $shotsDir = Join-Path $sbGames "shots"
 $wavDir = Join-Path $sbGames "wav"; $mcrCheckDir = Join-Path $sbRootWork "mcr_check"
 New-Item -ItemType Directory -Force $autoPlayerDir, $autoLauncherDir, (Join-Path $gameDir "app"), (Join-Path $gameDir "data\rom"), (Join-Path $gameDir "data\saves"), (Join-Path $gameDir "data\memcards"), $logsDir, $shotsDir, $wavDir, $mcrCheckDir | Out-Null
 
-$sbEnv = @{ APP_ISOLATED_TEST = $null; FOUNDATION_SANDBOX_ROOT = $sbInfo.env.FOUNDATION_SANDBOX_ROOT }
-foreach ($p in $sbInfo.env.PSObject.Properties) { $sbEnv[$p.Name] = [string]$p.Value }
-foreach ($sk in @("SystemDrive", "ProgramData", "ProgramFiles", "ProgramFiles(x86)", "CommonProgramFiles", "ALLUSERSPROFILE", "PUBLIC")) {
+$sbEnv = @{
+    APP_ISOLATED_TEST = $null
+    FOUNDATION_SANDBOX_ROOT = $sbx.SandboxRoot
+    FOUNDATION_SANDBOX_PROFILE_DIR = $sbx.ProfileDir
+    USERPROFILE = $sbx.ProfileDir
+    HOME = $sbx.ProfileDir
+    LOCALAPPDATA = (Join-Path $sbx.ProfileDir "AppData\Local")
+    APPDATA = (Join-Path $sbx.ProfileDir "AppData\Roaming")
+    TEMP = (Join-Path $sbx.ProfileDir "AppData\Local\Temp")
+    TMP = (Join-Path $sbx.ProfileDir "AppData\Local\Temp")
+    FOUNDATION_SUPPRESS_MODALS = "1"
+}
+foreach ($dk in @("SANDBOX_C_DRIVE", "SANDBOX_D_DRIVE", "SANDBOX_REMOVABLE_DRIVE", "SANDBOX_DISC_DRIVE")) {
+    $dv = [Environment]::GetEnvironmentVariable($dk); if ($dv) { $sbEnv[$dk] = $dv }
+}
+foreach ($sk in @("SYSTEMROOT", "WINDIR", "COMSPEC", "PATH", "PATHEXT", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS", "DOTNET_ROOT", "DOTNET_CLI_TELEMETRY_OPTOUT", "SystemDrive", "ProgramData", "ProgramFiles", "ProgramFiles(x86)", "CommonProgramFiles", "CommonProgramFiles(x86)", "ALLUSERSPROFILE", "PUBLIC")) {
     $sv = [Environment]::GetEnvironmentVariable($sk); if ($sv) { $sbEnv[$sk] = $sv }
 }
 
-$streamProc = $null; $ap = $null
+$apHandle = $null; $ap = $null
 $evidenceBag = [System.Collections.Generic.List[string]]::new()
 $results = [ordered]@{ version = $Version; desktop = $desktop.desktopName }
 
@@ -121,16 +132,16 @@ try {
     $port = Get-FreeLoopbackPort; $tok = [Guid]::NewGuid().ToString("N")
     $dataDir = Join-Path $gameDir "data"
     $swBoot = [System.Diagnostics.Stopwatch]::StartNew()
-    $ap = Start-ProcessWithEnv -FilePath (Join-Path $gameDir "MeadowValley-BackToEarth-SlateOne-04.exe") -ClearExistingEnv -EnvOverrides $sbEnv -WorkingDirectory $gameDir -ArgumentList @(
+    $apSpawn = Start-SpawnDockSandboxedProcess -FilePath (Join-Path $gameDir "MeadowValley-BackToEarth-SlateOne-04.exe") -EnvOverrides $sbEnv -WorkingDirectory $gameDir -Label "HMBTN Live Gameplay" -ArgumentList @(
         "--wait", "--engine-dir", $autoPlayerDir, "--data-dir", $dataDir, "--log-dir", $logsDir, "--enable-logs", "--show-fps", "--backend", "opengl", "--automation-port", "$port", "--automation-token", $tok
     )
+    $apHandle = $apSpawn.Handle
+    $ap = $apSpawn.Process
     $null = Wait-AutomationHealth -Proc $ap -Port $port -Token $tok -WaitSeconds ([Math]::Max(300, $TimeoutSeconds))
     $firstWindowSec = [Math]::Round($swBoot.Elapsed.TotalSeconds, 2)
     Write-Host ("[LiveE2E] Session 1 cold startup (.7z ingest + AOT) ready in {0}s" -f $firstWindowSec)
-    $playerProc = Get-ChildProcessByParentPid -ParentPid $ap.Id -NameMatch "reSlate.Player"
+    $playerProc = Get-ChildProcessByParentPid -ParentPid $apHandle.Pid -NameMatch "reSlate.Player"
     $hwnd = Show-VisibleWindowOnTop -Proc $playerProc -MinWidth 800 -MinHeight 500
-    $streamProc = Start-ExeboxDesktopStream -Project "HMBackToNature-Recomp Live E2E v$Version" -AutomationPort $port -AutomationToken $tok -TargetPid $playerProc.Id -SnapshotDir (Join-Path $sbRootWork "stream_tmp") -Fps 20
-    Send-ExeboxStreamEvent -StepId "TEST-A" -Title "Boot, Controls & Video" -Status "running" -Message "Window visible in $($firstWindowSec)s (OpenGL)"
     $null = Wait-TreeControl -Port $port -Token $tok -ControlId "Drawer_TogglePill" -TimeoutMs 240000
 
     Send-DiagCommand $port $tok "mem:watch:0x80071B00,12;mem:watch:0x8006C844,4;mem:watch:0x8005E39C,4;mem:watch:0x8006C904,4;mem:watch:0x800C4A24,4;mem:watch:0x80070CC0,4"
@@ -350,7 +361,6 @@ try {
 
     # TEST F: >= 600-frame stability burst & clean shutdown before Cross-Restart Session 2 (Test G)
     Write-Host "[Test F] Running >=600-frame stability burst..."
-    Send-ExeboxStreamEvent -StepId "TEST-F" -Title "Stability & Cross-Restart Close" -Status "running" -Message "Checking >= 600 frames zero XA drops"
     $tBurstStart = Read-DiagTelemetry $port $tok
     $tBurstEnd = Wait-TelemetryCondition $port $tok { param($t) ($t.cf - $tBurstStart.cf) -ge 600 } 18000 250
     $results.testF = @{ cpuFramesDelta = ($tBurstEnd.cf - $tBurstStart.cf); xaDrops = $tBurstEnd.xaDrops; firstWindowSec = $firstWindowSec }
@@ -358,16 +368,16 @@ try {
 
     $hwnd = Show-VisibleWindowOnTop -Proc $playerProc -MinWidth 800 -MinHeight 500
     Send-WindowClose -Hwnd $hwnd
-    if (-not $ap.WaitForExit(15000) -or $ap.ExitCode -ne 0) { throw "Live E2E Session 1 abnormal exit ($($ap.ExitCode))" }
-    Detach-ExeboxAutomationWindow $streamProc
+    $apRes = Wait-SpawnDockSandboxedExit -Handle $apHandle -Proc $ap -TimeoutMs 15000
+    if (-not $apRes.Exited -or $apRes.ExitCode -ne 0) { throw "Live E2E Session 1 abnormal exit ($($apRes.ExitCode))" }
+    $apHandle = $null
 
-    $results.testG = Invoke-CrossRestartDiarySaveAndReloadSuite -GameDir $gameDir -PlayerDir $autoPlayerDir -DataDir $dataDir -LogsDir $logsDir -ShotsDir $shotsDir -MemcardPath $mcrPath -SbEnv $sbEnv -StreamProc $streamProc -EvidenceBag $evidenceBag -TimeoutSeconds $TimeoutSeconds -PosGetter ${function:Get-PosTuple}
-    $results.v060Year3 = Invoke-V060Year3TraceParityCheck -GameDir $gameDir -PlayerDir $autoPlayerDir -DataDir $dataDir -LogsDir $logsDir -ShotsDir $shotsDir -MemcardPath $mcrPath -SbEnv $sbEnv -StreamProc $streamProc -EvidenceBag $evidenceBag -TimeoutSeconds $TimeoutSeconds
-    Send-ExeboxStreamEvent -StepId "LIVE-DONE" -Title "Live E2E Complete" -Status "passed" -Message "Tests A-Q-F + Cross-Restart Diary 2 Save & Reload passed"
+    $results.testG = Invoke-CrossRestartDiarySaveAndReloadSuite -GameDir $gameDir -PlayerDir $autoPlayerDir -DataDir $dataDir -LogsDir $logsDir -ShotsDir $shotsDir -MemcardPath $mcrPath -SbEnv $sbEnv -StreamProc $null -EvidenceBag $evidenceBag -TimeoutSeconds $TimeoutSeconds -PosGetter ${function:Get-PosTuple}
+    $results.v060Year3 = Invoke-V060Year3TraceParityCheck -GameDir $gameDir -PlayerDir $autoPlayerDir -DataDir $dataDir -LogsDir $logsDir -ShotsDir $shotsDir -MemcardPath $mcrPath -SbEnv $sbEnv -StreamProc $null -EvidenceBag $evidenceBag -TimeoutSeconds $TimeoutSeconds
 
 } finally {
-    Stop-ExeboxDesktopStream $streamProc
-    if ($ap -and (-not $ap.HasExited)) { $ap.Kill(); $null = $ap.WaitForExit(5000) }
+    if ($apHandle) { Stop-SpawnDockApp -Handle $apHandle }
+    if ($sbx) { Restore-FoundationSandboxEnv -SandboxContext $sbx }
     if (-not [string]::IsNullOrWhiteSpace($EvidenceDir) -and $evidenceBag.Count -gt 0) {
         New-Item -ItemType Directory -Force $EvidenceDir | Out-Null
         foreach ($ef in $evidenceBag) { if (Test-Path -LiteralPath $ef) { Copy-Item -LiteralPath $ef -Destination (Join-Path $EvidenceDir (Split-Path -Leaf $ef)) -Force } }

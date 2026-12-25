@@ -15,7 +15,6 @@ function Invoke-V060DrawerBoundsCheck {
     )
 
     Write-Host "[Test V060-1] Verifying 720p Tab_Controls (Controls_CustomizeKeybinds visible) & Tab_DiscMedia..."
-    Send-ExeboxStreamEvent -StepId "V060-UI" -Title "720p Controls & Disc Tabs" -Status "running" -Message "Checking 720p Tab_Controls overflow and Tab_DiscMedia label" | Out-Null
 
     Open-DrawerTab $Port $Token "Tab_Controls"
     $btn = Wait-TreeControl -Port $Port -Token $Token "Controls_CustomizeKeybinds" -TimeoutMs 15000
@@ -63,7 +62,6 @@ function Invoke-V060HapticRumbleCheck {
     )
 
     Write-Host "[Test V060-2] Verifying haptic rumble configuration & live farmhouse controller pulse stability..."
-    Send-ExeboxStreamEvent -StepId "V060-RUMBLE" -Title "Haptic Rumble & Zero-RAM" -Status "running" -Message "Checking isRumbleEnabled & live tool/interact pulses" | Out-Null
 
     $rumbleEnabled = $true
     if (Test-Path -LiteralPath $CfgPath) {
@@ -109,7 +107,6 @@ function Invoke-V060Year3TraceParityCheck {
     )
 
     Write-Host "[Test V060-3] Booting Year-3 forged diary (.mcr) for live trace parity verification..."
-    Send-ExeboxStreamEvent -StepId "V060-Y3" -Title "Year-3 Trace Parity" -Status "running" -Message "Loading Year 3 Spring Day 1 diary save" | Out-Null
 
     New-ManufacturedDiaryMemcard -DestinationPath $MemcardPath -Year 3 -Season 0 -Day 1 -Gold 50000
     $oracleRes = Test-ManufacturedMemcardViaOracle -MemcardDir (Split-Path -Parent $MemcardPath)
@@ -125,8 +122,9 @@ function Invoke-V060Year3TraceParityCheck {
         $luma = Assert-PngNotBlack $y3Png
 
         Send-WindowClose -Hwnd $s4.hwnd
-        if (-not $s4.proc.WaitForExit(15000) -or $s4.proc.ExitCode -ne 0) {
-            throw "Live E2E Year-3 session abnormal exit ($($s4.proc.ExitCode))"
+        $s4Res = Wait-SpawnDockSandboxedExit -Handle $s4.handle -Proc $s4.proc -TimeoutMs 15000
+        if (-not $s4Res.Exited -or $s4Res.ExitCode -ne 0) {
+            throw "Live E2E Year-3 session abnormal exit ($($s4Res.ExitCode))"
         }
 
         return @{
@@ -140,10 +138,6 @@ function Invoke-V060Year3TraceParityCheck {
         }
     }
     finally {
-        $null = Detach-ExeboxAutomationWindow $StreamProc
-        if ($s4 -and $s4.proc -and (-not $s4.proc.HasExited)) {
-            $s4.proc.Kill()
-            $null = $s4.proc.WaitForExit(5000)
-        }
+        if ($s4 -and $s4.handle) { Stop-SpawnDockApp -Handle $s4.handle }
     }
 }

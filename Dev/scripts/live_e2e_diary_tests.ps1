@@ -5,19 +5,21 @@
 # @exports: Enter-FarmhouseContinueSlot, Invoke-FarmhouseDiarySaveTest, Invoke-CrossRestartDiarySaveAndReloadSuite
 
 function Start-RestartedAutomationPlayer([string]$GameDir, [string]$PlayerDir, [string]$DataDir, [string]$LogsDir, [hashtable]$SbEnv, $StreamProc, [int]$TimeoutSeconds) {
+    $null = $StreamProc
     $port = Get-FreeLoopbackPort; $tok = [Guid]::NewGuid().ToString("N")
     $swWarm = [System.Diagnostics.Stopwatch]::StartNew()
-    $ap = Start-ProcessWithEnv -FilePath (Join-Path $GameDir "MeadowValley-BackToEarth-SlateOne-04.exe") -ClearExistingEnv -EnvOverrides $SbEnv -WorkingDirectory $GameDir -ArgumentList @(
+    $sp = Start-SpawnDockSandboxedProcess -FilePath (Join-Path $GameDir "MeadowValley-BackToEarth-SlateOne-04.exe") -EnvOverrides $SbEnv -WorkingDirectory $GameDir -Label "HMBTN Restarted Player" -ArgumentList @(
         "--wait", "--engine-dir", $PlayerDir, "--data-dir", $DataDir, "--log-dir", $LogsDir, "--enable-logs", "--show-fps", "--backend", "opengl", "--automation-port", "$port", "--automation-token", $tok
     )
+    $handle = $sp.Handle
+    $ap = $sp.Process
     $null = Wait-AutomationHealth -Proc $ap -Port $port -Token $tok -WaitSeconds ([Math]::Max(300, $TimeoutSeconds))
     $warmWindowSec = [Math]::Round($swWarm.Elapsed.TotalSeconds, 2)
     if ($warmWindowSec -gt 5.0) { throw "Warm restart window latency ${warmWindowSec}s exceeded 5.0s responsiveness budget." }
-    $playerProc = Get-ChildProcessByParentPid -ParentPid $ap.Id -NameMatch "reSlate.Player"
+    $playerProc = Get-ChildProcessByParentPid -ParentPid $handle.Pid -NameMatch "reSlate.Player"
     $hwnd = Show-VisibleWindowOnTop -Proc $playerProc -MinWidth 800 -MinHeight 500
-    $null = Attach-ExeboxAutomationWindow -Stream $StreamProc -AutomationPort $port -AutomationToken $tok -TargetPid $playerProc.Id
     $null = Wait-TreeControl -Port $port -Token $tok -ControlId "Drawer_TogglePill" -TimeoutMs 180000
-    return @{ proc = $ap; port = $port; tok = $tok; hwnd = $hwnd; warmSec = $warmWindowSec }
+    return @{ handle = $handle; proc = $ap; port = $port; tok = $tok; hwnd = $hwnd; warmSec = $warmWindowSec }
 }
 
 function Enter-FarmhouseContinueSlot([int]$Port, [string]$Token, [int]$DiaryIndex = 0) {
@@ -82,7 +84,6 @@ function Step-FarmhouseAxis([int]$Port, [string]$Token, [string]$StickXY, [int]$
 }
 
 function Invoke-FarmhouseDiarySaveTest([int]$Port, [string]$Token, [string]$ShotsDir, [string]$MemcardPath, $EvidenceBag, [scriptblock]$PosGetter) {
-    $null = Send-ExeboxStreamEvent -StepId "TEST-G1" -Title "Walk Storyboard to Diary" -Status "running" -Message "Executing closed-loop B02..B05 storyboard to bedside nightstand"
     Start-Sleep -Milliseconds 900
     $null = Step-FarmhouseAxis $Port $Token "0.75,0.65"   0 395   $true  $PosGetter $ShotsDir
     $null = Step-FarmhouseAxis $Port $Token "-0.75,0.65"  2 -760  $false $PosGetter $ShotsDir
@@ -93,7 +94,6 @@ function Invoke-FarmhouseDiarySaveTest([int]$Port, [string]$Token, [string]$Shot
     $pMenu = Join-Path $ShotsDir "e2e_19_diary_menu.png"
     Save-VerifiedSnapshot $Port $Token $pMenu $EvidenceBag; $null = Assert-PngNotBlack $pMenu
 
-    Send-ExeboxStreamEvent -StepId "TEST-G2" -Title "Save Diary 2 to Slot 1" -Status "running" -Message "Selecting Make diary entry and then sleep -> Diary 2" | Out-Null
     Send-DiagCommand $Port $Token "pad:down:hold:6"; Start-Sleep -Milliseconds 350; Send-DiagCommand $Port $Token "pad:clear"; Start-Sleep -Milliseconds 150
     Send-DiagCommand $Port $Token "pad:cross:hold:10"
     $null = Wait-TelemetryCondition $Port $Token { param($t) $t.mem["0x8005E39C"][0] -eq 0x07 } 12000 100
@@ -129,7 +129,6 @@ function Invoke-FarmhouseDiarySaveTest([int]$Port, [string]$Token, [string]$Shot
 
 function Invoke-CrossRestartDiarySaveAndReloadSuite([string]$GameDir, [string]$PlayerDir, [string]$DataDir, [string]$LogsDir, [string]$ShotsDir, [string]$MemcardPath, [hashtable]$SbEnv, $StreamProc, $EvidenceBag, [int]$TimeoutSeconds, [scriptblock]$PosGetter) {
     Write-Host "[Test G] Relaunching fresh sandbox process: verifying persisted settings & executing Bedside Diary Save (Diary 2)..."
-    Send-ExeboxStreamEvent -StepId "TEST-G" -Title "Cross-Restart & Bedside Diary Save" -Status "running" -Message "Verifying quickActions persistence + saving Diary 2"
     $cfgPostRestart = Get-Content -LiteralPath (Join-Path $DataDir "config\settings.json") -Raw | ConvertFrom-Json
     $persistedMode = if ($cfgPostRestart.PSObject.Properties["controllerDpadMode"]) { [string]$cfgPostRestart.controllerDpadMode } elseif ($cfgPostRestart.PSObject.Properties["metadata"] -and $cfgPostRestart.metadata.PSObject.Properties["controllerDpadMode"]) { [string]$cfgPostRestart.metadata.controllerDpadMode } else { "" }
     if ($persistedMode -ne "quickActions") { throw "Control option controllerDpadMode failed persistence across quit: got '$persistedMode'" }
@@ -141,14 +140,13 @@ function Invoke-CrossRestartDiarySaveAndReloadSuite([string]$GameDir, [string]$P
         $gSave = Invoke-FarmhouseDiarySaveTest -Port $s2.port -Token $s2.tok -ShotsDir $ShotsDir -MemcardPath $MemcardPath -EvidenceBag $EvidenceBag -PosGetter $PosGetter
         $gSave["session2WarmSec"] = $s2.warmSec
         Send-WindowClose -Hwnd $s2.hwnd
-        if (-not $s2.proc.WaitForExit(15000) -or $s2.proc.ExitCode -ne 0) { throw "Live E2E Session 2 abnormal exit ($($s2.proc.ExitCode))" }
+        $s2Res = Wait-SpawnDockSandboxedExit -Handle $s2.handle -Proc $s2.proc -TimeoutMs 15000
+        if (-not $s2Res.Exited -or $s2Res.ExitCode -ne 0) { throw "Live E2E Session 2 abnormal exit ($($s2Res.ExitCode))" }
     } finally {
-        $null = Detach-ExeboxAutomationWindow $StreamProc
-        if ($s2 -and $s2.proc -and (-not $s2.proc.HasExited)) { $s2.proc.Kill(); $null = $s2.proc.WaitForExit(5000) }
+        if ($s2 -and $s2.handle) { Stop-SpawnDockApp -Handle $s2.handle }
     }
 
     Write-Host "[Test G Reload] Relaunching fresh sandbox process & loading newly saved Diary 2..."
-    $null = Send-ExeboxStreamEvent -StepId "TEST-G-RELOAD" -Title "Cross-Restart Diary 2 Reload" -Status "running" -Message "Reloading saved Diary 2 from slot1.mcr"
     $s3 = $null
     try {
         $s3 = Start-RestartedAutomationPlayer $GameDir $PlayerDir $DataDir $LogsDir $SbEnv $StreamProc $TimeoutSeconds
@@ -160,10 +158,10 @@ function Invoke-CrossRestartDiarySaveAndReloadSuite([string]$GameDir, [string]$P
         $gSave["session3WarmSec"] = $s3.warmSec
         $gSave["settingsPersistedAcrossRestart"] = $true
         Send-WindowClose -Hwnd $s3.hwnd
-        if (-not $s3.proc.WaitForExit(15000) -or $s3.proc.ExitCode -ne 0) { throw "Live E2E Session 3 abnormal exit ($($s3.proc.ExitCode))" }
+        $s3Res = Wait-SpawnDockSandboxedExit -Handle $s3.handle -Proc $s3.proc -TimeoutMs 15000
+        if (-not $s3Res.Exited -or $s3Res.ExitCode -ne 0) { throw "Live E2E Session 3 abnormal exit ($($s3Res.ExitCode))" }
     } finally {
-        $null = Detach-ExeboxAutomationWindow $StreamProc
-        if ($s3 -and $s3.proc -and (-not $s3.proc.HasExited)) { $s3.proc.Kill(); $null = $s3.proc.WaitForExit(5000) }
+        if ($s3 -and $s3.handle) { Stop-SpawnDockApp -Handle $s3.handle }
     }
     return $gSave
 }

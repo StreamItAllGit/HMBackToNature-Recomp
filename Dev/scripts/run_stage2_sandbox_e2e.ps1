@@ -38,9 +38,13 @@ Write-Host ("[0/4] Desktop Preflight: ThreadDesktop='{0}' IsPhysicalMonitor={1}"
 
 $driveMap = Resolve-FourDriveSandboxConfig -DevDir $devDir -EnforceAllFour ([bool]$RequireAllFourDrives)
 $runnerPy = Resolve-FoundationSandboxRunner $root
-$sandboxWork = if ($SandboxRoot) { $SandboxRoot } else { Join-Path $env:TEMP ("hmbtn_stage2_" + [Guid]::NewGuid().ToString("N").Substring(0, 8)) }
+$sbx = $null
+if (-not $DryRun) {
+    $sbx = Initialize-FoundationSandbox -AppId "hmbacktonature-recomp"
+}
+$sandboxWork = if ($SandboxRoot) { $SandboxRoot } elseif ($sbx) { $sbx.WorkDir } else { "H:\Sandbox\runs\hmbtn_stage2_dryrun" }
 $logRoot = Join-Path $sandboxWork "logs"
-New-Item -ItemType Directory -Force $sandboxWork, $logRoot | Out-Null
+if (-not $DryRun) { New-Item -ItemType Directory -Force $sandboxWork, $logRoot | Out-Null }
 $stageBuildsDir = if ($DryRun) { Join-Path $root "Builds\v$Version" } else { Resolve-OrCreateTempBuildsStage -RepoRoot $root -DevDir $devDir -Version $Version -WorkDir $sandboxWork }
 $relPair = if ($DryRun) { @{ installer = (Join-Path $root "Releases\v$Version\MeadowValley-BackToEarth-SlateOne-04-Setup-v$Version-win-x64.exe"); portable = (Join-Path $root "Releases\v$Version\MeadowValley-BackToEarth-SlateOne-04-v$Version-win-x64-Portable.zip") } } else { Resolve-OrCreateTempReleaseBundle -RepoRoot $root -DevDir $devDir -Version $Version -StageBuildsDir $stageBuildsDir -WorkDir $sandboxWork -ExplicitInstaller $InstallerPath -ExplicitPortable $PortableZipPath }
 $resolvedInstaller = if ($DryRun -and $InstallerPath) { $InstallerPath } else { $relPair.installer }
@@ -88,17 +92,14 @@ function Invoke-WizardGuiStep([string]$ToolsDir, [string]$OutLogs) {
     [System.IO.Compression.ZipFile]::CreateFromDirectory($stageBuildsDir, $wizPayload, [System.IO.Compression.CompressionLevel]::Fastest, $false)
 
     $port = Get-FreeLoopbackPort; $tok = [Guid]::NewGuid().ToString("N")
-    $wizProc = Start-ProcessWithEnv -FilePath $wizExe -ClearExistingEnv -EnvOverrides $wizEnv -ArgumentList @(
+    $wizSpawn = Start-SpawnDockSandboxedProcess -FilePath $wizExe -EnvOverrides $wizEnv -WorkingDirectory $wizStage -Label "HMBTN Setup Wizard" -ArgumentList @(
         "--install-dir", $wizInstallDir, "--reengine-dir", $wizReEngineDir, "--payload", $wizPayload, "--log-dir", $wizLogDir, "--no-launch", "--automation-port", "$port", "--automation-token", $tok
     )
-    $wizStream = $null
+    $wizHandle = $wizSpawn.Handle
+    $wizProc = $wizSpawn.Process
     try {
         $null = Wait-AutomationHealth -Proc $wizProc -Port $port -Token $tok
-        $null = Show-VisibleWindowOnTop -Proc $wizProc -MinWidth 500 -MinHeight 300
-        if ($script:SuiteDesktopStream) {
-            Attach-ExeboxAutomationWindow -Stream $script:SuiteDesktopStream -AutomationPort $port -AutomationToken $tok -TargetPid $wizProc.Id
-            Send-ExeboxStreamEvent -StepId "S2-02" -Title "Setup Wizard GUI" -Status "running" -Message "Exercising profile radios, Details toggle, and sandbox install"
-        }
+        if ($wizProc) { $null = Show-VisibleWindowOnTop -Proc $wizProc -MinWidth 500 -MinHeight 300 }
         $null = Wait-TreeControl -Port $port -Token $tok -ControlId "Wizard_PrimaryButton"
         foreach ($rb in @("Wizard_ProfileFull", "Wizard_ProfileLightweight")) {
             $null = Invoke-LoopbackJson -Port $port -Token $tok -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = $rb }
@@ -128,10 +129,10 @@ function Invoke-WizardGuiStep([string]$ToolsDir, [string]$OutLogs) {
         $wizSnapCopy = Join-Path $wizOutDir "stage2_wizard_live.png"
         Copy-Item -LiteralPath $snapPng -Destination $wizSnapCopy -Force; $evidenceFiles.Add($wizSnapCopy)
         try { $null = Invoke-LoopbackJson -Port $port -Token $tok -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = "Wizard_PrimaryButton" } } catch [System.Net.WebException] { $null = $_ }
-        if (-not $wizProc.WaitForExit(15000) -or $wizProc.ExitCode -ne 0) { throw "Setup Wizard exit failed ($($wizProc.ExitCode))" }
+        $wRes = Wait-SpawnDockSandboxedExit -Handle $wizHandle -Proc $wizProc -TimeoutMs 15000
+        if (-not $wRes.Exited -or $wRes.ExitCode -ne 0) { throw "Setup Wizard exit failed ($($wRes.ExitCode))" }
     } finally {
-        if ($script:SuiteDesktopStream) { Detach-ExeboxAutomationWindow $script:SuiteDesktopStream }
-        if ($wizProc -and (-not $wizProc.HasExited)) { $wizProc.Kill(); $null = $wizProc.WaitForExit(5000) }
+        Stop-SpawnDockApp -Handle $wizHandle
     }
 
     foreach ($reqRel in @(".ready", "MeadowValley-BackToEarth-SlateOne-04.exe", "app\MeadowValley-BackToEarth-SlateOne-04.recomp", "data\config\settings.json")) {
@@ -262,7 +263,6 @@ function Invoke-DualRuntimeVerification([string]$ToolsDir, [string]$OutLogs) {
         $autoExe = Join-Path $autoGame "MeadowValley-BackToEarth-SlateOne-04.exe"
 
         Write-Host "[3B.5/4] Verifying clean-room Missing-Media Gate (empty data\rom\, zero --disc override)..."
-        if ($script:SuiteDesktopStream) { Send-ExeboxStreamEvent -StepId "S2-03A" -Title "Missing-Media Gate" -Status "running" -Message "Checking fail-closed --verify & visible BYO media gate" }
         $mmProc = Start-ProcessWithEnv -FilePath $autoExe -ClearExistingEnv -EnvOverrides $sbEnv -WorkingDirectory $autoGame -ArgumentList @(
             "--verify", "--engine-dir", $autoPlayerDir, "--log-dir", $autoLogs
         )
@@ -277,13 +277,14 @@ function Invoke-DualRuntimeVerification([string]$ToolsDir, [string]$OutLogs) {
         if (Test-Path -LiteralPath $setupCache) { Copy-Item -Path $setupCache -Destination (Join-Path $autoGame "data\cache") -Recurse -Force }
         Seed-MultiPointMediaAndSaves (Join-Path $autoGame "data")
         $pAuto = Get-FreeLoopbackPort; $tAuto = [Guid]::NewGuid().ToString("N"); $swAuto = [System.Diagnostics.Stopwatch]::StartNew()
-        $ap = Start-ProcessWithEnv -FilePath $autoExe -ClearExistingEnv -EnvOverrides $sbEnv -WorkingDirectory $autoGame -ArgumentList @("--wait", "--engine-dir", $autoPlayerDir, "--log-dir", $autoLogs, "--enable-logs", "--show-fps", "--backend", "opengl", "--automation-port", "$pAuto", "--automation-token", $tAuto)
+        $apSpawn = Start-SpawnDockSandboxedProcess -FilePath $autoExe -EnvOverrides $sbEnv -WorkingDirectory $autoGame -Label "HMBTN Auto Gameplay" -ArgumentList @("--wait", "--engine-dir", $autoPlayerDir, "--log-dir", $autoLogs, "--enable-logs", "--show-fps", "--backend", "opengl", "--automation-port", "$pAuto", "--automation-token", $tAuto)
+        $apHandle = $apSpawn.Handle
+        $ap = $apSpawn.Process
         try {
             $null = Wait-AutomationHealth -Proc $ap -Port $pAuto -Token $tAuto -WaitSeconds $TimeoutSeconds
             $firstHealthSec = [Math]::Round($swAuto.Elapsed.TotalSeconds, 2)
-            $playerProc = Get-ChildProcessByParentPid -ParentPid $ap.Id -NameMatch "reSlate.Player"; $autoHwnd = Show-VisibleWindowOnTop -Proc $playerProc -MinWidth 800 -MinHeight 500
+            $playerProc = Get-ChildProcessByParentPid -ParentPid $apHandle.Pid -NameMatch "reSlate.Player"; $autoHwnd = Show-VisibleWindowOnTop -Proc $playerProc -MinWidth 800 -MinHeight 500
             Write-Host ("[3C/4] Cold .7z ingest + OpenGL ready in {0}s (warm <5s gate checked after restart)" -f $firstHealthSec)
-            if ($script:SuiteDesktopStream) { Attach-ExeboxAutomationWindow -Stream $script:SuiteDesktopStream -AutomationPort $pAuto -AutomationToken $tAuto -TargetPid $playerProc.Id }
             if ($hasByoDisc) {
                 $null = Wait-TreeControl -Port $pAuto -Token $tAuto -ControlId "Drawer_TogglePill" -TimeoutMs 150000; Start-Sleep -Milliseconds 1200
                 $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/keyboard" -Body @{ action = "press"; key = "F9" }; Start-Sleep -Milliseconds 1500
@@ -302,21 +303,26 @@ function Invoke-DualRuntimeVerification([string]$ToolsDir, [string]$OutLogs) {
                 $snapGate = Join-Path $autoLogs "stage2_auto_mediagate.png"; $null = Invoke-LoopbackJson -Port $pAuto -Token $tAuto -Method "POST" -Route "/v1/snapshot" -Body @{ filePath = $snapGate }
                 Assert-ValidPng -Path $snapGate; $dstGate = Join-Path $outAuto "stage2_auto_mediagate.png"; Copy-Item $snapGate $dstGate -Force; $evidenceFiles.Add($dstGate)
             }
-            Send-WindowClose -Hwnd $autoHwnd; if (-not $ap.WaitForExit(15000) -or $ap.ExitCode -ne 0) { throw "Automation Player exited abnormally ($($ap.ExitCode))" }
-        } finally { if ($script:SuiteDesktopStream) { Detach-ExeboxAutomationWindow $script:SuiteDesktopStream }; if ($ap -and (-not $ap.HasExited)) { $ap.Kill(); $null = $ap.WaitForExit(5000) } }
+            Send-WindowClose -Hwnd $autoHwnd
+            $apRes = Wait-SpawnDockSandboxedExit -Handle $apHandle -Proc $ap -TimeoutMs 15000
+            if (-not $apRes.Exited -or $apRes.ExitCode -ne 0) { throw "Automation Player exited abnormally ($($apRes.ExitCode))" }
+        } finally { Stop-SpawnDockApp -Handle $apHandle }
         if ($hasByoDisc) { $cfgText = Get-Content -LiteralPath (Join-Path $autoGame "data\config\settings.json") -Raw; if ($cfgText -notmatch 'dpadWalkStickRun' -or $cfgText -notmatch 'screenSpace') { throw "ControlOptions did not persist into settings.json." } }
         $pWarm = Get-FreeLoopbackPort; $tWarm = [Guid]::NewGuid().ToString("N"); $swWarm = [System.Diagnostics.Stopwatch]::StartNew()
-        $apWarm = Start-ProcessWithEnv -FilePath $autoExe -ClearExistingEnv -EnvOverrides $sbEnv -WorkingDirectory $autoGame -ArgumentList @("--wait", "--engine-dir", $autoPlayerDir, "--log-dir", $autoLogs, "--enable-logs", "--backend", "opengl", "--automation-port", "$pWarm", "--automation-token", $tWarm)
+        $warmSpawn = Start-SpawnDockSandboxedProcess -FilePath $autoExe -EnvOverrides $sbEnv -WorkingDirectory $autoGame -Label "HMBTN Warm Restart" -ArgumentList @("--wait", "--engine-dir", $autoPlayerDir, "--log-dir", $autoLogs, "--enable-logs", "--backend", "opengl", "--automation-port", "$pWarm", "--automation-token", $tWarm)
+        $warmHandle = $warmSpawn.Handle
+        $apWarm = $warmSpawn.Process
         try {
             $null = Wait-AutomationHealth -Proc $apWarm -Port $pWarm -Token $tWarm -WaitSeconds $TimeoutSeconds; $warmSec = [Math]::Round($swWarm.Elapsed.TotalSeconds, 2)
             if ($warmSec -gt 5.0) { throw "Warm restart latency ${warmSec}s exceeded 5.0s responsiveness budget." }
-            $warmPlayer = Get-ChildProcessByParentPid -ParentPid $apWarm.Id -NameMatch "reSlate.Player"; $warmHwnd = Show-VisibleWindowOnTop -Proc $warmPlayer -MinWidth 800 -MinHeight 500
-            if ($script:SuiteDesktopStream) { Attach-ExeboxAutomationWindow -Stream $script:SuiteDesktopStream -AutomationPort $pWarm -AutomationToken $tWarm -TargetPid $warmPlayer.Id }
+            $warmPlayer = Get-ChildProcessByParentPid -ParentPid $warmHandle.Pid -NameMatch "reSlate.Player"; $warmHwnd = Show-VisibleWindowOnTop -Proc $warmPlayer -MinWidth 800 -MinHeight 500
             $warmCtrlId = if ($hasByoDisc) { "Drawer_TogglePill" } else { "Gate_BrowseDisc" }
             $null = Wait-TreeControl -Port $pWarm -Token $tWarm -ControlId $warmCtrlId -TimeoutMs 60000
             Write-Host ("[3D/4] Warm cross-restart window ready in {0}s (<5s) with persisted config." -f $warmSec)
-            Send-WindowClose -Hwnd $warmHwnd; if (-not $apWarm.WaitForExit(15000) -or $apWarm.ExitCode -ne 0) { throw "Warm restart abnormal exit ($($apWarm.ExitCode))" }
-        } finally { if ($script:SuiteDesktopStream) { Detach-ExeboxAutomationWindow $script:SuiteDesktopStream }; if ($apWarm -and (-not $apWarm.HasExited)) { $apWarm.Kill(); $null = $apWarm.WaitForExit(5000) } }
+            Send-WindowClose -Hwnd $warmHwnd
+            $warmRes = Wait-SpawnDockSandboxedExit -Handle $warmHandle -Proc $apWarm -TimeoutMs 15000
+            if (-not $warmRes.Exited -or $warmRes.ExitCode -ne 0) { throw "Warm restart abnormal exit ($($warmRes.ExitCode))" }
+        } finally { Stop-SpawnDockApp -Handle $warmHandle }
         Copy-Item -LiteralPath (Join-Path $autoGame "data\config\settings.json") -Destination (Join-Path $outAuto "auto_settings_snapshot.json") -Force
         Assert-MigratedDataAndRuntimeLogs (Join-Path $autoGame "data") $autoLogs $outAuto "AutoGameplay" -RequireRuntimeLog
     }
@@ -324,10 +330,7 @@ function Invoke-DualRuntimeVerification([string]$ToolsDir, [string]$OutLogs) {
     Write-Host "[3/4] Dual Setup + Portable.zip multi-point saves, logs & screenshots PASSED."
 }
 
-$script:SuiteDesktopStream = $null
 try {
-    $script:SuiteDesktopStream = Start-ExeboxDesktopStream -Project "HMBackToNature-Recomp Stage2 v$Version" -SnapshotDir (Join-Path $sandboxWork "suite_stream_tmp") -Fps 20
-    Send-ExeboxStreamEvent -StepId "S2-01" -Title "4-Drive Sandbox Install" -Status "running" -Message "Running Foundation 12-point isolated sandbox verification"
     if (-not $SkipInstallerSandbox) {
         if (-not $runnerPy) { throw "Foundation run_sandbox_e2e.py not found." }
         if (-not (Test-Path -LiteralPath $resolvedInstaller)) { throw "Installer missing at $resolvedInstaller" }
@@ -368,10 +371,9 @@ try {
             }
         }
     }
-    if ($script:SuiteDesktopStream) { Send-ExeboxStreamEvent -StepId "S2-DONE" -Title "Stage 2 Complete" -Status "passed" -Message "All 4 Stage 2 sandbox & Release checks passed" }
     Write-Host "PASS: Stage 2 4-Drive Sandbox + Setup GUI + Dual Setup/Portable Multi-Point Saves + Screenshots + Release ExitCode=2 verified."
 } finally {
-    Stop-ExeboxDesktopStream $script:SuiteDesktopStream
+    if ($sbx) { Restore-FoundationSandboxEnv -SandboxContext $sbx }
     if (-not $SandboxRoot -and (Test-Path -LiteralPath $sandboxWork)) {
         for ($r = 0; $r -lt 6 -and (Test-Path -LiteralPath $sandboxWork); $r++) {
             Remove-Item -LiteralPath $sandboxWork -Recurse -Force -ErrorAction SilentlyContinue

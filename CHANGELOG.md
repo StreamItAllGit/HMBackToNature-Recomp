@@ -4,6 +4,9 @@ All notable changes to `HMBackToNature-Recomp` are documented in this file follo
 
 ## [Unreleased]
 
+
+### Changed
+- **Workspace Hygiene (`/clean` -- 2026-12-13)**: purged 24.60 MB of disposable caches.
 ### Changed
 - **Workspace Hygiene (`/clean` -- 2026-12-02)**: purged 165.51 MB of disposable caches; pruned 1 stale Patch archives (>10 releases back per Std 34 §2.2).
 

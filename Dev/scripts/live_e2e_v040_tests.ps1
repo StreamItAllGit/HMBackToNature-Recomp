@@ -24,7 +24,6 @@ function New-CleanRoomHdPackProbePng([string]$DataDir) {
 
 function Invoke-V040CutsceneSkipBootCheck([int]$Port, [string]$Token, [string]$ShotsDir, $EvidenceBag) {
     Write-Host "[Test V040-1] Verifying Cutscene Skip (System_SkipCutscene) on Title Intro + Title Menu Select protection..."
-    Send-ExeboxStreamEvent -StepId "V040-SKIP" -Title "Cutscene Skip (F7)" -Status "running" -Message "Testing System_SkipCutscene on intro and Title Menu protection" | Out-Null
     $tPre = Read-DiagTelemetry $Port $Token
     $prePng = Join-Path $ShotsDir "e2e_v040_01_before_skip.png"
     Save-VerifiedSnapshot $Port $Token $prePng $EvidenceBag
@@ -58,7 +57,6 @@ function Invoke-V040CutsceneSkipBootCheck([int]$Port, [string]$Token, [string]$S
 
 function Invoke-V040DrawerVideoChecks([int]$Port, [string]$Token, [string]$CfgPath, [string]$ShotsDir, $EvidenceBag) {
     Write-Host "[Test V040-2] Testing Video_ToggleHdPacks, Video_AspectRatio (horPlus16By9), and Indoor Clamp controls..."
-    Send-ExeboxStreamEvent -StepId "V040-VIDEO" -Title "HD Packs & Aspect Controls" -Status "running" -Message "Toggling hdpacks + horPlus16By9 + checking controls" | Out-Null
     Open-DrawerTab $Port $Token "Tab_Video"
 
     $cfgBefore = Get-Content -LiteralPath $CfgPath -Raw | ConvertFrom-Json
@@ -94,7 +92,6 @@ function Invoke-V040DrawerVideoChecks([int]$Port, [string]$Token, [string]$CfgPa
 
 function Invoke-V040GameplayQoLAndAspectCheck([int]$Port, [string]$Token, [string]$CfgPath, [string]$ShotsDir, $EvidenceBag) {
     Write-Host "[Test V040-3] Testing Indoor <=320px 4:3 clamp, free-roam Cutscene Skip protection, and Fast-Forward 3x (xaDrops == 0)..."
-    Send-ExeboxStreamEvent -StepId "V040-QOL" -Title "Indoor Clamp & Fast-Forward" -Status "running" -Message "Checking <=320px indoor 4:3 clamp, Skip guard, and Fast-Forward 3x" | Out-Null
 
     # 1. Indoor compact room (submode == 2) under horPlus16By9 must remain clamped 4:3 with non-black center
     $tInd = Read-DiagTelemetry $Port $Token
@@ -147,7 +144,6 @@ function Invoke-V040GameplayQoLAndAspectCheck([int]$Port, [string]$Token, [strin
 
 function Invoke-V040BackendSwitchCheck([int]$Port, [string]$Token, [string]$CfgPath, [string]$ShotsDir, $EvidenceBag) {
     Write-Host "[Test V040-4] Testing live backend switching: OpenGL -> ParallelCpu -> Vulkan -> OpenGL..."
-    Send-ExeboxStreamEvent -StepId "V040-BACKENDS" -Title "Backend Switch (ParallelCpu & Vulkan)" -Status "running" -Message "Live hot-swapping opengl -> parallelCpu -> vulkan -> opengl" | Out-Null
 
     $results = [ordered]@{}
     foreach ($pair in @(@{ id = "parallelCpu"; btn = "Video_BackendParallelCpu"; shot = "e2e_v040_05_parallelcpu.png" }, @{ id = "vulkan"; btn = "Video_BackendVulkan"; shot = "e2e_v040_06_vulkan.png" })) {
@@ -178,7 +174,6 @@ function Invoke-V040BackendSwitchCheck([int]$Port, [string]$Token, [string]$CfgP
 
 function Invoke-V040OutdoorWidescreenCheck([int]$Port, [string]$Token, [string]$ShotsDir, $EvidenceBag) {
     Write-Host "[Test V040-5] Checking outdoor 16:9 Hor+ framing via farmhouse doormat..."
-    Send-ExeboxStreamEvent -StepId "V040-OUTDOOR" -Title "Outdoor 16:9 Hor+ Framing" -Status "running" -Message "Checking outdoor farm transition under horPlus16By9" | Out-Null
     $enteredOutdoor = $false
     try {
         $null = Step-FarmhouseAxis $Port $Token "-0.75,0.65" 2 -760 $false ${function:Get-PosTuple} $ShotsDir

@@ -1,26 +1,28 @@
 # MeadowValley BackToEarth (SlateOne) 04 Recomp — Strategic Roadmap
 
-Current baseline: **v0.5.0 (Enhanced RC)** | Active target: **v0.6.0 (Pre-Gold Polish) -> v1.0.0 (Confirmed Gold)** | North Star: **v1.0.0 Confirmed Gold -> v2.0.0 Core Cross-Platform -> v3.0.0 Creator Suite -> v4.0.0 Full Console & FPGA Summit** | See [CHANGELOG.md](../../CHANGELOG.md) for detailed release notes.
+Current baseline: **v0.6.0-alpha.1 (Local Alpha)** | Focus Role: **SlateOne Primary Focus (`v0.6.0` → `v1.0.0`)** | North Star: **v1.0.0 Desktop Gold → v2.0.0 Core Cross-Platform → v3.0.0 Creator Suite → v4.0.0 Remix & Extended Hardware → v5.0.0 Connected Summit** | See [CHANGELOG.md](../../CHANGELOG.md) for detailed release notes and [Hub ROADMAP](../../../Dev/docs/ROADMAP.md) for per-console rotation.
 
 ```mermaid
 flowchart LR
     V050["v0.1.0 - v0.5.0 (Shipped)\nPure Win32 Setup, Pure Static 14/14, Trace Parity, Rumble, Isolated Saves & 10-Fixture RC"] --> V060["v0.6.0 (Pre-Gold Polish)\n720p Controls/Vulkan, E2E Gaps, Manual/Notebook/Vaults & R3/R4"]
-    V060 --> V100["v1.0.0 (Confirmed Gold)\nFull Playthrough Sign-Off (SLUS-01115)"]
-    V100 --> V200["v2.0.0 (Core Cross-Platform)\n14 Core Targets & Achievements"]
-    V200 --> V300["v3.0.0 (Creator Suite)\nRewind, Clips, Photo Mode, Speedrun & .reTas"]
-    V300 --> V400["v4.0.0 (Full Summit)\nGameCube+ Consoles, Living-Room/XR, Gated FPGAs & Remix"]
+    V060 --> V100["v1.0.0 (Confirmed Gold)\nreEngine v1.0.0 (P-01..35 + P-50) & Year-3 Sign-Off"]
+    V100 --> V200["v2.0.0 (Core Cross-Platform)\n14 Core Targets, SDL3 Hub & Achievements"]
+    V200 --> V300["v3.0.0 (Creator Suite)\nRewind, Clips, Photo, Speedrun, .reTas & P-51"]
+    V300 --> V400["v4.0.0 (Remix & Extended HW)\nSoft-Patch, Randomizer, gamecube+, XR & FPGAs"]
+    V400 --> V500["v5.0.0 (Connected Summit)\nRollback Netplay, Co-op/Multiworld & Theatre"]
 ```
 
 ---
 
 ## 1. North Star Goal
 
-Deliver a **100% Pure Simulation + Presentation Modernization** clean-room `SlateOne` (`MIPS32 R3000A` + `GTE`) static recompilation of North American `SLUS-01115` as a lockstep proving ground (alongside `CrownDepths-ForsakenIsle-SlateOne-02-Recomp`) on `reSlate` and `reEngine`:
-- **`v0.6.0` (Pre-Gold Polish — `Alpha -> Beta -> Gold` Cadence):** Progress cleanly through `v0.6.0-alpha.1` (local `.7z`, unit-green), `v0.6.0-beta.1` (human-approved GitHub `--prerelease`, `50+/50+` E2E closure, `/optimize`, `R3`/`R4` `staticAotOnly`), and `v0.6.0` Milestone Gold (human-approved GitHub `--prerelease`): sync immutable `reSlate v0.4.1`/`v0.5.0` fixes (`tab.controls` 720p overflow, `tab.disc_media` title clip, `Vulkan` profiling), verify `mode.haptic_rumble_zero_ram` + full `D4b` Year-3 credits replay + stale setup/keybind checks, ship Clean-Room Bundled Manual + Crop/Villager Notebook + Save Vault/Undo + `RecompStandalone10` + `assets.catalog.json`/`hd_recipe.json`, and promote default `staticAotOnly` (`R3`/`R4`) without circularly blocking on `reSlate v1.0.0`.
-- **`v1.0.0` (Confirmed Gold — `win-x64`):** Lock onto `reSlate v1.0.0` + `reEngine v1.0.0` (`DX12` 4th Windows backend, Standalone Raw-Media JIT boot, `shouldPreloadMediaToRam`, `Add to Steam` + Playtime), 100% pure static overlay execution (`0` JIT or interpreter fallbacks), `10/10` seasonal/overlay fixtures across `opengl`, `vulkan`, `directx`, and `parallelCpu`, Smart Isometric `16:9`/`21:9` framing with `4:3` HUD anchoring, `60–240+ Hz` interpolation without mutating simulation math, analog gamepad rumble, isolated dual-slot `BASLUS-01115` `.mcr` memory cards, clean-room Manual/Notebook/Vaults, and mandatory human playthrough sign-off through Year-3 evaluation, festivals, and credits (`D5`/`R5`).
-- **`v2.0.0` (Core Cross-Platform Hub & First-Party Achievements):** Portable `.mcr` and `"RST1"`+`"RSTX"` save states alongside first-party clean-room achievements (`recomp-achievements`) across the **14 Core `hostRid` targets** (`win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`/PortMaster, `osx-arm64`, `steamos-deck`, `android-arm64`, `ios-arm64`, `browser-wasm`, `switch`, `ps4`, `ps5`, `xboxone`, `xboxseries`) with zero third-party achievement clients.
-- **`v3.0.0` (Replayability & Creator Suite):** Focused creator and replayability wave: Rewind ring buffer, customizable replay clip buffer, Photo Mode / Free-Cam, cheat support (honest achievement/run tagging), native Speedrun Timer (IGT/RTA), optional host Frame Generation, and `.reTas` TAS tooling (`reEngine v3.0.0` / `reSlate v3.0.0`).
-- **`v4.0.0` (Full Cross-Platform Console (`gamecube+`), Living-Room/XR & FPGA Summit):** Expand to the full **`gamecube+` Extended Console, Living-Room/XR & FPGA Matrix** (`gamecube`, `ps2`, `psp`, `psv`, `ps3`, `3ds`, `wii`, `wiiu`, `switch2`, `dreamcast`, `xbox`, `xbox360`, `tvos-arm64`, `android-tv`, `quest-android`) via **PC-baked cross-compile & transfer** (user builds cleanly on PC from BYO media -> transfers package/binary to console) plus **on-console local AOT** on capable high-RAM consoles (`ps4`, `ps5`, `xboxone`, `xboxseries`, `switch`, `switch2`, `wiiu`, `android-tv`, `quest-android`), **popularity- and release-gated FPGA targets** (`superstation-one`, `analogue-pocket`, `mister-fpga`, `analogue-3d`, `analogue-duo`, `modretro-chromatic`, `mars-fpga`), and Remix Engine soft-patching/randomizer hooks.
+Deliver a **100% Authentic `1.0x` Simulation + Opt-In Modern Craft** clean-room `SlateOne` (`MIPS32 R3000A` + `GTE`) static recompilation of North American `SLUS-01115` as the **SlateOne Primary Focus** title on the consolidated `reEngine` monorepo (`reEngine.Host` + `Dev/targets/reSlate`):
+- **`v0.6.0` (Pre-Gold Polish — `Alpha -> Beta -> Gold` Cadence, Frozen Scope):** Progress cleanly through `v0.6.0-alpha.1` (done, local `.7z`), `v0.6.0-beta.1` (human-approved GitHub `--prerelease`, `54+/54+` E2E closure, `/optimize`, `R3`/`R4` `staticAotOnly`), and `v0.6.0` Milestone Gold (human-approved GitHub `--prerelease`) without circularly blocking on `reEngine v1.0.0`.
+- **`v1.0.0` (Confirmed Gold — `win-x64`, `P-01`–`P-35` + `P-50`):** Lock onto consolidated `reEngine v0.8.0–v1.0.0` (`reSlate v1.0.0`: `DX12` 4th Windows backend, Zero-BIOS HLE default, Standalone Raw-Media JIT boot, `shouldPreloadMediaToRam`, `4`-Way First-Run Experience Picker + Sticky 3-Tier Run Integrity tags `P-50`, `5m` crash checkpoints, Diagnostic Export/Reset, DRC/Mono/Calibration/Bezels, `Add to Steam` + Playtime), `100%` pure static overlay execution (`0` JIT or interpreter fallbacks), `10/10` seasonal/overlay fixtures across `opengl`, `vulkan`, `directx`, and `parallelCpu`, Smart Isometric `16:9`/`21:9` framing with `4:3` HUD anchoring, `60–240+ Hz` interpolation without mutating simulation math, analog gamepad rumble, isolated dual-slot `BASLUS-01115` `.mcr` memory cards, clean-room Manual/Notebook/Vaults, and mandatory human playthrough sign-off through Year-3 evaluation, festivals, and credits (`D5`/`R5`). *(Upon `v1.0.0` GA, SlateOne Primary Focus rotates to `CrownDepths ForsakenIsle (SlateOne) 02` / `KingsFieldRecomp` so both SlateOne titles clear `v1.0.0` before advancing to `v2.0.0`.)*
+- **`v2.0.0` (Core Cross-Platform, SDL3 Hub & First-Party Achievements — `P-36`–`P-39`):** Portable `.mcr` and `"RST1"`+`"RSTX"` save states alongside Quick-Resume, first-party clean-room achievements (`recomp-achievements`, `0` third-party achievement clients), Run Card PNG export, Curated Pack Feed, Touch/Visualizer polish, and opt-in Discord Rich Presence across all **14 Core `hostRid` targets** (`win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`/PortMaster, `osx-arm64`, `steamos-deck`, `android-arm64`, `ios-arm64` `W^X`, `browser-wasm`, `switch`, `ps4`, `ps5`, `xboxone`, `xboxseries`).
+- **`v3.0.0` (Replayability & Creator Suite — `P-40`–`P-44` + `P-51`):** Rewind ring buffer (`256 MB` cap), customizable replay clip buffer (`clipBufferSeconds`), Photo Mode / 6-DoF Free-Cam, optional host Frame Generation, cheats (honest `P-50` run tagging), native Speedrun Timer (`IGT`/`RTA`), Challenge Modes, `.reTas` TAS tooling, and strictly opt-in Difficulty & Assist Adjustment (`P-51`, keeping `Authentic 1.0x` untouched by default).
+- **`v4.0.0` (Remix Engine & Extended Hardware Summit — `P-45`–`P-47` + `P-49`):** Soft ROM/Disc patching (`IPS`/`BPS`/`UPS`/`xdelta`), `.reMod` Scripting SDK, Farm Randomizer framework, plus the full **`gamecube+` Extended Homebrew Console, Living-Room/XR & Gated FPGA Matrix** (`gamecube`, `ps2`, `psp`, `psv`, `ps3`, `3ds`, `wii`, `wiiu`, `switch2`, `dreamcast`, `xbox`, `xbox360`, `tvos-arm64`, `android-tv`, `quest-android` via PC-baked single-source C/C++ HAL + `on-device-aot` on capable consoles; popularity-/release-gated FPGAs: `superstation-one`, `analogue-pocket`, `mister-fpga`, `analogue-3d`, `analogue-duo`, `modretro-chromatic`, `mars-fpga`) built exclusively with open-source homebrew toolchains.
+- **`v5.0.0` (Connected Summit — `P-48`):** Deterministic state-checksum LAN & Online Rollback Netplay, Native Co-op / Multiworld Randomizer Hooks, and Synchronized Replay Theatre (`reEngine v5.0.0`).
 
 ---
 
@@ -39,32 +41,36 @@ Deliver a **100% Pure Simulation + Presentation Modernization** clean-room `Slat
 - **Phase 3 — Milestone Gold (`v0.6.0`, Human-Approved GH `--prerelease`):**
   - [ ] **Milestone Gold Cut & Rollover (`MV-605`):** Freeze `v0.6.0` manifests + Root Quartet, pass single-pass `build_release.ps1 -Version 0.6.0` + `12/12` Stage 2 Sandbox E2E, publish human-approved GitHub `--prerelease` + Discord `/post`, and roll `activeMilestone` to `1.0.0`.
 
-### `v1.0.0` — Confirmed Gold (`win-x64`) (`MV-1000` – `MV-1002`)
+### `v1.0.0` — Confirmed Gold (`win-x64`, `P-01`–`P-35` + `P-50`) (`MV-1000` – `MV-1002`)
 
-**Cornerstone Theme:** Lock onto `reSlate v1.0.0` + `reEngine v1.0.0` and complete human-verified Year-1 through Year-3 playthrough certification:
+**Cornerstone Theme:** Lock onto consolidated `reEngine v1.0.0` (`Dev/targets/reSlate v1.0.0`) absorbing full `P-01`–`P-35` + `P-50` desktop parity and complete human-verified Year-1 through Year-3 playthrough certification:
 
-- [ ] **Upstream `reSlate v1.0.0` / `reEngine v1.0.0` Lockstep Pre-Flight (`MV-1000`):** Sync upstream `reSlate v1.0.0` + `reEngine v1.0.0` (`DX12` 4th Windows backend, Standalone Raw-Media JIT boot, `shouldPreloadMediaToRam`, `Add to Steam` + Playtime) once upstream drops land.
+- [ ] **Consolidated `reEngine v0.8.0–v1.0.0` / `reSlate v1.0.0` Lockstep Pre-Flight (`MV-1000`):** Sync immutable `reEngine v1.0.0` (`reSlate v1.0.0`) drop (`DX12` 4th Windows backend, Zero-BIOS HLE default, Standalone Raw-Media JIT boot, `shouldPreloadMediaToRam`, `4`-Way First-Run Experience Picker + Sticky 3-Tier Run Integrity tags `P-50`, `5m` periodic crash checkpoints, Diagnostic Export/Safe Reset, Night-Mode DRC/Mono/Calibration/Bezels, `Add to Steam` + Playtime, Asset Dumper & Runtime API).
 - [ ] **Full Year-1..Year-3 Playthrough Certification (`MV-1001`):** Verify the full North American `SLUS-01115` campaign from Spring Year 1 through Year-3 evaluation, seasonal festivals/typhoons/marriage, credits roll, and `Party Picture` save flag on desktop `win-x64` (`D5`/`R5`).
-- [ ] **Confirmed Gold GA Distribution (`MV-1002`):** Ship the signed `v1.0.0` GA distribution (suite-linked + standalone packages, end-user guides, release notes, changelog, and `SHA256SUMS.txt`).
+- [ ] **Confirmed Gold GA Distribution & SlateOne Focus Rotation (`MV-1002`):** Ship the signed `v1.0.0` GA distribution (suite-linked + standalone packages, end-user guides, release notes, changelog, and `SHA256SUMS.txt`), then rotate SlateOne Primary Focus in `Recomps/hub.state` to `CrownDepths ForsakenIsle (SlateOne) 02` (`KingsFieldRecomp`).
 
 ---
 
-## 3. Upcoming Milestones (`v2.0.0` $\rightarrow$ `v4.0.0`)
+## 3. Upcoming Milestones (`v2.0.0` $\rightarrow$ `v5.0.0`)
 
-### `v2.0.0` — Core Cross-Platform Hub & First-Party Achievements (`MV-2001` – `MV-2002`)
-- **Cornerstone Theme:** Core cross-platform rollout (`14` targets) and clean-room achievement tracking on `reEngine v2.0.0` + `reSlate v2.0.0`.
-- **Deliverables:** Scale portable `.mcr` and `"RST1"`+`"RSTX"` save states across the **14 Core `hostRid` targets** (`win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`/PortMaster, `osx-arm64`, `steamos-deck`, `android-arm64`, `ios-arm64`, `browser-wasm`, `switch`, `ps4`, `ps5`, `xboxone`, `xboxseries`); ship a clean-room `recomp-achievements` manifest evaluated strictly at committed simulation tick-ends (`InSubTickRender == false`; `0` external third-party achievement clients).
+### `v2.0.0` — Core Cross-Platform, SDL3 Hub & First-Party Achievements (`P-36`–`P-39`) (`MV-2001` – `MV-2002`)
+- **Cornerstone Theme:** Core cross-platform rollout (`14` targets), SDL3 Game Hub, Quick-Resume, and clean-room achievement tracking on `reEngine v2.0.0` (`reSlate v2.0.0`).
+- **Deliverables:** Scale portable `.mcr` and `"RST1"`+`"RSTX"` save states across the **14 Core `hostRid` targets** (`win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`/PortMaster, `osx-arm64`, `steamos-deck`, `android-arm64`, `ios-arm64` `W^X`, `browser-wasm`, `switch`, `ps4`, `ps5`, `xboxone`, `xboxseries`); ship Quick-Resume, clean-room `recomp-achievements` evaluated strictly at committed simulation tick-ends (`InSubTickRender == false`; `0` external third-party achievement clients), Run Card PNG export, Curated Pack Feed, Touch/Visualizer polish, and opt-in Discord Rich Presence.
 
-### `v3.0.0` — Replayability & Creator Suite (`MV-3001`)
-- **Cornerstone Theme:** Focused creator and replayability tooling on `reEngine v3.0.0` + `reSlate v3.0.0`.
-- **Deliverables:** Rewind ring buffer, customizable replay clip buffer (`clipBufferSeconds`), Photo Mode / Free-Cam, cheat support (honest achievement/authentic run tagging), native Speedrun Timer (IGT/RTA) & Challenge modes, optional host Frame Generation, and `.reTas` TAS tooling.
+### `v3.0.0` — Replayability & Creator Suite (`P-40`–`P-44` + `P-51`) (`MV-3001`)
+- **Cornerstone Theme:** Focused creator, replayability, and opt-in difficulty/challenge tooling on `reEngine v3.0.0` (`reSlate v3.0.0`).
+- **Deliverables:** Rewind ring buffer (`256 MB` cap), customizable replay clip buffer (`clipBufferSeconds`), Photo Mode / 6-DoF Free-Cam, optional host Frame Generation, cheat support (honest `P-50` run tagging), native Speedrun Timer (`IGT`/`RTA`), Challenge Modes, `.reTas` TAS tooling, and opt-in Difficulty & Assist Adjustment (`P-51`, `Authentic 1.0x` untouched default).
 
-### `v4.0.0` — Full Cross-Platform Console (`gamecube+`), Living-Room/XR & FPGA Summit (`MV-4001` – `MV-4003`)
-- **Cornerstone Theme:** Full-suite console (`gamecube+`), living-room/XR, and popularity-gated FPGA delivery alongside Remix Engine parity.
+### `v4.0.0` — Remix Engine & Extended Hardware Summit (`gamecube+`, XR & Gated FPGAs, `P-45`–`P-47` + `P-49`) (`MV-4001` – `MV-4003`)
+- **Cornerstone Theme:** Remix Engine parity plus full-suite extended homebrew console (`gamecube+`), living-room/XR, and popularity-gated FPGA delivery.
 - **Deliverables:**
-  - **Extended Console, Living-Room & XR Matrix (`MV-4001`):** Support `gamecube`, `ps2`, `psp`, `psv`, `ps3`, `3ds`, `wii`, `wiiu`, `switch2`, `dreamcast`, `xbox`, `xbox360`, `tvos-arm64`, `android-tv`, and `quest-android` built and packaged exclusively with **open-source homebrew tools** (zero licensed console SDKs/keys) via clean-room **PC-baked cross-compile & transfer** (lightweight C/C++ HAL or native `PORT` bridge for 16–64 MB constrained consoles), plus **on-console local AOT** across capable high-RAM homebrew/Dev-Mode consoles (`ps4`, `ps5`, `xboxone`, `xboxseries`, `switch`, `switch2`, `wiiu`, `android-tv`, `quest-android`) against BYO `SLUS-01115` media.
-  - **Popularity- & Release-Gated FPGA Targets (`MV-4002`):** Support `superstation-one`, `analogue-pocket`, `mister-fpga`, `analogue-3d`, `analogue-duo`, `modretro-chromatic`, and `mars-fpga` (and subsequent shipped/adopted FPGA devices) via FPGA companion runners or clean-room core bridges.
-  - **Remix Engine & Soft-Patching Parity (`MV-4003`):** Data/code-hack soft patching (`IPS`/`BPS`/`UPS`/`xdelta`), advanced `.reMod` hook SDK, and optional native randomizer hooks (`reEngine v4.0.0`).
+  - **Extended Console, Living-Room & XR Matrix (`MV-4001`):** Support `gamecube`, `ps2`, `psp`, `psv`, `ps3`, `3ds`, `wii`, `wiiu`, `switch2`, `dreamcast`, `xbox`, `xbox360`, `tvos-arm64`, `android-tv`, and `quest-android` built and packaged exclusively with **open-source homebrew tools** (zero licensed console SDKs/keys) via clean-room **PC-baked cross-compile & transfer** (single-source C/C++ HAL for `16–512 MB` constrained consoles), plus **on-console local AOT** across capable high-RAM homebrew/Dev-Mode consoles (`ps4`, `ps5`, `xboxone`, `xboxseries`, `switch`, `switch2`, `wiiu`, `android-tv`, `quest-android`) against BYO `SLUS-01115` media.
+  - **Popularity- & Release-Gated FPGA Targets (`MV-4002`):** Support `superstation-one`, `analogue-pocket`, `mister-fpga`, `analogue-3d`, `analogue-duo`, `modretro-chromatic`, and `mars-fpga` via open FPGA companion runners or clean-room core bridges.
+  - **Remix Engine & Soft-Patching Parity (`MV-4003`):** Data/code-hack soft patching (`IPS`/`BPS`/`UPS`/`xdelta`), `.reMod` sandboxed scripting SDK, and native Farm Randomizer hooks (`reEngine v4.0.0`).
+
+### `v5.0.0` — Connected Summit (`P-48`) (`MV-5001`)
+- **Cornerstone Theme:** Deterministic LAN/Online Rollback Netplay, Co-op/Multiworld hooks, and Synchronized Replay Theatre on `reEngine v5.0.0`.
+- **Deliverables:** State-checksum Rollback Netplay transport (verified BYO `SLUS-01115` parity, zero hosted retail servers), Multiworld/Co-op Farm Randomizer hooks, and Replay Theatre.
 
 ---
 
@@ -86,7 +92,7 @@ Deliver a **100% Pure Simulation + Presentation Modernization** clean-room `Slat
 
 ## 5. Icebox
 
-- **Gameplay Alterations (Permanent Non-Goal):** Stamina, clock speed, rucksack limits, shipping prices, RNG, and unshipped co-op will never be modified in `SLUS-01115`.
+- **Unsolicited Default Gameplay Alterations (Permanent Non-Goal):** Default `Authentic 1.0x` stamina, clock speed, rucksack limits, shipping prices, and RNG are never altered in `SLUS-01115`; any opt-in Difficulty/Assist presets (`P-51`, `v3.0.0`) or `.reMod`/Randomizer packs (`v4.0.0`) stay strictly opt-in with honest `P-50` Run Integrity tagging.
 - **Regional Retail Variants (`SLPS-02489` / `SLES-02997`) & Companion Edition (`SLPS-03059`):** Deferred past `v1.0.0`; `SLPS-03059` is an independent release outside this repository.
 - **Copyrighted Media, BIOS & External Achievement Clients:** Zero retail game files, textures, audio, BIOS dumps, or third-party achievement integrations will ever be distributed.
-- **Optional Separate Native Port:** Any future zero-emulation native port or clean-room engine rewrite must live in its own standalone repository completely separate from `reEngine`, `reSlate`, and this module.
+- **Optional Separate Native Port:** Any future zero-emulation native port or clean-room engine rewrite must live in its own standalone repository completely separate from `reEngine` (`reSlate`) and this module.

@@ -243,20 +243,57 @@ function Assert-ValidPng([string]$Path, [int]$MinBytes = 4096) {
     } finally { $bmp.Dispose() }
 }
 
-$script:BundledExeboxHelpers = Join-Path (Split-Path -Parent $PSScriptRoot) "lib\Foundation\tools\ExeboxStreamHelpers.ps1"
-if (-not (Test-Path -LiteralPath $script:BundledExeboxHelpers)) {
-    $script:BundledExeboxHelpers = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))) "Foundation\Dev\tools\ExeboxStreamHelpers.ps1"
+$script:SpawnDockHelpers = @(
+    (Join-Path (Split-Path -Parent $PSScriptRoot) "lib\Foundation\tools\SpawnDockSandboxHelpers.ps1"),
+    (Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))) "Foundation\Dev\tools\SpawnDockSandboxHelpers.ps1"),
+    "D:\Projects\Personal\Foundation\Dev\tools\SpawnDockSandboxHelpers.ps1"
+) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if ($script:SpawnDockHelpers) {
+    . $script:SpawnDockHelpers
 }
-if (Test-Path -LiteralPath $script:BundledExeboxHelpers) {
-    . $script:BundledExeboxHelpers
-} else {
-    function Start-ExeboxLiveVlcStream([int]$AutomationPort, [string]$AutomationToken, [int]$TargetPid = 0, [int]$UdpPort = 5004, [int]$Fps = 20, [string]$SnapshotDir = "") { return $null }
-    function Stop-ExeboxLiveVlcStream($StreamProc) { $null = $StreamProc }
-    function Start-ExeboxDesktopStream { param([string]$Project = "Sandbox E2E", [string]$HubUrl = "http://127.0.0.1:5005", [int]$Fps = 20, [int]$AutomationPort = 0, [string]$AutomationToken = "", [int]$TargetPid = 0, [string]$SnapshotDir = ""); return $null }
-    function Attach-ExeboxAutomationWindow { param($Stream, [int]$AutomationPort, [string]$AutomationToken = "", [int]$TargetPid = 0, [string]$Label = "", [string]$SnapshotDir = ""); return $false }
-    function Detach-ExeboxAutomationWindow { param($Stream, [int]$AutomationPort = 0, [int]$TargetPid = 0); return $false }
-    function Send-ExeboxStreamEvent { param($Stream = $null, [string]$HubUrl = "http://127.0.0.1:5005", [string]$Project = "", [string]$Type = "step", [string]$StepId = "", [string]$Title = "", [string]$Status = "info", [string]$Message = "", [string]$InputKind = "", [double]$NormX = 0.5, [double]$NormY = 0.5, [string]$InputLabel = ""); return $false }
-    function Stop-ExeboxDesktopStream { param($Stream); $null = $Stream }
+
+function Start-SpawnDockSandboxedProcess {
+    param(
+        [Parameter(Mandatory = $true)][string]$FilePath,
+        [string[]]$ArgumentList = @(),
+        [hashtable]$EnvOverrides = @{},
+        [string]$WorkingDirectory = "",
+        [string]$Label = "Stage2-App"
+    )
+    if ([string]::IsNullOrWhiteSpace($WorkingDirectory)) { $WorkingDirectory = Split-Path -Parent $FilePath }
+    $conn = if (Get-Command Get-SpawnDockConnection -ErrorAction SilentlyContinue) { Get-SpawnDockConnection } else { $null }
+    if ($null -ne $conn) {
+        $sdEnv = @{}
+        foreach ($kv in $EnvOverrides.GetEnumerator()) {
+            if ($null -ne $kv.Value) { $sdEnv[[string]$kv.Key] = [string]$kv.Value }
+            else { $sdEnv[[string]$kv.Key] = "" }
+        }
+        $body = @{
+            target = $FilePath; args = $ArgumentList; cwd = $WorkingDirectory; label = $Label; windowMode = "nofocus"; env = $sdEnv
+        } | ConvertTo-Json -Depth 4
+        $res = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:$($conn.Port)/api/spawn" `
+            -Headers @{ Authorization = "Bearer $($conn.Token)" } -ContentType "application/json; charset=utf-8" -Body $body -TimeoutSec 10
+        $handle = @{ Mode = "spawndock"; Port = $conn.Port; Token = $conn.Token; SpawnId = [string]$res.process.spawnId; Pid = [int]$res.process.pid }
+        $procObj = $null
+        try { $procObj = [System.Diagnostics.Process]::GetProcessById([int]$res.process.pid) } catch {}
+        return @{ Handle = $handle; Process = $procObj }
+    }
+    $proc = Start-ProcessWithEnv -FilePath $FilePath -ArgumentList $ArgumentList -EnvOverrides $EnvOverrides -WorkingDirectory $WorkingDirectory -ClearExistingEnv
+    return @{ Handle = @{ Mode = "process_visible"; Process = $proc; Pid = $proc.Id }; Process = $proc }
+}
+
+function Wait-SpawnDockSandboxedExit {
+    param([hashtable]$Handle, [System.Diagnostics.Process]$Proc, [int]$TimeoutMs = 15000)
+    if ($Handle -and $Handle.Mode -eq "spawndock" -and $Handle.SpawnId) {
+        $sec = [Math]::Max(1, [int][Math]::Ceiling($TimeoutMs / 1000.0))
+        $res = Invoke-RestMethod -Method Get -Uri "http://127.0.0.1:$($Handle.Port)/api/wait?id=$([uri]::EscapeDataString($Handle.SpawnId))&timeout=$sec" `
+            -Headers @{ Authorization = "Bearer $($Handle.Token)" } -TimeoutSec ($sec + 5)
+        if (-not $res.finished) { return @{ Exited = $false; ExitCode = -1 } }
+        return @{ Exited = $true; ExitCode = [int]$res.exitCode }
+    }
+    if ($null -eq $Proc) { return @{ Exited = $true; ExitCode = 0 } }
+    if (-not $Proc.WaitForExit($TimeoutMs)) { return @{ Exited = $false; ExitCode = -1 } }
+    return @{ Exited = $true; ExitCode = [int]$Proc.ExitCode }
 }
 
 function New-ManufacturedPs1Memcard([string]$DestinationPath, [string]$ProductSaveName = "BASLUS-01115FM00") {
